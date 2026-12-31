@@ -1,0 +1,42 @@
+{ "name": "courier",
+  "label": "Courier",
+  "credit": "Generated with Tripo H3.5 through Higgsfield, from a description written for this project",
+  "height": 1.72,
+  "joints": {
+    "upperArmR": [0.187, 1.371, -0.028],
+    "forearmR": [0.424, 1.363, -0.025],
+    "handR": [0.65, 1.352, 0.006],
+    "upperArmL": [-0.187, 1.373, -0.031],
+    "forearmL": [-0.425, 1.365, -0.029],
+    "handL": [-0.651, 1.359, 0.004],
+    "upperLegR": [0.084, 0.835, 0.004],
+    "lowerLegR": [0.146, 0.449, -0.039],
+    "footR": [0.184, 0.1, -0.053],
+    "upperLegL": [-0.091, 0.835, 0.01],
+    "lowerLegL": [-0.14, 0.449, -0.045],
+    "footL": [-0.183, 0.1, -0.054],
+    "hips": [0, 0.835, -0.006],
+    "spine": [0, 0.835, -0.006],
+    "chest": [0, 1.103, -0.014],
+    "neck": [0, 1.429, -0.018],
+    "head": [0, 1.477, -0.001]
+  },
+  "depth": 1,
+  "splay": { "upperLeg": 5.13, "lowerLeg": 10.45, "foot": 19 },
+  "bands": { "waist": [0.883, 1.061], "ribs": [1.061, 1.297], "collar": [1.432, 1.497], "hip": [0.709, 0.91], "armpit": [-0.03, 0.079] },
+  "armhole": { "R": [[0.187, 1.457], [0.267, 1.261]], "L": [[-0.187, 1.459], [-0.245, 1.249]] },
+  "lean": 0.3,
+  "fingers": {
+    "R": { "knuckle": [0.749, 1.357, 0.008], "middle": [0.795, 1.348, 0.016], "tip": [0.834, 1.343, 0.022], "palm": [-0.083, -0.991, 0.101], "thumb": [0.683, 1.323, 0.06], "thumbTip": [0.741, 1.32, 0.103], "thumbTo": [0.166, -0.914, -0.37], "by": [-0.3, -0.37, 0.879], "split": [-0.662, 0, 0], "close": [56, 86, 44] },
+    "L": { "knuckle": [-0.748, 1.356, 0.008], "middle": [-0.792, 1.349, 0.014], "tip": [-0.834, 1.342, 0.022], "palm": [0.102, -0.988, 0.113], "thumb": [-0.679, 1.332, 0.066], "thumbTip": [-0.741, 1.317, 0.1], "thumbTo": [-0.159, -0.922, -0.353], "by": [0.287, -0.362, 0.887], "split": [-0.639, 0, 0], "close": [64, 86, 44] }
+  },
+  "smooth": 8,
+  "tear": 5.5,
+  "parts": [
+    { "name": "carried at the hip", "box": { "+x": [0.235, 0.345], "y": [0.75, 1.025] }, "bones": { "hips": 1 } }
+  ],
+  "unsure": ["The neck is covered: it was put where a neck of that height is.", "Something hangs on the left hip, from 0.77 to 1.00 m: it was made stiff and goes with the hips."],
+  "roll": { "forearmR": 6, "handR": 13, "forearmL": 6, "handL": 14 },
+  "arm": { "r": 0.086 },
+  "material": { "lift": 1.6 },
+  "cloth": { "label": "Jacket", "axis": [0.4, 1, -1.2], "lo": 0.335, "hi": 0.39 } }

@@ -1,0 +1,64 @@
+// Woods. Tens of thousands of trees of a few shapes (engine/trees.js), told apart by where they stand, how they are turned and how large they are.
+//
+//   near     a tree is what it is, drawn in one list with all of its shape (render/crowd.js), with fewer and larger leaves the further off it stands
+//            (render/leaves.js: thinner). Its leaves stir in the wind and throw their shadow
+//   far      a tree is a picture of itself: an upright card that turns to whoever looks, and to the sun where its shadow is asked for. The picture was
+//            drawn in the page from the tree, from eight sides, and beside its colours it holds which way the leaves face, so the card is lit like the tree.
+//            All cards are handed over in one go, whatever their number
+//   between  the card comes in pixel by pixel over ten metres (four where pictures are not smoothed over time); when it is all there the tree itself goes
+//
+//   const G = createGrove(E);      const h = G.plant(list)      list: seven numbers a plant: which, x, y, z, yaw, size, shade      G.fell(h)
+//   G.update(eye)     once a frame, before the crowd      G.stats { trees, near, cards }      G.dispose()
+import { THREE } from './lib.js';
+import { Fn, attribute, uniform, uniformArray, texture, positionGeometry, positionPrevious, cameraPosition, cameraViewMatrix, screenCoordinate, interleavedGradientNoise, varying, vec2, vec3, vec4, float, floor, fract, mix, smoothstep, atan, sin, cos, length, max, int, select, dFdx, dFdy } from 'three/tsl';
+import { fromMB } from './geometry.js';
+import { TREES, treeMesh } from '../trees.js';
+import { thinner, portraits, shrink } from './leaves.js';
+
+// for each kind of device: where a tree becomes a card (metres), how large a card's picture is, how many points are looked at for each of its pixels
+const WHERE = { minimal: [18, [64, 80], 2], low: [36, [96, 120], 2], medium: [44, [128, 160], 2], high: [56, [128, 160], 3], ultra: [70, [128, 160], 3] };
+const BLOCK = 64, SIDES = 8;      // cards are given out in blocks, so that a square that comes or goes changes only its own
+const shapes = new Map();         // (grown once a page, whatever world is shown: which -> { full, parts })
+const grown = (w) => { let s = shapes.get(w); if (!s) { const g = fromMB(treeMesh(w)), m = Object.fromEntries(['position', 'normal', 'color', 'aux'].map((k) => [k, g.attributes[k].array])); shapes.set(w, s = { g, m, less: [[0.45, 0.016], [0.2, 0.036], [0.09, 0.075]].map(([share, error]) => ({ error, m: thinner(m, share, w + 1) })) }); } return s; };
+let sheet = null, sheetIs = '';
+
+export function createGrove(E) {
+  const { world, mats } = E.three, C = E.crowd, [D, tile, fine] = WHERE[E.tier] || WHERE.high, S = { trees: 0, near: 0, cards: 0 }, group = new THREE.Group(); group.name = 'grove'; group.matrixWorldAutoUpdate = false; world.add(group);
+  // ---- near: one geometry a shape, and its thinner ones as its levels
+  const geo = TREES.map((_, w) => { const s = grown(w), as = (m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(m.color, 3)); g.setAttribute('aux', new THREE.BufferAttribute(m.aux, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g; }, g = as(s.m); g.userData.sways = true; E.lod?.give(g, s.less.map(({ error, m }, i) => ({ geometry: as(m), error, dark: false, also: i === 1 }))); return g; });
+  // ---- far: the sheet of pictures
+  const id = `${tile}:${fine}`; if (sheetIs !== id) {
+    sheet?.colour.dispose(); sheet?.normal.dispose(); const A = portraits(TREES.map((_, w) => grown(w).m), { cols: SIDES, tile, fine }), enc = (c) => Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055)), plain = (v) => Math.round(Math.max(0, Math.min(1, v)) * 255);
+    const tex = (levels, put, space) => { const L = levels.map(({ data, width, height }) => { const d = new Uint8Array(width * height * 4); for (let i = 0; i < d.length; i += 4) put(d, data, i); return { data: d, width, height }; }), t = new THREE.DataTexture(L[0].data, L[0].width, L[0].height, THREE.RGBAFormat); t.mipmaps = L; t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = space; t.needsUpdate = true; return t; };
+    sheet = { colour: tex(shrink(A.colour, A.w, A.h, A.tile), (d, s, i) => { for (let k = 0; k < 3; k++) d[i + k] = enc(Math.max(0, Math.min(1, s[i + k]))); d[i + 3] = plain(s[i + 3]); }, THREE.SRGBColorSpace), normal: tex(shrink(A.normal, A.w, A.h, A.tile, 0.5, false), (d, s, i) => { for (let k = 0; k < 3; k++) d[i + k] = plain(s[i + k] * 0.5 + 0.5); d[i + 3] = 255; }, THREE.NoColorSpace), boxes: A.boxes }; sheetIs = id;
+  }
+  const eye = uniform(new THREE.Vector3()), rows = TREES.length, box = uniformArray(sheet.boxes.map(([w, h]) => new THREE.Vector4(w, h, 0, 0))), turn = Math.PI * 2, from = D - (E.LOW ? 4 : 10), last = mats.U;
+  const at = attribute('at', 'vec4'), how = attribute('how', 'vec4'), across = vec2(1 / SIDES, 1 / rows), inset = 0.5 / tile[0];
+  // (which way it is looked at from: by whoever draws, so that in a map of shadows the card faces the sun)
+  const ray = at.xz.sub(cameraPosition.xz).negate(), dir = ray.div(max(length(ray), 0.001)), seen = fract(atan(dir.x, dir.y).sub(how.x).div(turn).add(1)).mul(SIDES), one = varying(floor(seen)), part = varying(fract(seen)), row = varying(how.y), local = varying(positionGeometry.xy), shade = varying(mix(1, how.z, smoothstep(D, D * 1.8, length(at.xz.sub(eye.xz))))), yaw = varying(how.x);      // (how light a tree is beside its neighbours grows with distance: where a card takes over it is as light as the tree was)
+  const m = E.SOFT ? new THREE.MeshLambertNodeMaterial() : new THREE.MeshStandardNodeMaterial(); m.name = 'cards'; m.positionNode = Fn((b) => { const size = box.element(int(how.y)).xy.mul(at.w), p = vec3(at.x.add(dir.y.mul(positionGeometry.x).mul(size.x)), at.y.add(positionGeometry.y.mul(size.y)), at.z.sub(dir.x.mul(positionGeometry.x).mul(size.x))).toVar(); if (b.needsPreviousData?.()) positionPrevious.assign(p); return p; })();
+  // of the two pictures it stands between, each pixel takes one or the other: mixed, every branch would be there twice. (How finely a picture is read is
+  // worked out within one picture: worked out from where in the sheet its neighbour reads, the jump to the next picture passed for a card a pixel wide)
+  const grain = interleavedGradientNoise(screenCoordinate.xy), col = one.add(select(grain.lessThan(smoothstep(0.25, 0.75, part)), 1, 0)).mod(SIDES), st = vec2(local.x.add(0.5).clamp(inset, 1 - inset), local.y.clamp(inset, 1 - inset)), uv = vec2(col.add(st.x), row.add(st.y)).mul(across), flow = st.mul(across), look = (t) => texture(t, uv).grad(dFdx(flow), dFdy(flow)), leaf = look(sheet.colour), far = varying(length(at.xz.sub(eye.xz))), come = smoothstep(from, D, far);
+  m.maskNode = leaf.a.greaterThan(0.5).and(grain.lessThan(come.mul(1.02))); const n = look(sheet.normal).xyz.mul(2).sub(1), c = cos(yaw), s = sin(yaw), face = vec3(n.x.mul(c).add(n.z.mul(s)), n.y, n.z.mul(c).sub(n.x.mul(s)));
+  const snowed = mix(leaf.rgb.mul(shade), vec3(0.83, 0.87, 0.95), last.snow.mul(0.85).mul(smoothstep(0.35, 0.8, face.y))); m.colorNode = mix(snowed, vec3(0.45, 0.445, 0.435), last.clay); if (E.SOFT) m.setupEnvironment = () => null; else { m.roughnessNode = float(0.85); m.metalnessNode = float(0); } m.normalNode = cameraViewMatrix.mul(vec4(face, 0)).xyz.normalize(); m.receivedShadowPositionNode = varying(vec3(at.x, at.y.add(positionGeometry.y.mul(6)), at.z).add(last.sunDir.mul(4.5)));      // (whether it stands in the shade of a hill or of another tree is asked a few metres before it, or its own card would shade it)
+  let room = 0, mesh = null, free = [], top = 0; const quad = new THREE.BufferGeometry(); quad.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); quad.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3)); quad.setIndex([0, 1, 2, 0, 2, 3]);
+  function grow(n) { const old = mesh, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', quad.attributes.position); g.setAttribute('normal', quad.attributes.normal); g.setIndex(quad.index); for (const k of ['at', 'how']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * BLOCK * 4), 4); if (old) a.array.set(old.geometry.attributes[k].array); g.setAttribute(k, a); } g.instanceCount = top * BLOCK; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+    if (old) { group.remove(old); for (const k of ['at', 'how']) old.geometry.attributes[k].dispose?.(); old.geometry.dispose(); } mesh = new THREE.Mesh(g, m); mesh.name = 'cards'; mesh.userData.turn = (old?.userData.turn || 0) + 1; mesh.userData.whole = true; mesh.userData.sheet = sheet; mesh.userData.from = [from, D]; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = !E.SOFT; mesh.matrixAutoUpdate = false; group.add(mesh); for (let i = n - 1; i >= room; i--) free.push(i); free.sort((a, b) => b - a); room = n; }
+  grow(64); const plots = new Set(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), K = new THREE.Vector3(); let was = null, crowded = C.stats.on;
+  const write = (b, list, from, n) => { mesh.userData.turn++; const A = mesh.geometry.attributes.at, H = mesh.geometry.attributes.how; for (let i = 0; i < BLOCK; i++) { const o = (b * BLOCK + i) * 4; if (i >= n) { A.array[o + 3] = 0; continue; } const q = (from + i) * 7; A.array[o] = list[q + 1]; A.array[o + 1] = list[q + 2]; A.array[o + 2] = list[q + 3]; A.array[o + 3] = list[q + 5]; H.array[o] = list[q + 4]; H.array[o + 1] = list[q]; H.array[o + 2] = list[q + 6]; } for (const a of [A, H]) { a.addUpdateRange(b * BLOCK * 4, BLOCK * 4); a.needsUpdate = true; } };
+  const trees = (h) => { const L = h.list; for (let i = 0; i < L.length; i += 7) { const w = L[i], t = new THREE.Mesh(geo[w], mats.leaf); t.castShadow = t.receiveShadow = true; t.matrixAutoUpdate = false; t.matrixWorldAutoUpdate = false; const e = { kind: 'tree', node: { matrix: t.matrixWorld, children: [t] }, rev: 1, hidden: false, loose: true, tint: null, turns: false, x: L[i + 1], z: L[i + 3], mesh: t }; t.matrixWorld.compose(P.set(L[i + 1], L[i + 2], L[i + 3]), Q.setFromAxisAngle(UP, L[i + 4]), K.setScalar(L[i + 5])); C.add(e); if (!C.holds(e)) group.add(t); h.near.push(e); S.near++; } };
+  const clear = (h) => { for (const e of h.near) { C.drop(e); e.mesh.removeFromParent(); S.near--; } h.near.length = 0; };
+  return {
+    stats: S, reach: D, geometries: geo, cards: () => mesh,
+    plant(list) { const n = list.length / 7, h = { list, blocks: [], near: [], lo: [1e9, 1e9], hi: [-1e9, -1e9] }; for (let i = 0; i < n; i++) for (const [k, q] of [[0, 1], [1, 3]]) { h.lo[k] = Math.min(h.lo[k], list[i * 7 + q]); h.hi[k] = Math.max(h.hi[k], list[i * 7 + q]); }
+      for (let i = 0; i < n; i += BLOCK) { if (!free.length) grow(Math.ceil(room * 1.5)); const b = free.pop(); if (b + 1 > top) { top = b + 1; mesh.geometry.instanceCount = top * BLOCK; } h.blocks.push(b); write(b, list, i, Math.min(BLOCK, n - i)); S.cards++; } S.trees += n; plots.add(h); was = null; return h; },
+    fell(h) { if (!plots.delete(h)) return; clear(h); for (const b of h.blocks) { write(b, h.list, 0, 0); free.push(b); S.cards--; } free.sort((a, b) => b - a); S.trees -= h.list.length / 7; },
+    update(e) {
+      eye.value.set(e.x, e.y, e.z); if (!was || Math.abs(e.x - was[0]) + Math.abs(e.z - was[1]) > 3) { was = [e.x, e.z]; for (const h of plots) { const d = Math.hypot(Math.max(h.lo[0] - e.x, 0, e.x - h.hi[0]), Math.max(h.lo[1] - e.z, 0, e.z - h.hi[1])); if (d < D + 6) { if (!h.near.length) trees(h); } else if (h.near.length && d > D + 14) clear(h); } }
+      // (with instancing switched off every tree is a mesh of its own in the scene, as everything else is then)
+      if (C.stats.on !== crowded) { crowded = C.stats.on; for (const h of plots) for (const t of h.near) { if (crowded) t.mesh.removeFromParent(); else group.add(t.mesh); } }
+      const r = (D + 1.5) ** 2; for (const h of plots) for (const t of h.near) { const d = (t.x - e.x) ** 2 + (t.z - e.z) ** 2, away = d > r; if (away !== t.hidden) { t.hidden = away; mesh.userData.turn++; if (!C.holds(t)) t.mesh.visible = !away; } } },
+    dispose() { for (const h of plots) clear(h); plots.clear(); world.remove(group); for (const k of ['at', 'how']) mesh.geometry.attributes[k].dispose?.(); mesh.geometry.dispose(); m.dispose(); for (const g of geo) { for (const v of E.lod?.of(g) || []) if (v.geometry !== g) v.geometry.dispose(); g.dispose(); } },
+  };
+}

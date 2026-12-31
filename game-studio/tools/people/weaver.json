@@ -1,0 +1,41 @@
+{ "name": "weaver",
+  "label": "Weaver",
+  "credit": "Generated with Tripo H3.5 through Higgsfield, from a description written for this project",
+  "height": 1.6,
+  "joints": {
+    "upperArmR": [0.149, 1.276, -0.021],
+    "forearmR": [0.371, 1.281, -0.032],
+    "handR": [0.585, 1.277, -0.029],
+    "upperArmL": [-0.149, 1.276, -0.022],
+    "forearmL": [-0.367, 1.278, -0.028],
+    "handL": [-0.577, 1.278, -0.028],
+    "upperLegR": [0.086, 0.777, -0.001],
+    "lowerLegR": [0.137, 0.418, -0.031],
+    "footR": [0.179, 0.093, -0.048],
+    "upperLegL": [-0.073, 0.777, 0.006],
+    "lowerLegL": [-0.127, 0.418, -0.029],
+    "footL": [-0.175, 0.093, -0.05],
+    "hips": [0, 0.777, -0.011],
+    "spine": [0, 0.777, -0.011],
+    "chest": [0, 1.026, -0.015],
+    "neck": [0, 1.322, -0.022],
+    "head": [0, 1.366, -0.019]
+  },
+  "depth": 1,
+  "splay": { "upperLeg": 5.4, "lowerLeg": 11, "foot": 20 },
+  "bands": { "waist": [0.822, 0.986], "ribs": [0.986, 1.206], "collar": [1.326, 1.385], "hip": [0.66, 0.847], "armpit": [-0.028, 0.073] },
+  "armhole": { "R": [[0.149, 1.356], [0.212, 1.186]], "L": [[-0.149, 1.356], [-0.21, 1.186]] },
+  "lean": 0.3,
+  "fingers": {
+    "R": { "knuckle": [0.673, 1.277, -0.034], "middle": [0.714, 1.27, -0.034], "tip": [0.749, 1.265, -0.027], "palm": [-0.113, -0.993, -0.037], "thumb": [0.623, 1.275, 0.021], "thumbTip": [0.683, 1.251, 0.02], "thumbTo": [0.138, -0.859, -0.493], "by": [-0.054, -0.314, 0.948], "split": [-0.426, 0, 0], "close": [64, 86, 44] },
+    "L": { "knuckle": [-0.67, 1.279, -0.033], "middle": [-0.713, 1.271, -0.038], "tip": [-0.749, 1.261, -0.033], "palm": [0.115, -0.993, 0.008], "thumb": [-0.626, 1.263, 0.007], "thumbTip": [-0.686, 1.242, 0.032], "thumbTo": [-0.099, -0.876, -0.472], "by": [0.22, -0.417, 0.882], "split": [-0.666, 0, 0], "close": [61, 86, 44] }
+  },
+  "smooth": 8,
+  "tear": 5.5,
+  "parts": [
+    { "name": "apron", "at": [0.014, 0.73, 0.137], "y": [0.595, 0.829], "front": 0.052, "over": true, "stiff": false }
+  ],
+  "unsure": ["A sheet hangs before both legs to 0.63 m, like an apron: it goes as the legs under it go."],
+  "roll": { "forearmR": 5, "handR": 11, "forearmL": 6, "handL": 14 },
+  "material": { "lift": 1.8 },
+  "cloth": { "label": "Clothes", "axis": [-1, 0, 1], "lo": 0.05, "hi": 0.15 } }

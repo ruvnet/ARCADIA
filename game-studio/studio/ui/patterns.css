@@ -1,0 +1,109 @@
+/* Arcadia patterns: the layout of three whole screens, built from the components. Needs tokens.css, base.css, components.css.
+   The markup for each is on the reference page (design-system.html, Patterns); lift it with the rules below.
+
+   Each screen sits in a .screen (components.css) and answers to that box, not to the window:
+     narrow (under 900 px)   the view fills the screen; panels are bottom sheets that stand on a row of tabs
+     wide (900 px and up)    the same panels are columns beside the view
+
+     .me      the model editor         shapes, the view with its tools, the inspector for one shape
+     .cd      the character designer   a rail of parts, the figure, the settings for one part
+     .home    the project home         templates, then your own worlds
+     .wz      the first run            the wizard over a dimmed studio, and the tour's coach marks */
+
+/* ============================================================================================ shared pieces */
+/* the bar across the top of a screen */
+.topbar { position: relative; z-index: var(--z-bar); display: flex; align-items: center; gap: var(--space-6); min-width: 0; height: calc(var(--size-bar) + var(--safe-top)); padding: var(--safe-top) calc(var(--space-8) + var(--safe-right)) 0 calc(var(--space-8) + var(--safe-left)); border-width: 0 0 1px; }
+.topbar-name { flex: 0 1 auto; field-sizing: content; min-width: 9ch; max-width: 260px; height: var(--size-control); padding: 0 var(--space-8); border: 1px solid transparent; border-radius: var(--radius-2); background: none; color: var(--text-1); font: var(--type-body-strong); text-overflow: ellipsis; transition: border-color var(--time-2), background-color var(--time-2); }
+.topbar-name:hover { border-color: var(--line-2); background: var(--well); }
+.topbar-name:focus-visible { outline-offset: -1px; background: var(--surface-0); }
+.topbar > .grow { flex: 1 1 0; }
+@container screen (max-width: 899.98px) { .only-wide { display: none !important; } .topbar-name { flex: 1 1 0; min-width: 0; max-width: none; } }
+@container screen (min-width: 900px) { .only-narrow { display: none !important; } }
+/* the 3D view of a designer: a quiet backdrop with a turntable, so the thing being made is all there is to look at */
+.stageview { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 34%, #2b3631, #171f1b 62%, #0d1411); }
+.stageview > svg.stage-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stageview > .toolbar { position: absolute; z-index: 1; }
+
+/* ============================================================================================ the model editor */
+.me { position: absolute; inset: 0; display: grid; grid-template: "bar" auto "view" minmax(0, 1fr) "dock" auto / minmax(0, 1fr); }
+.me > .topbar { grid-area: bar; }
+.me-view { grid-area: view; }
+.me > .dock { grid-area: dock; position: relative; z-index: var(--z-bar); }
+.me-shapes, .me-inspect { --sheet-bottom: calc(var(--size-dock) + var(--safe-bottom)); --sheet-pad: 0px; }
+.me-tools { left: 50%; top: var(--space-8); transform: translateX(-50%); }
+.me-acts { left: 50%; bottom: var(--space-8); transform: translateX(-50%); }
+.me-acts { gap: var(--space-4); } .me-acts > .tool { padding: 0 var(--space-12) 0 var(--space-8); }
+.me-add { flex: none; display: grid; gap: var(--space-8); padding: var(--space-8) var(--pad-panel) var(--pad-panel); border-top: 1px solid var(--line-1); }
+.me-add > .tiles { --tile-min: 52px; gap: var(--space-8) var(--space-6); }
+.me-add .tile-pic { --icon: 24px; }
+.me .tree .op { margin-right: var(--space-4); }
+@container screen (max-width: 899.98px) {
+  /* a narrow view sits above the sheet: push its art up so the model is not behind the panel */
+  .me-view > svg.stage-art { top: 52px; height: calc(46% - 96px); }
+  .me-view .art-label { display: none; }
+  .me-acts { display: none; }
+  .me-add > .tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 60px; overflow-x: auto; scrollbar-width: none; }
+}
+@container screen (min-width: 900px) {
+  .me { grid-template: "bar bar bar" auto "shapes view inspect" minmax(0, 1fr) / var(--size-side) minmax(0, 1fr) var(--size-side); }
+  .me > .dock { display: none; }
+  .me-shapes { grid-area: shapes; border-right: 1px solid var(--line-2); }
+  .me-inspect { grid-area: inspect; border-left: 1px solid var(--line-2); }
+}
+
+/* ============================================================================================ the character designer */
+.cd { position: absolute; inset: 0; display: grid; grid-template: "bar" auto "view" minmax(0, 1fr) "rail" auto / minmax(0, 1fr); }
+.cd > .topbar { grid-area: bar; }
+.cd-view { grid-area: view; }
+.cd-rail { grid-area: rail; position: relative; z-index: var(--z-bar); grid-auto-flow: column; grid-auto-columns: minmax(62px, 1fr); gap: 0; overflow-x: auto; scrollbar-width: none; padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left); border-width: 1px 0 0; }
+.cd-rail::-webkit-scrollbar { display: none; }
+.cd-rail > button { min-height: var(--size-dock); border-radius: 0; }
+.cd-rail > button[aria-selected="true"] { box-shadow: inset 0 2px 0 var(--accent); }
+.cd-panel { --sheet-bottom: calc(var(--size-dock) + var(--safe-bottom)); --sheet-pad: 0px; --sheet-half: 50%; }
+.cd-turn { left: 50%; bottom: var(--space-8); transform: translateX(-50%); }
+.cd-figure { --skin: #e7c39c; --hair: #3a2a22; --outfit: #ece3cf; --trim: #c8402f; --legs: #3f4a66; --boots: #6b4630; }
+.cd-foot { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+.cd-foot > :is(.btn, .tb) { min-height: var(--size-control-large); }
+.cd-presets { --tile-min: 68px; }
+.cd-presets .tile-pic > svg { width: 100%; height: 100%; }
+@container screen (max-width: 899.98px) {
+  .cd-view > svg.stage-art { top: 52px; height: calc(46% - 96px); }
+  .cd-turn { bottom: auto; top: var(--space-8); }
+}
+@container screen (min-width: 900px) {
+  .cd { grid-template: "bar bar bar" auto "rail view panel" minmax(0, 1fr) / 88px minmax(0, 1fr) 344px; }
+  .cd-rail { grid-auto-flow: row; grid-auto-columns: auto; align-content: start; gap: 2px; overflow: visible; padding: var(--space-8) var(--space-6); border-width: 0 1px 0 0; }
+  .cd-rail > button { min-height: 60px; border-radius: var(--radius-3); }
+  .cd-rail > button[aria-selected="true"] { box-shadow: inset 2px 0 0 var(--accent); }
+  .cd-panel { grid-area: panel; border-left: 1px solid var(--line-2); }
+}
+
+/* ============================================================================================ the project home */
+.home { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--surface-0); }
+.home-mark { padding: 0 var(--space-8) 0 var(--space-4); font: 800 var(--fs-6)/1 var(--font-display); letter-spacing: .085em; text-transform: uppercase; }
+.home-mark i { color: var(--action); font-style: normal; }
+.home-body { overflow: auto; overscroll-behavior: contain; padding: var(--space-20) calc(var(--space-16) + var(--safe-right)) calc(var(--space-32) + var(--safe-bottom)) calc(var(--space-16) + var(--safe-left)); }
+.home-body > section { max-width: 1040px; margin: 0 auto var(--space-32); }
+.home-head { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-8) var(--space-16); margin-bottom: var(--space-12); }
+.home-head > div:first-child { flex: 1 1 240px; min-width: 0; }
+.home-head h2 { font: var(--type-title); letter-spacing: .06em; text-transform: uppercase; }
+.home-head p { color: var(--text-2); font: var(--type-small); }
+.home-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: var(--space-12); }
+.home-worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-8); }
+@container screen (max-width: 899.98px) {
+  .home-templates { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(var(--space-16) * -1); padding-inline: var(--space-16); scroll-padding-inline: var(--space-16); }
+  .home-templates > * { scroll-snap-align: start; }
+}
+
+/* ============================================================================================ the first run */
+/* the wizard stands over a dimmed studio; on a phone it takes the whole screen */
+.wz { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-16); background: var(--scrim); }
+.wz-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); gap: var(--space-8); }
+.wz-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8) var(--space-24); padding: var(--space-16); color: var(--text-2); font: var(--type-small); }
+.wz-controls > span { display: inline-flex; align-items: center; gap: var(--space-6); }
+@container screen (max-width: 560px) { .wz { padding: 0; } .wz > .wizard { height: 100%; border-radius: 0; border-width: 0; } .wz-cards { grid-template-columns: 1fr 1fr; } }
+/* the tour: three coach marks, one at a time. data-tour="1 | 2 | 3" on the screen says which. */
+.tour { position: absolute; inset: 0; }
+.tour > :is(.coach, .coach-ring) { display: none; }
+.tour[data-tour="1"] > [data-step="1"], .tour[data-tour="2"] > [data-step="2"], .tour[data-tour="3"] > [data-step="3"] { display: grid; }
+.tour[data-tour="1"] > .coach-ring[data-step="1"], .tour[data-tour="2"] > .coach-ring[data-step="2"], .tour[data-tour="3"] > .coach-ring[data-step="3"] { display: block; }

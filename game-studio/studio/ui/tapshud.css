@@ -1,0 +1,23 @@
+/* A song to tap along with (tapshud.js): the track with its two lines of notes, what the last press was, and a pad for each thumb. */
+.hud-taps { position: absolute; left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); top: var(--h-taps, 112px); pointer-events: none; }      /* (--h-taps: just under the chips, wherever they end: tapshud.js) */
+.hud-taps[hidden], .hud-taps-pads[hidden], .hud-taps-first[hidden] { display: none; }
+.hud-taps-track { display: block; width: 100%; height: clamp(84px, 14vh, 116px); border: 1px solid var(--h-line, rgb(240 232 214 / .28)); border-radius: var(--h-radius, 6px); background: rgb(13 20 17 / .66); }
+.hud-taps-first { position: absolute; left: 0; right: 0; top: calc(100% + 34px); text-align: center; color: var(--h-fg, #f0e8d6); font: 600 .9375rem/1.3 var(--h-font, ui-sans-serif, system-ui, sans-serif); text-shadow: 0 1px 3px rgb(0 0 0 / .8); }
+.hud-taps-said { position: absolute; left: 0; top: calc(100% + 6px); min-width: 8.5em; min-height: 1.2em; color: var(--h-fg, #f0e8d6); font: 800 1.125rem/1.1 var(--h-font, ui-sans-serif, system-ui, sans-serif); letter-spacing: var(--h-track, .04em); text-transform: uppercase; text-shadow: 0 1px 3px rgb(0 0 0 / .85); opacity: 0; }
+.hud-taps-said[data-grade="on"] { color: #f2b22a; } .hud-taps-said[data-grade="missed"], .hud-taps-said[data-grade="stray"] { color: var(--h-low, #ff8a70); font-weight: 600; }
+.hud-taps-said.is-new { animation: taps-said .7s ease-out both; }
+@keyframes taps-said { 0% { opacity: 1; transform: translateY(4px) scale(1.12); } 18% { transform: none; } 70% { opacity: 1; } 100% { opacity: 0; } }
+.hud-taps-run { position: absolute; left: 0; right: 0; top: calc(100% + 6px); text-align: center; color: var(--h-fg, #f0e8d6); font: 700 1rem/1.1 var(--h-font, ui-sans-serif, system-ui, sans-serif); letter-spacing: .04em; text-shadow: 0 1px 3px rgb(0 0 0 / .85); font-variant-numeric: tabular-nums; }
+.hud-taps-tally { position: absolute; right: 0; top: calc(100% + 6px); padding-bottom: 5px; color: var(--h-fg, #f0e8d6); font: 700 .9375rem/1.1 var(--h-font, ui-sans-serif, system-ui, sans-serif); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgb(0 0 0 / .85);
+  background: linear-gradient(to right, #f2b22a calc(var(--v, 0) * 100%), rgb(240 232 214 / .3) 0) bottom / 100% 2px no-repeat; min-width: 5.5em; text-align: right; }
+/* the two pads: the low notes under the right thumb, the high ones under the left. They are the game's two buttons, as wide as a thumb is quick */
+.hud-taps-pads { position: absolute; left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; pointer-events: none; }
+.hud-tap { flex: 1 1 0; min-width: 0; height: clamp(92px, 17vh, 132px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; border: 2px solid rgb(240 232 214 / .7); background: rgb(13 20 17 / .5); color: #f0e8d6; font: 800 1.25rem/1 var(--h-font, ui-sans-serif, system-ui, sans-serif); letter-spacing: .08em; text-transform: uppercase; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.hud-tap > small { font: 600 .75rem/1 var(--h-font, ui-sans-serif, system-ui, sans-serif); letter-spacing: .08em; opacity: .75; min-height: .75rem; }
+.hud-tap--low { border-color: #f2b22a; background: rgb(242 178 42 / .2); color: #ffd98a; } .hud-tap--high { border-color: #bfe9f2; }
+.hud-tap:active, .hud-tap.is-down { transform: scale(.97); background: rgb(240 232 214 / .3); } .hud-tap--low:active, .hud-tap--low.is-down { background: rgb(242 178 42 / .5); }
+.hud-taps-pads.is-dull .hud-tap { opacity: .45; }
+.hud-tap:focus-visible { outline: var(--focus-width, 2px) solid var(--focus-color, #7fe3ff); outline-offset: 2px; }
+/* on a wide page the track and the pads keep to the middle: a line of notes two hand-widths long is easier to read than one as wide as the screen */
+@container hud (min-width: 820px) { .hud-taps { left: 50%; right: auto; width: min(900px, 76%); transform: translateX(-50%); } .hud-taps-pads { left: 50%; right: auto; width: min(620px, 56%); transform: translateX(-50%); } .hud-tap { height: 78px; } }
+@media (prefers-reduced-motion: reduce) { .hud-taps-said.is-new { animation: none; opacity: 1; } .hud-tap:active, .hud-tap.is-down { transform: none; } }

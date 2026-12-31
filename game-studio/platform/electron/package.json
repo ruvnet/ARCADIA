@@ -1,0 +1,52 @@
+{
+ "name": "arcadia-studio",
+ "productName": "Arcadia",
+ "version": "0.7.0",
+ "description": "Arcadia game studio: build a 3D game and play it.",
+ "private": true,
+ "main": "main.js",
+ "scripts": {
+  "web": "node ../../tools/build_web.mjs",
+  "start": "npm run web && electron .",
+  "dist": "npm run web && electron-builder",
+  "dist:mac": "npm run web && electron-builder --mac",
+  "dist:win": "npm run web && electron-builder --win",
+  "dist:linux": "npm run web && electron-builder --linux"
+ },
+ "devDependencies": {
+  "electron": "^45.8.2",
+  "electron-builder": "^26.18.0"
+ },
+ "build": {
+  "appId": "io.ruv.arcadia",
+  "productName": "Arcadia",
+  "files": [
+   "main.js"
+  ],
+  "extraResources": [
+   {
+    "from": "../../dist/web",
+    "to": "web"
+   }
+  ],
+  "mac": {
+   "category": "public.app-category.developer-tools",
+   "target": [
+    "dmg",
+    "zip"
+   ]
+  },
+  "win": {
+   "target": [
+    "nsis"
+   ]
+  },
+  "linux": {
+   "target": [
+    "AppImage",
+    "deb"
+   ],
+   "category": "Development"
+  }
+ }
+}

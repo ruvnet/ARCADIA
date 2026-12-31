@@ -1,0 +1,200 @@
+/* Arcadia design tokens.
+   The studio is a site office set over the scene being built: smoked-glass panels, stencilled names, typed numbers.
+   Three colours carry meaning and nothing else may borrow them:
+     amber  (--action)  what runs or commits: Play, the one main button of a view, work in progress
+     sky    (--accent)  where you are and what is selected: the selected thing, the current tab, links, the focus ring
+     cream  (--text-1)  everything else, including values that are switched on
+   Switches on <html>:  data-density="compact | comfortable"   data-contrast="more"   data-motion="reduce"
+   Every component in components.css is built from these names only. */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- colour: surfaces, by elevation. 0 is a well cut into a panel, 1 the panel, 2 a raised card, 3 and 4 float above. */
+  --surface-0: #070b09;
+  --surface-1: #0d1411;
+  --surface-2: #131c18;
+  --surface-3: #1a2520;
+  --surface-4: #222f29;
+  --surface-5: #2c3b34;
+  /* panels that sit over the 3D view are glass: the same ink, let through a little */
+  --glass: rgb(13 20 17 / .92);
+  --glass-thin: rgb(13 20 17 / .78);
+  /* Nothing that stands over the living picture may blur it. To blur what is behind a panel the browser has to read the picture
+     back and blur it again for every frame: on a computer with a strong graphics card that took the studio from 60 frames a
+     second to 25, and the picture was then made coarser to catch up, which could not help. tests/steady.test.mjs keeps it so. */
+  --glass-blur: none;
+  /* fills for controls on a panel: cream let through, so they keep their step whatever lies behind the glass */
+  --fill-1: rgb(240 232 214 / .05);
+  --fill-2: rgb(240 232 214 / .08);
+  --fill-3: rgb(240 232 214 / .13);
+  --fill-4: rgb(240 232 214 / .2);
+  --well: rgb(0 0 0 / .32);            /* a field you type in: cut into the panel, where a button stands proud of it */
+
+  /* ---- colour: text. --text-1 and --text-2 pass 4.5:1 on every surface above; --text-3 passes up to --surface-4 and on
+     glass over a white scene (do not set it on --surface-5). The reference page works the ratios out live. */
+  --text-1: #f0e8d6;
+  --text-2: #c2bcab;
+  --text-3: #9b978b;
+  --text-off: #6e6c63;                 /* disabled: readable, plainly out of use */
+  --text-on-action: #0d1411;
+  --text-on-accent: #06181c;
+
+  /* ---- colour: lines */
+  --line-1: rgb(240 232 214 / .1);    /* dividers inside a panel */
+  --line-2: rgb(240 232 214 / .2);    /* the edge of a control or a panel */
+  --line-3: rgb(240 232 214 / .36);   /* a control under the pointer */
+  --line-4: rgb(240 232 214 / .6);
+
+  /* ---- colour: action. Line-paint amber, kept for the thing that runs or commits. */
+  --action: #f2b22a;
+  --action-hover: #ffc64a;
+  --action-press: #d99b17;
+  --action-off: #5b4d28;
+  --action-soft: rgb(242 178 42 / .14);
+  --action-line: rgb(242 178 42 / .55);
+  --stripe: repeating-linear-gradient(-45deg, var(--action) 0 6px, var(--surface-1) 6px 12px);   /* hazard tape: only on what sets the world running */
+
+  /* ---- colour: accent. Sky, for selection, location, links and focus. It matches the blue handle in the 3D view. */
+  --accent: #6fe0f5;
+  --accent-hover: #9cecfb;
+  --accent-press: #46c4dc;
+  --accent-soft: rgb(111 224 245 / .13);
+  --accent-line: rgb(111 224 245 / .55);
+
+  /* ---- colour: meaning */
+  --good: #8fdb8a;   --good-soft: rgb(143 219 138 / .14);   --good-line: rgb(143 219 138 / .5);
+  --warn: #ff9d47;   --warn-soft: rgb(255 157 71 / .14);    --warn-line: rgb(255 157 71 / .5);
+  --bad: #ff8d7a;    --bad-soft: rgb(255 141 122 / .14);    --bad-line: rgb(255 141 122 / .5);    --bad-hover: #ffa797;   --bad-press: #e9705c;
+  --info: #6fe0f5;   --info-soft: rgb(111 224 245 / .13);   --info-line: rgb(111 224 245 / .5);
+  /* extra hues for telling kinds apart (tags, badges, axes); never for state */
+  --violet: #c9a7ff; --violet-soft: rgb(201 167 255 / .15);
+  --axis-x: #ff8d7a; --axis-y: #8fdb8a; --axis-z: #7fb2ff;
+  --thumb: #d9d4c8;                    /* the paper behind a model's picture */
+
+  /* ---- colour: over the 3D view, where the background can be snow or night */
+  --scrim: rgb(5 9 7 / .64);                                  /* behind a dialog */
+  --view-plate: rgb(13 20 17 / .8);                           /* behind text set on the scene */
+  --view-line: rgb(240 232 214 / .22);
+  --view-shadow: 0 1px 2px rgb(0 0 0 / .7), 0 0 14px rgb(0 0 0 / .5);   /* under text set straight on the scene */
+  --view-select: var(--accent);
+
+  /* ---- type: three families, three jobs */
+  --font-display: "Big Shoulders Display", "Avenir Next Condensed", "DIN Condensed", "Roboto Condensed", "Bahnschrift", "Arial Narrow", sans-serif;   /* stencilled names: titles, section names, buttons */
+  --font-text: "IBM Plex Sans", system-ui, "Segoe UI", Roboto, sans-serif;                                                                           /* sentences */
+  --font-data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;                                                                 /* values: numbers, ids, keys */
+  --track-caps: .08em;
+  --track-wide: .12em;
+  /* scale, in rem so the reader's own text size is honoured: 11, 12.5, 14, 16, 19, 22, 27, 34, 46 px at the usual 16 */
+  --fs-1: .6875rem; --fs-2: .78125rem; --fs-3: .875rem; --fs-4: 1rem; --fs-5: 1.1875rem; --fs-6: 1.375rem; --fs-7: 1.6875rem; --fs-8: 2.125rem; --fs-9: 2.875rem;
+  /* roles: use these, not raw sizes */
+  --type-wordmark: 800 var(--fs-9)/.9 var(--font-display);
+  --type-display: 800 var(--fs-8)/1 var(--font-display);
+  --type-title: 800 var(--fs-6)/1.05 var(--font-display);
+  --type-heading: 800 var(--fs-5)/1 var(--font-display);
+  --type-button: 600 var(--fs-3)/1 var(--font-display);
+  --type-label: 600 .8125rem/1 var(--font-display);
+  --type-body: 400 var(--fs-3)/1.45 var(--font-text);
+  --type-body-strong: 500 var(--fs-3)/1.45 var(--font-text);
+  --type-small: 400 var(--fs-2)/1.4 var(--font-text);
+  --type-caption: 400 var(--fs-1)/1.35 var(--font-text);
+  --type-data: 400 .8125rem/1.2 var(--font-data);
+  --type-data-small: 400 var(--fs-1)/1.2 var(--font-data);
+
+  /* ---- space: a 4 px step; names say the size */
+  --space-2: 2px; --space-4: 4px; --space-6: 6px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-20: 20px; --space-24: 24px; --space-32: 32px; --space-48: 48px; --space-64: 64px;
+  /* what density changes: the room inside panels and between rows, never the type */
+  --pad-panel: 14px;
+  --gap-row: 8px;
+  --gap-group: 16px;
+
+  /* ---- size */
+  --size-control: 32px;         /* a button, a field */
+  --size-control-small: 26px;
+  --size-control-large: 40px;
+  --size-row: 34px;             /* a row in a list or a tree */
+  --size-touch: 44px;           /* the least a finger can hit */
+  --size-icon: 18px; --size-icon-small: 15px; --size-icon-large: 22px;
+  --size-bar: 48px;             /* the top bar */
+  --size-dock: 56px;            /* the phone's tab row */
+  --size-side: 304px;           /* a side panel on a wide screen */
+  --size-label: 88px;           /* the name column of a property row */
+
+  /* ---- shape: sharper for what you press, rounder for what floats */
+  --radius-1: 2px;              /* badges, keys */
+  --radius-2: 4px;              /* buttons, fields */
+  --radius-3: 6px;              /* cards, tiles */
+  --radius-4: 10px;             /* menus, dialogs, toasts */
+  --radius-5: 18px;             /* the top of a bottom sheet */
+  --radius-full: 999px;
+
+  /* ---- elevation: shadows only under things that float */
+  --shadow-1: 0 1px 0 rgb(0 0 0 / .4);
+  --shadow-2: 0 10px 28px rgb(0 0 0 / .45), 0 2px 6px rgb(0 0 0 / .3);
+  --shadow-3: 0 24px 64px rgb(0 0 0 / .6), 0 4px 12px rgb(0 0 0 / .35);
+  --bevel: inset 0 1px 0 rgb(240 232 214 / .07);               /* the lit top edge of a plate */
+
+  /* ---- motion: quick, and only in answer to something */
+  --time-1: 80ms;               /* a press */
+  --time-2: 150ms;              /* hover, a switch */
+  --time-3: 240ms;              /* a panel, a sheet, a menu */
+  --time-4: 420ms;              /* a dialog, a banner in play */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.6, 0, .2, 1);
+  --ease-snap: cubic-bezier(.3, 1.35, .5, 1);                  /* a sheet settling on a stop */
+  --motion: 1;                  /* 0 when motion is reduced: multiply a looping animation's time by it */
+
+  /* ---- layers */
+  --z-view: 0; --z-overlay: 10; --z-panel: 20; --z-bar: 30; --z-pop: 50; --z-dialog: 60; --z-coach: 65; --z-toast: 70; --z-boot: 80;
+
+  /* ---- the edges of the screen */
+  --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px);
+
+  /* ---- focus: one ring everywhere */
+  --focus-color: var(--accent);
+  --focus-width: 2px;
+  --focus-offset: 2px;
+}
+
+/* A finger needs more room than a pointer, whatever the density. Text in fields is 16 px so iOS does not zoom the page on focus. */
+@media (pointer: coarse) {
+  :root { --size-control: 44px; --size-control-small: 36px; --size-control-large: 48px; --size-row: 48px; --size-icon: 20px; --fs-field: 1rem; }
+}
+
+/* ---- density */
+:root[data-density="compact"] { --pad-panel: 10px; --gap-row: 5px; --gap-group: 12px; --size-control: 28px; --size-control-small: 24px; --size-control-large: 34px; --size-row: 28px; --size-label: 80px; --size-side: 280px; --size-bar: 42px; }
+:root[data-density="comfortable"] { --pad-panel: 16px; --gap-row: 10px; --gap-group: 20px; --size-control: 36px; --size-control-small: 30px; --size-control-large: 44px; --size-row: 40px; --size-label: 96px; --size-side: 320px; --size-bar: 52px; }
+@media (pointer: coarse) {
+  :root[data-density="compact"] { --size-control: 44px; --size-control-small: 36px; --size-control-large: 48px; --size-row: 44px; --size-bar: 48px; }
+  :root[data-density="comfortable"] { --size-control: 48px; --size-control-small: 40px; --size-control-large: 52px; --size-row: 52px; }
+}
+
+/* ---- more contrast: solid panels, firmer lines, brighter quiet text, a heavier focus ring. Follows the system setting or the attribute. */
+:root[data-contrast="more"] {
+  --glass: #0d1411; --glass-thin: #0d1411; --glass-blur: none;
+  --fill-1: rgb(240 232 214 / .08); --fill-2: rgb(240 232 214 / .12); --fill-3: rgb(240 232 214 / .2); --fill-4: rgb(240 232 214 / .3); --well: #000;
+  --text-1: #fffaf0; --text-2: #e2dccb; --text-3: #c2bcab; --text-off: #969286;
+  --line-1: rgb(240 232 214 / .32); --line-2: rgb(240 232 214 / .55); --line-3: rgb(240 232 214 / .8); --line-4: #f0e8d6;
+  --action: #ffc64a; --accent: #9cecfb; --bad: #ffa797; --good: #a9eba4; --warn: #ffb675;
+  --action-soft: rgb(242 178 42 / .24); --accent-soft: rgb(111 224 245 / .24); --bad-soft: rgb(255 141 122 / .24); --good-soft: rgb(143 219 138 / .24); --warn-soft: rgb(255 157 71 / .24); --info-soft: rgb(111 224 245 / .24);
+  --view-plate: #0d1411; --view-line: rgb(240 232 214 / .6); --scrim: rgb(5 9 7 / .85);
+  --focus-width: 3px;
+}
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="normal"]) {
+    --glass: #0d1411; --glass-thin: #0d1411; --glass-blur: none;
+    --fill-1: rgb(240 232 214 / .08); --fill-2: rgb(240 232 214 / .12); --fill-3: rgb(240 232 214 / .2); --fill-4: rgb(240 232 214 / .3); --well: #000;
+    --text-1: #fffaf0; --text-2: #e2dccb; --text-3: #c2bcab; --text-off: #969286;
+    --line-1: rgb(240 232 214 / .32); --line-2: rgb(240 232 214 / .55); --line-3: rgb(240 232 214 / .8); --line-4: #f0e8d6;
+    --action: #ffc64a; --accent: #9cecfb; --bad: #ffa797; --good: #a9eba4; --warn: #ffb675;
+    --action-soft: rgb(242 178 42 / .24); --accent-soft: rgb(111 224 245 / .24); --bad-soft: rgb(255 141 122 / .24); --good-soft: rgb(143 219 138 / .24); --warn-soft: rgb(255 157 71 / .24); --info-soft: rgb(111 224 245 / .24);
+    --view-plate: #0d1411; --view-line: rgb(240 232 214 / .6); --scrim: rgb(5 9 7 / .85);
+    --focus-width: 3px;
+  }
+}
+
+/* ---- less motion: the times collapse, and loops stop (base.css switches the animations themselves off) */
+:root[data-motion="reduce"] { --time-1: 1ms; --time-2: 1ms; --time-3: 1ms; --time-4: 1ms; --motion: 0; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) { --time-1: 1ms; --time-2: 1ms; --time-3: 1ms; --time-4: 1ms; --motion: 0; }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "arcadia"
+version = "0.7.0"
+description = "Arcadia game studio"
+edition = "2021"
+
+[lib]
+name = "arcadia_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

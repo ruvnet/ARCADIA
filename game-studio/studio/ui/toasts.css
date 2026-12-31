@@ -1,0 +1,66 @@
+/* Notices (toasts.js): one under another at the top of the view, each no wider than its words. What a notice looks like in the editor is
+   the .toast of components.css; in play it is the .hud-toast of the game's look (hud.css), and the two looks that have none get theirs
+   here. This file says where they stand and how they come and go: transform and opacity, nothing else, and no blur over the picture.
+   toasts.js sets: --toasts-top, --toasts-x, --toasts-wide (where), --y (one's own place in the row), --dx, --dy, --fade (under a finger). */
+
+#toasts { position: fixed; inset: 0; z-index: var(--z-toast); overflow: clip; pointer-events: none; }
+#toasts > .toast { position: absolute; inset: 0 0 auto; display: flex; width: fit-content; max-width: var(--toasts-wide, min(440px, 100vw - 24px)); margin-inline: auto; overflow: visible; white-space: normal; text-overflow: clip; pointer-events: auto; touch-action: none; cursor: default;
+  opacity: var(--fade, 1); transform: translate3d(calc(var(--toasts-x, 0px) + var(--dx, 0px)), calc(var(--toasts-top, 12px) + var(--y, 0px) + var(--dy, 0px)), 0); transition: transform var(--time-3) var(--ease-out), opacity var(--time-2) linear; }
+#toasts > .toast.is-new { opacity: 0; --dy: -14px; }
+#toasts > .toast.is-gone { opacity: 0; --dy: -10px; pointer-events: none; }
+#toasts > .toast.is-waiting { visibility: hidden; transition: none; }
+#toasts > .toast.is-held { transition: none; cursor: grabbing; }
+/* where a thumb steers, a notice lets the finger through: only its buttons are there to be pressed */
+#toasts.through > .toast { pointer-events: none; } #toasts.through > .toast > button { pointer-events: auto; }
+/* a dialog that leaves no room above it is made that much shorter while a notice stands there */
+.scrim { border-top: var(--toasts-room, 0px) solid transparent; }
+
+/* ---- the parts */
+.toast-icon { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: var(--text-2); }
+.toast.is-tall > :is(.toast-icon, .spinner) { align-self: start; margin-top: 1px; }
+.toast-words { flex: 1 1 auto; display: grid; gap: 2px; min-width: 0; }
+.toast-title { font: var(--type-body-strong); }
+.toast-title + .toast-text { color: var(--text-2); }
+.toast-text { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; text-wrap: pretty; -webkit-box-orient: vertical; -webkit-line-clamp: 7; }
+.toast-n { flex: none; padding: 2px 6px; border-radius: var(--radius-full); background: var(--fill-3); font: 500 .75rem/1.2 var(--font-data); letter-spacing: 0; }
+.toast > .toast-do { position: relative; flex: none; min-height: 30px; margin: 0 -4px 0 var(--space-4); padding: 0 10px; border-radius: var(--radius-2); background: var(--accent-soft); color: var(--accent); font: 600 .8125rem/1 var(--font-text); white-space: nowrap; }
+.toast > .toast-do:hover { background: rgb(111 224 245 / .22); }
+.toast > .toast-x { position: relative; flex: none; display: grid; place-items: center; align-self: start; width: 28px; height: 28px; margin: -2px -6px -2px 0; border-radius: var(--radius-2); color: var(--text-2); }
+.toast > .toast-x:hover { background: var(--fill-2); color: var(--text-1); }
+.toast > button::before { content: ""; position: absolute; inset: -8px -4px; }      /* (as much as a finger needs, whatever is seen of it) */
+.toast-do[data-key]::after { content: attr(data-key); margin-left: 8px; padding: 2px 5px; border: 1px solid currentColor; border-radius: 4px; font: 500 .6875rem/1 var(--font-data); letter-spacing: 0; text-transform: none; opacity: .85; }      /* the button of a controller that presses it */
+.toast--good > .toast-icon { color: var(--good); } .toast--warn > .toast-icon { color: var(--warn); } .toast--bad > .toast-icon { color: var(--bad); }
+.toast--warn { border-color: var(--warn-line); } .toast--bad { box-shadow: inset 3px 0 0 var(--bad), var(--shadow-2); }
+.toast.has-bar { padding-bottom: calc(var(--space-6) + 7px); }
+.toast-bar { position: absolute; left: var(--space-12); right: var(--space-12); bottom: 6px; height: 3px; }
+.toast > .spinner { width: 15px; height: 15px; margin-inline: 1px 2px; }
+
+/* ---- in play: the game's own look. A few words are set in its display face, a sentence in the face it speaks in */
+.toast.hud-toast { --t-weight: 800; color: var(--h-fg); box-shadow: none; }
+.toast.hud-toast :is(.toast-icon, .toast-x, .toast-do), .toast.hud-toast .toast-title + .toast-text { color: inherit; }
+.toast.hud-toast .toast-title { font: var(--t-style, normal) var(--t-weight) 1.0625rem/1.15 var(--h-font); letter-spacing: var(--h-track); text-transform: var(--h-case); }
+.toast.hud-toast .toast-title + .toast-text { font-size: .875rem; opacity: .86; }
+.toast.hud-toast .toast-n { background: none; box-shadow: inset 0 0 0 1px currentColor; }
+.toast.hud-toast > .toast-do { background: none; box-shadow: inset 0 0 0 1px currentColor; font: var(--t-style, normal) var(--t-press, 600) .875rem/1 var(--h-font); letter-spacing: var(--h-track); text-transform: var(--h-case); } .toast.hud-toast > .toast-do:hover, .toast.hud-toast > .toast-x:hover { background: rgb(128 128 128 / .25); }
+.hud[data-hud] > .toast.hud-toast:not(.is-short) { font-family: var(--h-font-text); font-weight: 500; line-height: 1.35; letter-spacing: 0; text-transform: none; }
+.toast.hud-toast.toast--good > .toast-icon { color: var(--h-good); } .toast.hud-toast:is(.toast--bad, .toast--warn) > .toast-icon { color: var(--h-low); }
+.toast.hud-toast.toast--bad { box-shadow: inset 3px 0 0 var(--h-low); }
+.toast.hud-toast .spinner { border-color: rgb(128 128 128 / .5); border-top-color: currentColor; } .toast.hud-toast .progress::before { background: currentColor; }
+
+.hud[data-hud="coinop"] > .toast.hud-toast { --t-weight: 400; --t-press: 400; } .hud[data-hud="coinop"] > .toast.hud-toast:not(.is-short) { border-radius: 18px; font-weight: 400; }
+.hud[data-hud="coinop"] > .toast.hud-toast > .toast-icon { color: inherit; } .hud[data-hud="coinop"] > .toast.hud-toast.toast--bad { background: #ff5f8a; color: #fff; box-shadow: 0 4px 0 var(--h-ink); }
+.hud[data-hud="storybook"] > .toast.hud-toast { --t-weight: 900; } .hud[data-hud="storybook"] > .toast.hud-toast:not(.is-short) { font-style: italic; font-size: 1.0625rem; } .hud[data-hud="storybook"] > .toast.hud-toast.toast--bad { box-shadow: none; }
+.hud[data-hud="visor"] > .toast.hud-toast { --t-weight: 700; min-height: 40px; } .hud[data-hud="visor"] > .toast.hud-toast:not(.is-short) { color: var(--h-fg); font-size: .875rem; } .hud[data-hud="visor"] > .toast.hud-toast.toast--bad { border-image-source: var(--h-cut-low); box-shadow: none; }
+.hud[data-hud="pitlane"] > .toast.hud-toast { --t-style: italic; } .hud[data-hud="pitlane"] > .toast.hud-toast:not(.is-short) { font-style: italic; font-weight: 600; } .hud[data-hud="pitlane"] > .toast.hud-toast > .toast-icon { color: inherit; }
+.hud[data-hud="pitlane"] > .toast.hud-toast.toast--bad { background: var(--h-main); color: #fff; box-shadow: none; }
+.hud[data-hud="quiet"] > .toast.hud-toast { --t-weight: 500; } .hud[data-hud="quiet"] > .toast.hud-toast:not(.is-short) { border-radius: 14px; }
+/* the console look: a slip of its own green glass */
+.hud[data-hud="console"] > .toast.hud-toast { --t-weight: 600; --h-font-text: var(--font-data); border: 1px solid #2a3946; border-radius: 8px; background: linear-gradient(180deg, #16222b, #0c151b); box-shadow: 0 1px 0 rgb(255 255 255 / .07) inset, 0 8px 22px rgb(0 0 0 / .45); color: #b9efca; font: 500 .8125rem/1.35 var(--font-data); letter-spacing: 0; text-transform: none; }
+.hud[data-hud="console"] > .toast.hud-toast > .toast-icon { color: #c9a24a; } .hud[data-hud="console"] > .toast.hud-toast .toast-title { font: 500 .875rem/1.3 var(--font-data); letter-spacing: 0; text-transform: none; }
+/* the hairline look: paper white between two fine lines, the lantern's one warm colour for the mark */
+.hud[data-hud="hairline"] > .toast.hud-toast { --t-weight: 500; --h-font: var(--font-text); --h-font-text: var(--font-text); padding: 9px 40px; border: 0; border-radius: 0; background: linear-gradient(90deg, transparent, rgb(238 230 212 / .5) 18% 82%, transparent) 0 0 / 100% 1px no-repeat, linear-gradient(90deg, transparent, rgb(238 230 212 / .5) 18% 82%, transparent) 0 100% / 100% 1px no-repeat, linear-gradient(90deg, transparent, rgb(9 11 11 / .66) 14% 86%, transparent); box-shadow: none; color: rgb(238 230 212); font: 500 .75rem/1.4 var(--font-text); letter-spacing: .14em; }
+.hud[data-hud="hairline"] > .toast.hud-toast .toast-title { font: 500 .8125rem/1.3 var(--font-text); letter-spacing: .14em; } .hud[data-hud="hairline"] > .toast.hud-toast:not(.is-short) { font-size: .875rem; } .hud[data-hud="hairline"] > .toast.hud-toast > .toast-icon { color: #e9a04b; }
+
+/* ---- less motion asked for: they fade where they stand. (A page held still: nothing moves, ui/motion.css) */
+@media (prefers-reduced-motion: reduce) { #toasts > .toast.toast { transition: opacity 140ms linear !important; } #toasts > .toast:is(.is-new, .is-gone) { --dy: 0px !important; } }
+:root[data-motion="reduce"] #toasts > .toast.toast { transition: opacity 140ms linear !important; } :root[data-motion="reduce"] #toasts > .toast:is(.is-new, .is-gone) { --dy: 0px !important; }

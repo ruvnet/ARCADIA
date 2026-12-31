@@ -1,0 +1,4 @@
+// Arcadia's own: the two lists that kawabe/suits.js (the Kawabe page's, taken as it is) asks its page's wardrobe for. They colour what that page's older figure wears besides armour (a coat, a
+// scarf, hair), none of which is put on a lifelike body; they stand here so that the file runs unchanged. The names and numbers are the Kawabe page's (js/wardrobe.js).
+export const DYES = [['Indigo', null], ['Ink', [44, 44, 52]], ['Crimson', [150, 34, 32]], ['Rust', [158, 82, 40]], ['Ochre', [186, 142, 56]], ['Moss', [92, 108, 56]], ['Pine', [34, 92, 70]], ['Teal', [32, 108, 122]], ['Plum', [104, 52, 108]], ['Rose', [184, 104, 116]], ['Ash', [142, 142, 146]], ['Rice', [222, 214, 196]]];
+export const HAIR = [['Black', [30, 27, 28]], ['Brown', [84, 54, 34]], ['Copper', [158, 78, 34]], ['Straw', [196, 158, 88]], ['Grey', [140, 138, 136]], ['White', [226, 224, 220]], ['Blue', [48, 80, 150]], ['Red', [160, 32, 30]]];

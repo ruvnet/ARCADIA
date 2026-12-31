@@ -1,0 +1,22 @@
+// The recipe of a figure, found without a hand:   node find.mjs <thinned folder> <id> [--height 1.75] [--label "Name"] [--credit "..."] [--look out.png] [--out file.json]
+// It reads what thin.py left, asks engine/figure/find.js where the joints are, and writes tools/people/<id>.json. What a hand wrote there before and the find knows nothing of (label, credit, cloth,
+// material, keep) stays; what it finds is written over, unless it stands under "by hand": { "joints": { "head": [...] }, ... }, which always wins. --look draws the find over the figure.
+import fs from 'node:fs'; import path from 'node:path';
+import { findJoints } from '../../engine/figure/find.js'; import { palmsIn } from '../../engine/figure/fit.js'; import { thinned, draw, line, dot } from './read.mjs'; import { sheet, writePNG, text } from '../model_render.mjs';
+const args = process.argv.slice(2), opt = (n) => { const i = args.indexOf('--' + n); return i < 0 ? null : args.splice(i, 2)[1]; }, height = +(opt('height') || 0), label = opt('label'), credit = opt('credit'), look = opt('look'), to = opt('out'), [thin, id] = args;
+if (!thin || !id) { console.error('node find.mjs <thinned folder> <id>'); process.exit(2); }
+const file = to || path.join(import.meta.dirname, id + '.json'), old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}, m = thinned(thin), F = findJoints(m.P, m.I); if (!F.ok) { console.error(`${id}: ${F.why}`); process.exit(1); }
+const over = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && typeof v === 'object' && !Array.isArray(v) && a?.[k] && typeof a[k] === 'object' && !Array.isArray(a[k]) ? over(a[k], v) : v; return o; }, hand = old['by hand'] || {};
+let rec = over({ name: id, label: label || old.label || id[0].toUpperCase() + id.slice(1), credit: credit || old.credit || '', ...F.recipe }, hand); rec.height = height || F.recipe.height; if (!hand.roll) rec.roll = palmsIn(rec);
+const FOUND = ['joints', 'depth', 'splay', 'pitch', 'roll', 'bands', 'armhole', 'lean', 'skirt', 'stride', 'fingers', 'smooth', 'tear', 'parts', 'unsure']; for (const [k, v] of Object.entries(old)) if (!(k in rec) && k !== 'by hand' && !FOUND.includes(k)) rec[k] = v; if (old['by hand']) rec['by hand'] = hand;
+// one line for each thing, as the recipes written by hand have it
+const flat = (v) => JSON.stringify(v).replace(/([,:])/g, '$1 ').replace(/\{/g, '{ ').replace(/\}/g, ' }').replace(/"([^"]*)"/g, (q) => q.replace(/([,:]) /g, '$1')), rows = (o) => '{\n' + Object.entries(o).map(([k, v]) => `    ${JSON.stringify(k)}: ${flat(v)}`).join(',\n') + '\n  }';
+fs.writeFileSync(file, '{ ' + Object.entries(rec).map(([k, v]) => `${JSON.stringify(k)}: ${k === 'joints' || k === 'fingers' || k === 'by hand' ? rows(v) : Array.isArray(v) && v.length && typeof v[0] === 'object' ? '[\n' + v.map((q) => '    ' + flat(q)).join(',\n') + '\n  ]' : flat(v)}`).join(',\n  ') + ' }\n');
+console.log(`${id}: ${path.relative(process.cwd(), file)}, ${F.unsure.length ? 'unsure: ' + F.unsure.join(' ') : 'sure of all of it'}`);
+if (look) {
+  const H = F.H, w = H * 0.56, J = rec.joints, BONES = [['hips', 'chest'], ['chest', 'neck'], ['neck', 'head'], ['upperArm', 'forearm'], ['forearm', 'hand'], ['upperLeg', 'lowerLeg'], ['lowerLeg', 'foot']], tiles = [];
+  const mark = (im) => { for (const [a, b] of BONES) for (const s of ['', 'R', 'L']) if (J[a + s] && J[b + s]) line(im, im.at(J[a + s]), im.at(J[b + s]), [255, 50, 40], 2, 0.8); for (const p of Object.values(J)) dot(im, im.at(p), 4, [255, 70, 50]); for (const f of Object.values(rec.fingers || {})) { line(im, im.at(f.knuckle), im.at(f.middle), [40, 90, 255], 1); line(im, im.at(f.middle), im.at(f.tip), [40, 90, 255], 1); line(im, im.at(f.thumb), im.at(f.thumbTip), [30, 160, 60], 1); for (const k of ['knuckle', 'middle', 'tip']) dot(im, im.at(f[k]), 2, [60, 110, 255]); dot(im, im.at(f.thumbTip), 2, [40, 200, 80]); } };
+  for (const [view, box] of [['front', [-w, w, -0.03, H + 0.03]], ['side', [-0.24 * H, 0.24 * H, -0.03, H + 0.03]]]) { const im = draw(m, { view, box, px: 640, gain: 1.7 }); mark(im); text(im, 4, 4, id); tiles.push(im); }
+  for (const s of ['R', 'L']) { const f = rec.fingers?.[s], c = f ? f.knuckle : J['hand' + s], r = 0.085 * H; for (const [view, box] of [['front', [c[0] - r, c[0] + r, c[1] - r, c[1] + r]], ['top', [c[0] - r, c[0] + r, -c[2] - r, -c[2] + r]]]) { const im = draw(m, { view, box, px: 318, gain: 1.7 }); mark(im); text(im, 4, 4, `${s} ${view}`); tiles.push(im); } }
+  writePNG(look, sheet(tiles, 6));
+}

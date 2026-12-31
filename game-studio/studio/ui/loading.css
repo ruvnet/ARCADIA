@@ -1,0 +1,33 @@
+/* The screen before a world while it is put up (loading.js). The picture drifts, the gauge fills cell by cell, a light runs over it: transforms and opacities only, so all of it goes on while the page works.
+   Going back to the editor shows a small plate, no more. */
+.loading { position: fixed; inset: 0; z-index: calc(var(--z-boot) - 1); display: grid; place-items: end start; padding: calc(var(--space-24) + env(safe-area-inset-top, 0px)) calc(var(--space-24) + env(safe-area-inset-right, 0px)) calc(var(--space-24) + env(safe-area-inset-bottom, 0px)) calc(var(--space-24) + env(safe-area-inset-left, 0px)); color: var(--text-1); overflow: hidden; opacity: 0; transition: opacity 140ms; background: rgb(8 12 10 / .72); touch-action: none; }
+.loading[hidden] { display: none; }
+.loading.up { opacity: 1; }
+.loading.gone { opacity: 0; transition: opacity 280ms; pointer-events: none; }
+.loading.big { background: #0a0f0c; }
+.loading-pic { position: absolute; left: -6%; top: -6%; width: 112%; height: 112%; max-width: none; object-fit: cover; opacity: 0; transform: scale(1.02); animation: loading-drift 16s ease-in-out infinite alternate; will-change: transform; }
+.loading.pictured .loading-pic { opacity: .82; }
+.loading::before { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgb(8 12 10 / .15) 0%, rgb(8 12 10 / .1) 38%, rgb(8 12 10 / .86) 82%, #080c0a 100%); }
+.loading:not(.big)::before { display: none; }
+/* a world of one's own has no picture yet: what was last seen of it stays behind the screen (nothing is drawn while it loads), under a cloth */
+.loading.big.own { background: rgb(8 12 10 / .34); }
+/* without either: the ribs of a container door, as on the page's own loading screen */
+.loading.big:not(.pictured):not(.own) { background: linear-gradient(90deg, rgb(255 255 255 / .03) 0 1px, transparent 1px 13px, rgb(0 0 0 / .22) 13px 15px, transparent 15px) 0 0 / 30px 100%, linear-gradient(180deg, #16211c, #0a0f0c); }
+
+.loading-box { position: relative; z-index: 1; width: min(560px, 100%); display: grid; gap: var(--space-8); }
+.loading:not(.big) { place-items: center; } .loading:not(.big) .loading-box { width: min(300px, 86vw); padding: var(--space-20) var(--space-24); border: 1px solid var(--line-2); border-radius: var(--radius-3); background: #0f1713; }
+.loading-over { margin: 0; font: var(--type-label); letter-spacing: .3em; text-transform: uppercase; color: var(--action); }
+.loading-title { margin: 0; font: 800 clamp(2.1rem, 9vw, 4rem)/.94 var(--font-display); letter-spacing: .03em; text-transform: uppercase; text-wrap: balance; text-shadow: 0 2px 18px rgb(0 0 0 / .55); }
+.loading-title:empty, .loading-brief:empty { display: none; }
+.loading-brief { margin: 0 0 var(--space-8); max-width: 46ch; font: var(--type-body); color: var(--text-2); text-shadow: 0 1px 8px rgb(0 0 0 / .7); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.loading .track { position: relative; display: block; height: 12px; overflow: hidden; border-radius: 2px; background: rgb(240 232 214 / .16);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 30 - 3px), transparent calc(100% / 30 - 3px) calc(100% / 30)); mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 30 - 3px), transparent calc(100% / 30 - 3px) calc(100% / 30)); }
+#loadingBar { display: block; height: 100%; background: linear-gradient(90deg, var(--action-press), var(--action) 70%, var(--action-hover)); transform: scaleX(0); transform-origin: left; transition: transform 260ms var(--ease-out); }
+.loading .track::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 26%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); transform: translateX(-110%); animation: loading-run 1.5s linear infinite; }
+.loading-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-12); margin: 0; min-height: 1.5em; font: var(--type-body); color: var(--text-2); }
+#loadingLine { font-variant-numeric: tabular-nums; } #loadingPct { flex: none; font: 500 .9375rem/1 var(--font-data); color: var(--action); font-variant-numeric: tabular-nums; }
+.loading .tb { justify-self: start; margin-top: var(--space-8); min-height: var(--size-control); }
+@keyframes loading-drift { from { transform: scale(1.02) translate3d(-1.2%, 0, 0); } to { transform: scale(1.09) translate3d(1.4%, -1%, 0); } }
+@keyframes loading-run { to { transform: translateX(420%); } }
+@media (orientation: landscape) and (max-height: 500px) { .loading { padding-bottom: calc(var(--space-16) + env(safe-area-inset-bottom, 0px)); } .loading-title { font-size: clamp(1.8rem, 11vh, 3rem); } .loading-brief { -webkit-line-clamp: 2; } }
+@media (prefers-reduced-motion: reduce) { .loading-pic, .loading .track::after { animation: none; } .loading .track::after { display: none; } }

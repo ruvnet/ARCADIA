@@ -1,0 +1,15 @@
+{ "name": "crane", "label": "Old master", "height": 1.73, "credit": "Generated with Tripo H3.5 through Higgsfield, from a description written for this project",
+  "shift": [0, 0, -0.01],
+  "joints": { "hips": [0, 0.92, 0.0], "spine": [0, 0.92, 0.0], "chest": [0, 1.15, -0.01], "neck": [0, 1.41, -0.02], "head": [0, 1.46, 0.0],
+    "upperArmR": [0.16, 1.362, -0.012], "forearmR": [0.405, 1.362, -0.01], "handR": [0.642, 1.367, 0.0], "upperArmL": [-0.16, 1.362, -0.012], "forearmL": [-0.405, 1.362, -0.005], "handL": [-0.645, 1.368, 0.012],
+    "upperLegR": [0.085, 0.865, 0.0], "lowerLegR": [0.12, 0.465, 0.0], "footR": [0.145, 0.1, -0.055] },
+  "splay": { "upperLeg": 5, "lowerLeg": 9, "foot": 20 },
+  "bands": { "waist": [0.96, 1.1], "ribs": [1.08, 1.28], "collar": [1.415, 1.485], "hip": [0.7, 0.94], "armpit": [-0.03, 0.08] },
+  "skirt": { "hem": 0.545, "mid": 0.12 },
+  "parts": [ { "name": "beard", "above": [1.487, -1.4], "box": { "x": [0, 0.095], "y": [1.335, 1.5], "z": [0.04, 1] }, "bones": { "head": 1 } } ],
+  "cloth": { "label": "Belt", "axis": [-1, 0, 1], "lo": 0.05, "hi": 0.15, "above": [0.6, 0.63] },
+  "fingers": {
+    "R": { "knuckle": [0.728, 1.376, 0.005], "middle": [0.775, 1.363, 0.01], "tip": [0.825, 1.34, 0.012], "palm": [0, -1, 0], "thumb": [0.675, 1.352, 0.05], "thumbTip": [0.73, 1.305, 0.085], "thumbTo": [0.25, -0.75, -0.6], "by": [0, -0.6, 0.8], "split": [-0.765, 0.2, 0.7], "close": [64, 86, 44] },
+    "L": { "knuckle": [-0.728, 1.378, 0.02], "middle": [-0.775, 1.365, 0.025], "tip": [-0.825, 1.343, 0.035], "palm": [0, -1, 0], "thumb": [-0.675, 1.352, 0.065], "thumbTip": [-0.725, 1.31, 0.102], "thumbTo": [-0.25, -0.75, -0.6], "by": [0, -0.6, 0.8], "split": [-0.755, 0.2, 0.7], "close": [64, 86, 44] }
+  },
+  "smooth": 8, "tear": 3.4, "material": { "lift": 1.5 } }

@@ -1,0 +1,15 @@
+{ "name": "porter", "label": "Porter", "height": 1.82, "credit": "Generated with Tripo H3.5 through Higgsfield, from a description written for this project",
+  "shift": [0, 0, 0.02],
+  "joints": { "hips": [0, 0.92, 0.0], "spine": [0, 0.92, 0.0], "chest": [0, 1.22, -0.01], "neck": [0, 1.54, -0.02], "head": [0, 1.59, 0.0],
+    "upperArmR": [0.225, 1.45, -0.065], "forearmR": [0.48, 1.435, -0.065], "handR": [0.738, 1.412, -0.065], "upperArmL": [-0.225, 1.45, -0.065], "forearmL": [-0.475, 1.435, -0.052], "handL": [-0.722, 1.412, -0.02],
+    "upperLegR": [0.125, 0.87, 0.0], "lowerLegR": [0.19, 0.47, 0.0], "footR": [0.235, 0.115, -0.06] },
+  "splay": { "upperLeg": 5, "lowerLeg": 9, "foot": 20 },
+  "bands": { "waist": [0.98, 1.14], "ribs": [1.14, 1.4], "collar": [1.565, 1.615], "hip": [0.74, 0.98], "armpit": [-0.02, 0.09] },
+  "lean": 0.4, "skirt": { "hem": 0.55, "mid": 0.12 },
+  "parts": [ { "name": "rope round the waist", "box": { "y": [0.965, 1.085] }, "bones": { "hips": 0.45, "spine": 0.55 }, "stiff": false } ],
+  "cloth": { "label": "Coat", "axis": [-1, 0, 1], "lo": 0.05, "hi": 0.15, "above": [0.5, 0.54] },
+  "fingers": {
+    "R": { "knuckle": [0.81, 1.425, -0.065], "middle": [0.86, 1.41, -0.06], "tip": [0.905, 1.375, -0.055], "palm": [0, -1, 0], "thumb": [0.765, 1.395, -0.002], "thumbTip": [0.81, 1.37, 0.018], "thumbTo": [0.25, -0.85, -0.45], "by": [0, -0.6, 0.8], "split": [-0.841, 0.3, 0.783], "close": [58, 84, 46] },
+    "L": { "knuckle": [-0.805, 1.425, -0.002], "middle": [-0.855, 1.41, 0.02], "tip": [-0.9, 1.375, 0.035], "palm": [0, -1, 0], "thumb": [-0.745, 1.395, 0.062], "thumbTip": [-0.785, 1.365, 0.08], "thumbTo": [-0.25, -0.85, -0.45], "by": [0, -0.6, 0.8], "split": [-0.79, 0.3, 0.76], "close": [58, 84, 46] }
+  },
+  "smooth": 8, "tear": 3.4, "material": { "lift": 1.7 } }

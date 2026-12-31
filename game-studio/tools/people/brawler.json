@@ -1,0 +1,42 @@
+{ "name": "brawler",
+  "label": "Brawler",
+  "credit": "Generated through Higgsfield for Kawabe, from a description",
+  "height": 2.05,
+  "joints": {
+    "upperArmR": [0.254, 1.716, -0.004],
+    "forearmR": [0.542, 1.657, -0.005],
+    "handR": [0.816, 1.635, 0.032],
+    "upperArmL": [-0.254, 1.716, 0.014],
+    "forearmL": [-0.545, 1.697, 0.019],
+    "handL": [-0.818, 1.625, 0.053],
+    "upperLegR": [0.115, 1.098, 0.021],
+    "lowerLegR": [0.217, 0.591, -0.001],
+    "footR": [0.29, 0.132, -0.039],
+    "upperLegL": [-0.115, 1.098, 0.027],
+    "lowerLegL": [-0.191, 0.591, 0.012],
+    "footL": [-0.286, 0.132, -0.037],
+    "hips": [0, 1.098, 0.036],
+    "spine": [0, 1.098, 0.036],
+    "chest": [0, 1.407, 0.025],
+    "neck": [0, 1.787, 0.021],
+    "head": [0, 1.847, 0.042]
+  },
+  "depth": 1,
+  "splay": { "upperLeg": 6.75, "lowerLeg": 13.75, "foot": 25 },
+  "bands": { "waist": [1.154, 1.358], "ribs": [1.358, 1.63], "collar": [1.792, 1.872], "hip": [0.941, 1.193], "armpit": [-0.038, 0.099] },
+  "armhole": { "R": [[0.254, 1.819], [0.317, 1.388]], "L": [[-0.254, 1.819], [-0.338, 1.388]] },
+  "lean": 0.3,
+  "skirt": { "hem": 0.722, "mid": 0.116 },
+  "fingers": {
+    "R": { "knuckle": [0.931, 1.643, 0.092], "middle": [0.98, 1.618, 0.106], "tip": [1.018, 1.607, 0.129], "palm": [-0.351, -0.785, 0.51], "thumb": [0.848, 1.62, 0.126], "thumbTip": [0.897, 1.612, 0.198], "thumbTo": [-0.05, -0.992, 0.115], "by": [-0.593, -0.278, 0.756], "split": [-0.862, 0, 0], "close": [57, 86, 44] },
+    "L": { "knuckle": [-0.923, 1.629, 0.1], "middle": [-0.973, 1.621, 0.125], "tip": [-1.009, 1.605, 0.154], "palm": [0.352, -0.827, 0.438], "thumb": [-0.817, 1.596, 0.186], "thumbTip": [-0.89, 1.613, 0.225], "thumbTo": [-0.016, -0.996, 0.083], "by": [0.403, -0.227, 0.886], "split": [-0.564, 0, 0], "close": [64, 79, 44] }
+  },
+  "smooth": 8,
+  "tear": 5.5,
+  "parts": [
+    { "name": "apron", "box": { "+x": [-0.242, 0.193], "y": [0.648, 0.816], "z": [0.223, 1] }, "legs": 0.113, "stiff": false }
+  ],
+  "unsure": ["The neck is covered: it was put where a neck of that height is.", "Cloth hangs to 0.72 m, over the thighs: the legs above it were worked out from what shows below.", "A sheet hangs before both legs to 0.67 m, like an apron: each half goes with its own leg."],
+  "roll": { "forearmR": 17, "handR": 41, "forearmL": 15, "handL": 36 },
+  "material": { "lift": 2 },
+  "cloth": { "label": "Tunic", "axis": [0.5, -1.5, 1], "lo": 0.1, "hi": 0.17, "above": [0.5, 0.6] } }

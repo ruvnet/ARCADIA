@@ -1,0 +1,42 @@
+/* Publish (studio/publish.js): one sheet, three short steps. On a phone it rises from below and its two buttons lie side by side under the thumbs. */
+.pub { width: min(520px, 100%); }
+.pub > .dialog-head > .dots { flex: none; margin-right: var(--space-4); }
+.pub-body { gap: var(--space-16); }
+.pub-foot { flex-direction: row; flex-wrap: nowrap; } .pub-foot > .tb { min-height: var(--size-control-large); } .pub-foot > .tb:first-child { flex: 0 0 auto; width: auto; min-width: 7rem; } .pub-foot > .tb:last-child { flex: 0 1 auto; min-width: 12rem; }
+@media (max-width: 560px) { .pub-foot > .tb:last-child { flex: 1 1 0; } }
+.pub-f { grid-template-columns: 76px minmax(0, 1fr); } .pub-f > .textarea { min-height: 0; }
+
+/* its first card: the picture, its name over it, a button to take it again */
+.pub-card { position: relative; margin: 0; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--line-2); border-radius: var(--radius-3); background: var(--well); }
+.pub-card > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pub-card > .pub-none { display: grid; place-items: center; height: 100%; color: var(--text-3); font: var(--type-small); }
+.pub-card > figcaption { position: absolute; inset: auto 0 0; padding: var(--space-24) var(--space-12) var(--space-8); background: linear-gradient(transparent, rgb(6 10 8 / .78)); color: #f4eddc; font: 800 1.375rem/1.05 var(--font-display); letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 1px 8px rgb(0 0 0 / .6); overflow-wrap: anywhere; }
+#pubAgain { position: absolute; right: var(--space-8); top: var(--space-8); --b-bg: rgb(13 20 17 / .82); }      /* (by its name: a small button on a touch screen is placed by a rule of its own) */
+
+/* how ready it is: a line for each thing that was looked at */
+.pub-list { display: grid; gap: var(--space-12); margin: 0; padding: 0; list-style: none; }
+.pub-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+.pub-mark { display: grid; place-items: center; width: 22px; height: 22px; color: var(--text-2); } .pub-row[data-state="good"] > .pub-mark { color: var(--good); } .pub-row[data-state="warn"] > .pub-mark { color: var(--warn); } .pub-row[data-state="bad"] > .pub-mark { color: var(--bad); }
+.pub-say { display: grid; justify-items: start; gap: var(--space-4); font: var(--type-small); color: var(--text-2); } .pub-say > b { font: var(--type-body-strong); color: var(--text-1); } .pub-say > b:empty { display: none; } .pub-say > .progress { width: 100%; margin: var(--space-4) 0; } .pub-say > .tb { margin-top: var(--space-4); }
+.pub-thanks { width: 100%; } .pub-thanks > summary { min-height: 32px; color: var(--accent); cursor: pointer; line-height: 32px; } .pub-thanks > ul { display: grid; gap: var(--space-6); margin: 0; padding: 0 0 var(--space-4); list-style: none; font: var(--type-caption); }
+
+/* where to: each place is a card, and the one chosen is marked */
+.pub-ways { display: grid; gap: var(--space-8); }
+.pub-way { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: var(--space-12); align-items: center; min-height: 60px; padding: var(--space-8) var(--space-12); border: 1px solid var(--line-2); border-radius: var(--radius-3); background: var(--fill-1); color: var(--text-1); text-align: left; cursor: pointer; }
+.pub-way > [data-icon] { grid-row: 1 / 3; color: var(--text-2); } .pub-way > b { font: var(--type-body-strong); } .pub-way > small { font: var(--type-caption); color: var(--text-2); }
+@media (hover: hover) { .pub-way:hover:not(:disabled) { border-color: var(--line-3); background: var(--fill-2); } }
+.pub-way[aria-checked="true"] { border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action); background: var(--fill-2); } .pub-way[aria-checked="true"] > [data-icon] { color: var(--action); } .pub-way:disabled { opacity: .6; cursor: default; }
+.pub-making, .pub-made { display: grid; gap: var(--space-8); font: var(--type-small); color: var(--text-1); } .pub-made > p { margin: 0; } .pub-made > .tb { justify-self: start; }
+.pub-done { display: flex; align-items: center; gap: var(--space-8); } .pub-done > [data-icon] { color: var(--good); }
+.pub-made > blockquote { margin: 0; padding: var(--space-8) var(--space-12); border-left: 3px solid var(--action); background: var(--well); user-select: all; -webkit-user-select: all; }
+
+/* choosing the picture: the studio steps aside, and what is left of the page is the shape the picture will have */
+body.finding :is(#bar, #dock, #bPlay, #acts, #hud, .panel, .split, #learnOffer, #learnBubble, .learn-ring) { display: none !important; }
+body.finding #view { inset: 50% auto auto 50%; width: min(100vw, 177.78dvh); height: min(56.25vw, 100dvh); transform: translate(-50%, -50%); }
+#pubFinder { position: fixed; left: 50%; bottom: calc(var(--space-16) + var(--safe-bottom, 0px)); z-index: var(--z-dialog); display: grid; gap: var(--space-8); justify-items: center; width: min(420px, calc(100vw - 24px)); padding: var(--space-12); border: 1px solid var(--line-2); border-radius: var(--radius-4); background: var(--surface-2); transform: translateX(-50%); text-align: center; }
+#pubFinder[hidden] { display: none; } #pubFinder > p { margin: 0; font: var(--type-small); color: var(--text-1); }
+@media (max-height: 460px) { #pubFinder { left: auto; right: calc(var(--space-12) + var(--safe-right, 0px)); bottom: var(--space-12); width: auto; padding: var(--space-8); transform: none; } #pubFinder > p { display: none; } }
+
+/* the button in the bar: a word where there is room for one */
+@media (max-width: 899.98px) { #bPublish { min-width: var(--size-control); padding: 0; } #bPublish > .lbl { display: none; } }
+.playing #bPublish { display: none; }

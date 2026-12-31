@@ -1,0 +1,10 @@
+{
+ "{\"land\":\"flat\",\"size\":240}": "8b3ca17e13ad 3e1a57c2c3c5 - -",
+ "{\"land\":\"hills\",\"size\":200,\"relief\":8,\"scale\":60,\"seed\":2,\"level\":12,\"water\":true}": "fda933aee86d 55053bbe6dd7 66d8985a368b -",
+ "{\"land\":\"valley\",\"size\":224,\"relief\":9,\"scale\":69,\"seed\":3,\"level\":12,\"water\":true}": "5efd6706e38e 8e3e8fc9d81d 5b50bf29b36e -",
+ "{\"land\":\"island\",\"size\":248,\"relief\":10,\"scale\":78,\"seed\":4,\"level\":12,\"water\":true}": "c88e790bceb3 9983c84ffa13 ecb58dddaaf2 -",
+ "{\"land\":\"dunes\",\"size\":272,\"relief\":11,\"scale\":87,\"seed\":5,\"level\":12,\"water\":true}": "9cf85ae624fb 2fd0c8e7233d 9795b4046ddc -",
+ "{\"land\":\"peaks\",\"size\":296,\"relief\":12,\"scale\":96,\"seed\":6,\"level\":12,\"water\":true}": "b45440546202 fb806131e342 - -",
+ "{\"land\":\"overlook\",\"size\":320,\"relief\":13,\"scale\":105,\"seed\":7,\"level\":12,\"water\":true}": "90072ac3c572 845ed90482bd - -",
+ "{\"land\":\"overlook\",\"size\":416,\"vista\":700,\"relief\":8,\"scale\":150,\"level\":12,\"seed\":3}": "8970d57e2abf 94634efc1cfa - becbcbd44488"
+}

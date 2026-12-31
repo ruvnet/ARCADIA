@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Arcadia studio</title>
+<meta name="claude:search" content="Arcadia studio is a 3D game builder that runs in the browser. You add models, shapes, plants, people and game pieces to a world, move them with handles, give them behaviours such as pickup, hazard, moving platform or bot, set a goal, and press Play to try the game with real physics. You can model your own things from simple shapes and design characters who become the player or a bot. It starts from templates such as a platform run, a car race and a flying course, and has a chat panel where Claude edits the world. Dark glass panels over a 3D view. Also called a level editor or game maker.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1411'/%3E%3Cpath d='M9 24 16 7l7 17h-3.6l-1.2-3.2h-4.4L12.6 24z' fill='%23f0e8d6'/%3E%3Crect x='14.6' y='15.5' width='2.8' height='2.6' fill='%23f2b22a'/%3E%3C/svg%3E">
+<!-- Where three.js lives. Served from here (tests, a packaged app) it is the copy under vendor/three; the page made for claude.ai
+     (tools/publish_page.mjs) points the same names at the same version on a CDN the artifact frame allows. -->
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.webgpu.js", "three/webgpu": "./vendor/three/three.webgpu.js", "three/tsl": "./vendor/three/three.tsl.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- the studio's three faces -->
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- faces for the game HUD looks; a browser fetches a face only when a look that uses it is on screen -->
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@1,500&family=Barlow+Condensed:ital,wght@1,600;1,800&family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@700;900&family=Lilita+One&display=swap" rel="stylesheet">
+<!-- the design system (see design-system.html), then where this page puts things -->
+<link rel="stylesheet" href="studio/ui/tokens.css">
+<link rel="stylesheet" href="studio/ui/base.css">
+<link rel="stylesheet" href="studio/ui/components.css">
+<link rel="stylesheet" href="studio/ui/hud.css">
+<link rel="stylesheet" href="studio/ui/thinhud.css">
+<link rel="stylesheet" href="studio/ui/deskhud.css">
+<link rel="stylesheet" href="studio/ui/turnhud.css">
+<link rel="stylesheet" href="studio/ui/racehud.css">
+<link rel="stylesheet" href="studio/ui/race.css">
+<link rel="stylesheet" href="studio/ui/tapshud.css">
+<link rel="stylesheet" href="studio/ui/beats.css">
+<link rel="stylesheet" href="studio/ui/desks.css">
+<link rel="stylesheet" href="studio/ui/studio.css">
+<link rel="stylesheet" href="studio/ui/world.css">
+<link rel="stylesheet" href="studio/ui/learn.css">
+<link rel="stylesheet" href="studio/ui/player.css">
+<link rel="stylesheet" href="studio/ui/publish.css">
+<link rel="stylesheet" href="studio/ui/pads.css">
+<link rel="stylesheet" href="studio/ui/screen.css">
+<link rel="stylesheet" href="studio/ui/gameui.css">
+<link rel="stylesheet" href="studio/ui/nav.css">
+<link rel="stylesheet" href="studio/ui/toasts.css">
+<link rel="stylesheet" href="studio/ui/boot.css">
+<link rel="stylesheet" href="studio/ui/loading.css">
+<link rel="stylesheet" href="studio/ui/motion.css">
+</head>
+<body>
+
+<canvas id="view" aria-label="The world being built, drawn in 3D"></canvas>
+<!-- notices (studio/ui/toasts.js): first in the page, so that Tab comes to their buttons before anything else -->
+<div id="toasts"></div>
+
+<!-- the bar: what this is, which world, and the way back from a mistake. Play sits beside it (after it in the markup) so it
+     can be in the bar on a wide screen and at the thumb's end of the dock on a phone. -->
+<header id="bar" class="glass">
+  <span class="mark">Arcad<i>i</i>a</span>
+  <button class="tb btn--quiet" id="bMenu" type="button" title="World: start again, copy it, load one"><span data-icon="menu"></span><span class="lbl">World</span></button>
+  <input id="name" aria-label="World name" maxlength="80" spellcheck="false">
+  <span class="grow"></span>
+  <button class="tb" id="bScreen" type="button" title="Screen: design what the game shows, its buttons and its keys" aria-label="Screen"><span data-icon="layout"></span><span class="lbl">Screen</span></button>
+  <label id="hudLookBox" title="How the game looks while it is played"><span class="sr-only">How the game looks</span><span data-icon="wand"></span>
+    <select id="hudLook" class="select" title="How the game looks while it is played">
+      <option value="auto">Match the game</option><option value="yard">Yard</option><option value="coinop">Coin-op</option><option value="storybook">Storybook</option><option value="visor">Visor</option><option value="pitlane">Pit lane</option><option value="quiet">Quiet</option><option value="console">Console</option><option value="hairline">Hairline</option>
+    </select></label>
+  <button class="iconbtn" id="bSound" type="button" role="switch" aria-checked="true" title="Sound is on"><span data-icon="sound"></span><span class="sr-only">Sound</span></button>
+  <button class="iconbtn" id="bUndo" type="button" title="Undo (Ctrl+Z)" disabled><span data-icon="undo"></span><span class="sr-only">Undo</span></button>
+  <button class="iconbtn" id="bRedo" type="button" title="Redo (Ctrl+Shift+Z)" disabled><span data-icon="redo"></span><span class="sr-only">Redo</span></button>
+  <button class="tb" id="bPublish" type="button" title="Publish: the whole game as a page of its own" aria-label="Publish"><span data-icon="share"></span><span class="lbl">Publish</span></button>
+</header>
+<button class="play" id="bPlay" type="button" title="Play what you built (Ctrl+Enter)">Play</button>
+
+<!-- panels: one bottom sheet at a time on a phone, opened from the dock; two columns beside the view on a wide screen -->
+<nav id="dock" class="dock glass" aria-label="Panels">
+  <button type="button" data-panel="pAdd" aria-pressed="false"><span data-icon="add"></span>Add</button><button type="button" data-panel="pScene" aria-pressed="false"><span data-icon="layers"></span>Scene</button><button type="button" data-panel="pInspect" aria-pressed="false"><span data-icon="sliders"></span>Inspect</button><button type="button" id="dScreen" title="Screen: design what the game shows, its buttons and its keys"><span data-icon="layout"></span>Screen</button><button type="button" data-panel="pChat" aria-pressed="false"><span data-icon="chat"></span>Chat</button><button type="button" id="dMore" title="Every tool, and a search that finds anything"><span data-icon="search"></span>Find</button>
+</nav>
+
+<section id="pScene" class="panel glass bottomsheet" aria-labelledby="hScene">
+  <button class="sheet-handle" type="button" aria-label="Panel height"></button>
+  <header class="panel-head" data-sheet-grip><h2 class="panel-title" id="hScene">Scene</h2><span id="count" class="panel-meta"></span><button class="x" type="button" data-close aria-label="Close"><span data-icon="close"></span></button></header>
+  <div class="body panel-body"><label class="search"><span data-icon="search"></span><input id="find" type="search" placeholder="Find by name or kind" aria-label="Find in scene"></label><ul id="tree" class="tree"></ul></div>
+</section>
+<div class="split" id="splitL" role="separator" aria-orientation="horizontal" aria-label="Resize Scene and Add" tabindex="0"></div>
+
+<section id="pAdd" class="panel glass bottomsheet" aria-labelledby="hAdd">
+  <button class="sheet-handle" type="button" aria-label="Panel height"></button>
+  <header class="panel-head" data-sheet-grip><h2 class="panel-title" id="hAdd">Add</h2><button class="x" type="button" data-close aria-label="Close"><span data-icon="close"></span></button></header>
+  <div id="shelfTabs" class="pills" role="tablist"></div>
+  <div class="body panel-body"><label class="search" id="shelfFindRow" hidden><span data-icon="search"></span><input id="shelfFind" type="search" placeholder="Find a model" aria-label="Find in this shelf" enterkeyhint="search"></label><div id="shelf" class="tiles"></div><p id="shelfNone" class="none" hidden></p></div>
+</section>
+
+<section id="pInspect" class="panel glass bottomsheet" aria-labelledby="hInspect">
+  <button class="sheet-handle" type="button" aria-label="Panel height"></button>
+  <header class="panel-head" data-sheet-grip><h2 class="panel-title" id="hInspect">Inspect</h2><button class="x" type="button" data-close aria-label="Close"><span data-icon="close"></span></button></header>
+  <div class="body panel-body"><div id="insp" class="props"></div></div>
+</section>
+<div class="split" id="splitR" role="separator" aria-orientation="horizontal" aria-label="Resize Inspect and Chat" tabindex="0"></div>
+
+<section id="pChat" class="panel glass bottomsheet" aria-labelledby="hChat">
+  <button class="sheet-handle" type="button" aria-label="Panel height"></button>
+  <header class="panel-head" data-sheet-grip><h2 class="panel-title" id="hChat">Chat</h2><button class="x" type="button" data-close aria-label="Close"><span data-icon="close"></span></button></header>
+  <div class="body panel-body"><div id="chatLog" aria-live="polite"></div></div>
+  <form id="chatForm" class="composer"><textarea id="chatIn" rows="1" placeholder="Ask for a change" aria-label="Message"></textarea><button class="tb" id="chatSend" type="submit">Send</button>
+    <label class="pic attach" hidden><input type="checkbox" id="chatPic"><span data-icon="camera"></span>Send a picture of the view too</label></form>
+</section>
+
+<!-- over the view: what can be done with the selected thing, and what just happened -->
+<div id="acts" class="toolbar glass" role="toolbar" aria-label="The selected thing" hidden>
+  <button class="tool" id="aFocus" type="button" title="Look at it (F)"><span data-icon="focus"></span>Focus</button><button class="tool" id="aGround" type="button" title="Set it down: on the shelf or table beneath it, or on the ground"><span data-icon="ground"></span>Set down</button><button class="tool" id="aRule" type="button" title="Make something happen with it: when this, then that"><span data-icon="trigger"></span>Rule</button><button class="tool" id="aCopy" type="button" title="Duplicate (Ctrl+D)"><span data-icon="duplicate"></span>Duplicate</button><button class="tool tool--danger" id="aDelete" type="button" title="Delete (Del)"><span data-icon="delete"></span>Delete</button>
+</div>
+<div id="toast" class="sr-only" aria-hidden="true"></div>      <!-- the newest notice, in words alone: what the page's tests read (nobody is read it: ui/toasts.js) -->
+<!-- a place that arrives as files (a baked set) says how far along it is, and says so if it could not be fetched -->
+<div id="lost" class="arriving failed" role="alert" hidden><strong>The picture has stopped</strong><span id="lostWhy"></span><button class="tb" id="lostReload" type="button">Reload</button></div>
+<div id="arriving" class="arriving" role="status" aria-live="polite" hidden><strong id="arrivingWhat"></strong><span id="arrivingHow"></span><i class="arriving-bar" aria-hidden="true"><i id="arrivingBar"></i></i><button class="tb" id="arrivingAgain" type="button" hidden>Try again</button></div>
+<input id="trackFile" type="file" accept="audio/*" hidden>
+
+<!-- play: what a game shows while it is played, and its own controls. data-hud picks the look (hud.css); shell.js sets it. -->
+<div id="hud" class="hud" data-hud="yard">
+  <div id="hudTop" class="hud-top"><div id="hudL" class="hud-group"></div><div id="hudR" class="hud-group"></div></div>
+  <div id="hudIntro" class="hud-intro" hidden><h3></h3><p></p><small id="hudIntroGoals" hidden></small></div>
+  <div id="hudGoal" class="hud-say hud-goal" hidden></div>
+  <form id="hudTalk" class="hud-talk" autocomplete="off" hidden><label class="sr-only" for="hudTalkIn">Your answer</label><input id="hudTalkIn" class="hud-talk-in" type="text" maxlength="200" enterkeyhint="send" autocapitalize="sentences" spellcheck="false"><button id="hudTalkGo" class="hud-action" type="submit">Say</button><small id="hudTalkNote" class="hud-talk-note">Claude writes the reply</small></form>
+  <div id="hudSay" class="hud-say" aria-live="polite" hidden></div>
+  <ol id="hudAhead" class="hud-ahead" aria-label="The waves that come next" hidden></ol>
+  <button id="hudAgainRide" class="hud-action hud-rewatch" type="button" hidden>Watch that wave</button>
+  <div id="hudCombo" class="hud-combo" hidden><b id="hudComboSum"></b><span id="hudComboList"></span><i></i></div>
+  <div id="hudFlash" class="hud-flash" aria-hidden="true" hidden><b></b><span></span></div>
+  <div id="joy" class="hud-stick" aria-hidden="true"><i></i></div>
+  <div id="hudYard" class="hud-yard" role="group" aria-label="What to put up" hidden></div>
+  <div id="hudBuild" class="hud-build" role="toolbar" aria-label="What to build" hidden></div>
+  <div id="pad" class="hud-pad"><button id="bJump" class="hud-btn hud-btn--b" type="button" title="Jump (K)" hidden>Jump</button><button id="bStrike" class="hud-btn hud-btn--a" type="button" title="Swing the staff, or talk (Space)">Strike</button></div>
+  <!-- the end banner comes last, so its dimming covers the stick and the buttons -->
+  <div id="hudEnd" hidden><div class="hud-card" role="status"><h3></h3><p></p><ul id="hudDeeds" class="hud-deeds" hidden></ul><div id="hudGoals" class="hud-goals" hidden></div><ol id="hudRank" class="hud-rank" hidden></ol><p id="hudBest" class="hud-best" hidden></p><div class="hud-row"><button class="hud-action hud-action--main" id="hudAgain" type="button">Play again</button><button class="hud-action" id="hudNext" type="button" hidden>Next place</button><button class="hud-action" id="hudFilm" type="button" hidden>Watch your best wave</button><button class="hud-action" id="hudKeep" type="button" hidden>Keep what it learned</button><button class="hud-action" id="hudBack" type="button">Back to building</button></div></div></div>
+</div>
+
+<!-- the World dialog -->
+<!-- a game by itself (studio/player.js): the studio is put away; a card with the game's name, then the game, and a small menu in the corner -->
+<div id="player" hidden>
+  <button id="playerMenuBtn" class="player-corner" type="button" aria-label="Halt the game" aria-haspopup="dialog" aria-expanded="false" aria-controls="playerCard"><span data-icon="menu"></span></button>
+  <!-- the title card, and the same card when the game is halted. A leaf (settings, credits) takes the place of its face -->
+  <div id="playerCard" class="player-card" role="dialog" aria-modal="true" aria-labelledby="playerTitle" hidden>
+    <div id="playerFace" class="player-face">
+      <p id="playerOver" class="player-over" hidden></p><h1 id="playerTitle"></h1><p id="playerBrief"></p><p id="playerWhere" class="player-where" hidden></p>
+      <div class="player-goes"><button id="playerGo" class="play player-go" type="button">Play</button><button id="playerNew" class="tb btn--large player-new" type="button" hidden>Start again</button></div>
+      <div id="playerSurf" class="player-surf" hidden></div>
+      <p id="playerHow" class="how"></p>
+      <div id="playerMenu" class="player-menu"><button type="button" data-do="sound" aria-pressed="true">Sound is on</button><button type="button" data-do="film" hidden>Watch your ride</button><button type="button" data-do="tricks" hidden>Tricks</button><button type="button" data-do="settings">Settings</button><button type="button" data-do="credits">Credits</button><button type="button" data-do="full">Full screen</button><button type="button" data-do="plans" hidden>Who plans their days</button><button type="button" data-do="back" hidden>Back to the studio</button></div>
+    </div>
+    <div id="playerLeaf" class="player-leaf" hidden></div>
+    <p id="playerCredit" class="credit"></p>
+  </div>
+</div>
+
+<div id="menu" class="scrim" hidden>
+  <article class="dialog" role="dialog" aria-labelledby="hMenu">
+    <header class="dialog-head"><h2 class="dialog-title" id="hMenu">World</h2></header>
+    <div class="dialog-body">
+      <section><h3 class="cap">Make a new one</h3><div class="cluster"><button class="tb btn--primary" id="mWizard" type="button"><span data-icon="wand"></span>New game, step by step</button></div></section>
+      <section><h3 class="cap">Start again from</h3><div id="mNew"></div></section>
+      <section><h3 class="cap">Learn</h3><div id="mLearn" class="cluster"></div></section>
+      <section><h3 class="cap">Publish it</h3><div class="cluster"><button class="tb btn--primary" id="mPublish" type="button"><span data-icon="share"></span>Publish this game</button></div>
+        <p class="hint">The whole game as a page of its own: for any web host, for claude.ai, or as an app.</p></section>
+      <section><h3 class="cap">Show it</h3><div class="cluster"><button class="tb" id="mPlayer" type="button"><span data-icon="play"></span>See it as a player would</button></div>
+        <p class="hint">The studio is put away: a title, a Play button, the game. Esc brings the studio back.</p></section>
+      <!-- only where the page has been told of a server (studio/cloud.js): an account, its projects, and a game with an address -->
+      <section id="mCloudSec" hidden><h3 class="cap">Cloud</h3><div id="mCloud" class="cloud"></div></section>
+      <section><h3 class="cap">Take it with you</h3>
+        <div class="cluster"><button class="tb" id="mCopy" type="button"><span data-icon="copy"></span>Copy world as text</button><button class="tb" id="mLoad" type="button"><span data-icon="upload"></span>Load from text below</button></div>
+        <div class="cluster"><button class="tb" id="mFileOut" type="button"><span data-icon="download"></span>Save as a file</button><button class="tb" id="mFileIn" type="button"><span data-icon="upload"></span>Open a file</button><input id="mFile" type="file" accept=".json,application/json,.txt" hidden></div>
+        <textarea id="mText" class="textarea" aria-label="World as text" placeholder="Paste a world here, then press Load" spellcheck="false"></textarea>
+        <p id="mNote" class="hint">Your world is kept in this browser as you work. Copy it as text to move it elsewhere.</p></section>
+      <!-- filled by studio/desktop.js where the page can be installed -->
+      <section id="mApp" hidden></section>
+      <section><h3 class="cap">This page</h3><p id="mAbout" class="hint about"></p>
+        <div class="cluster"><button class="tb" id="mAboutCopy" type="button"><span data-icon="copy"></span>Copy this</button></div>
+        <label class="f" for="mDraw"><span>Draw with</span><select id="mDraw" class="select"><option value="auto">Whatever suits this device</option><option value="webgpu">WebGPU</option><option value="webgl2">WebGL 2</option></select></label>
+        <p class="hint">If a game stops dead, try the other one. Changing this opens the page again; your world is kept.</p>
+        <p class="hint">Which release this is and what it is drawing with. If something will not load, this is what to send.</p></section>
+      <p class="credit" id="mCredit">Models: NVIDIA SimReady Assets (nvidia/simready-assets on Hugging Face), &copy; NVIDIA Corporation, CC BY 4.0; converted and simplified. Some people, things and surfaces were generated for Arcadia with Tripo and Nano Banana through Higgsfield. Drawn with three.js (MIT). People's motion and plants from Kawabe. Physics: Rapier by Dimforge, Apache 2.0.</p>
+    </div>
+    <footer class="dialog-foot"><button class="tb btn--primary" id="mClose" type="button">Back to building</button></footer>
+  </article>
+</div>
+
+<!-- the loading screen (studio/ui/boot.css): two doors over the page, the wordmark, a gauge, five lamps, a hint; studio.js says how far along it is -->
+<div id="boot" class="boot" role="status">
+  <i class="boot-door boot-door--l" aria-hidden="true"></i><i class="boot-door boot-door--r" aria-hidden="true"></i>
+  <div class="boot-card">
+    <p class="boot-over" aria-hidden="true">Game studio</p>
+    <h2 class="boot-mark" aria-label="Arcadia"><span style="--i:0">A</span><span style="--i:1">r</span><span style="--i:2">c</span><span style="--i:3">a</span><span style="--i:4">d</span><span class="i" style="--i:5">i</span><span style="--i:6">a</span></h2>
+    <span class="track" aria-hidden="true"><b id="bootBar"></b></span>
+    <p class="boot-row"><span id="bootLine">Fetching the studio</span><span id="bootPct" class="boot-pct" aria-hidden="true"></span></p>
+    <ol class="boot-steps" id="bootSteps" aria-hidden="true"><li data-step="engine" class="on">Engine</li><li data-step="renderer">Renderer</li><li data-step="catalog">Catalog</li><li data-step="models">Models</li><li data-step="world">World</li></ol>
+    <button class="tb boot-again" id="bootAgain" type="button" hidden>Try again</button>
+    <p class="boot-tips" aria-hidden="true"><span><b>Hint</b>Drag to look round. Pinch, or turn the wheel, to come closer.</span><span><b>Hint</b>Tap a thing, then open Inspect: everything about it can be changed.</span><span><b>Hint</b>Ask Chat in plain words: “a ring of cones round the forklift”.</span><span><b>Hint</b>Press Play at any time. Stop brings your world back as it was.</span></p>
+  </div>
+  <p class="boot-foot"><small id="bootRel"></small><small id="bootWith"></small></p>
+</div>
+
+<!-- the screen before a world while it is put up: Play, a game begun again, another world (studio/ui/loading.js) -->
+<div id="loading" class="loading" role="status" data-quiet hidden>
+  <img class="loading-pic" id="loadingPic" alt="">
+  <div class="loading-box">
+    <p class="loading-over" id="loadingOver">Loading</p>
+    <h2 class="loading-title" id="loadingTitle"></h2>
+    <p class="loading-brief" id="loadingBrief"></p>
+    <span class="track" aria-hidden="true"><b id="loadingBar"></b></span>
+    <p class="loading-row" aria-hidden="true"><span id="loadingLine"></span><span id="loadingPct"></span></p>
+    <button class="tb" id="loadingBack" type="button">Back to building</button>
+  </div>
+</div>
+
+<script type="module" src="studio/ui/shell.js"></script>
+<script type="module" src="studio/studio.js"></script>
+</body>
+</html>

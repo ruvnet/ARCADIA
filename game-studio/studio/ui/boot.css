@@ -1,0 +1,80 @@
+/* The loading screen: the yard's gate. Two doors of a shipping container stand shut over the page while the studio arrives; the
+   wordmark is stencilled on them, a gauge fills, four lamps say how far along it is, and a hint or two goes by. When everything
+   is here the doors slide apart on the world. Everything that moves is a transform or an opacity, so it keeps moving while the
+   page is busy starting the renderer; with less motion asked for, nothing moves and the doors fade. */
+.boot { position: fixed; inset: 0; z-index: var(--z-boot); display: grid; grid-template-rows: 1fr auto; place-items: center; padding: var(--space-24); overflow: hidden; color: var(--text-1); }
+.boot-door { position: absolute; top: 0; bottom: 0; width: 50.2%; z-index: -1; will-change: transform;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / .028) 0 1px, transparent 1px 13px, rgb(0 0 0 / .22) 13px 15px, transparent 15px) 0 0 / 30px 100%,
+    linear-gradient(180deg, #121c18 0%, #0c1310 46%, #090e0c 100%);
+  transition: transform 760ms var(--ease-in-out) 140ms; }
+.boot-door--l { left: 0; box-shadow: inset -1px 0 0 rgb(240 232 214 / .12), inset -46px 0 0 -42px rgb(240 232 214 / .1), inset -90px 0 0 -86px rgb(240 232 214 / .07); }      /* (the thin lines beside the seam: a container door's locking bars) */
+.boot-door--r { right: 0; box-shadow: inset 1px 0 0 rgb(0 0 0 / .5), inset 46px 0 0 -42px rgb(240 232 214 / .1), inset 90px 0 0 -86px rgb(240 232 214 / .07); }
+/* the seam: a warning stripe down each door's edge, and a stencilled number as a container has */
+.boot-door::after { content: ""; position: absolute; top: -40px; bottom: -40px; width: 7px; opacity: .5; background: repeating-linear-gradient(-45deg, var(--action) 0 7px, #0d1411 7px 14px); animation: boot-seam 1.6s linear infinite; }
+.boot-door--l::after { right: 0; } .boot-door--r::after { left: 0; }
+.boot-door::before { content: "ARCU 000013 4"; position: absolute; top: calc(var(--space-20) + env(safe-area-inset-top, 0px)); font: 600 .75rem/1 var(--font-data); letter-spacing: .18em; color: rgb(240 232 214 / .2); }
+.boot-door--l::before { left: var(--space-20); } .boot-door--r::before { content: "45G1"; right: var(--space-20); }
+
+/* the words stand on a plate bolted across both doors, so the seam does not run through them */
+.boot-card { position: relative; width: min(420px, 100%); display: grid; gap: var(--space-12); padding: var(--space-24) var(--space-24) var(--space-20); border: 1px solid rgb(240 232 214 / .15); border-radius: var(--radius-3);
+  background: linear-gradient(180deg, #151f1a, #0d1411); box-shadow: 0 22px 60px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .05); transition: opacity 180ms, transform 240ms var(--ease-in-out); animation: boot-plate 520ms var(--ease-out) both; }
+.boot-card::before { content: ""; position: absolute; inset: 9px; pointer-events: none; opacity: .5;      /* four bolts */
+  background: radial-gradient(circle, var(--text-3) 0 1.6px, transparent 2.2px) 0 0 / 6px 6px no-repeat, radial-gradient(circle, var(--text-3) 0 1.6px, transparent 2.2px) 100% 0 / 6px 6px no-repeat,
+    radial-gradient(circle, var(--text-3) 0 1.6px, transparent 2.2px) 0 100% / 6px 6px no-repeat, radial-gradient(circle, var(--text-3) 0 1.6px, transparent 2.2px) 100% 100% / 6px 6px no-repeat; }
+.boot-over { margin: 0; font: var(--type-label); letter-spacing: .34em; text-transform: uppercase; color: var(--text-3); animation: boot-rise 520ms var(--ease-out) 60ms both; }
+.boot-mark { position: relative; margin: 0 0 var(--space-8); font: 800 clamp(3.2rem, 16vw, 5.4rem)/.86 var(--font-display); letter-spacing: .07em; text-transform: uppercase; overflow: hidden; }
+.boot-mark > span { display: inline-block; animation: boot-stamp 460ms var(--ease-snap) both; animation-delay: calc(120ms + var(--i, 0) * 55ms); }
+.boot-mark > .i { color: var(--action); }
+/* a light that passes over the letters now and then */
+.boot-mark::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 38%; background: linear-gradient(100deg, transparent, rgb(255 246 220 / .16) 45%, rgb(255 246 220 / .28) 50%, rgb(255 246 220 / .16) 55%, transparent); transform: translateX(-120%); animation: boot-sheen 3.6s var(--ease-in-out) 900ms infinite; mix-blend-mode: screen; pointer-events: none; }
+
+/* the gauge: twenty-four cells, filled from the left */
+.boot .track { position: relative; display: block; height: 12px; overflow: hidden; border-radius: 2px; background: rgb(240 232 214 / .09);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 24 - 3px), transparent calc(100% / 24 - 3px) calc(100% / 24)); mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 24 - 3px), transparent calc(100% / 24 - 3px) calc(100% / 24)); }
+#bootBar { display: block; height: 100%; background: linear-gradient(90deg, var(--action-press), var(--action) 70%, var(--action-hover)); transform: scaleX(0); transform-origin: left; transition: transform 320ms var(--ease-out); }
+/* before there is anything to count, a block looks back and forth for it */
+.boot:not(.counting):not(.failed) #bootBar { width: 22%; transform: none; animation: boot-seek 1.5s var(--ease-in-out) infinite alternate; }
+.boot-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-12); margin: 0; min-height: 1.5em; }
+#bootLine { color: var(--text-2); font: var(--type-body); }
+.boot-pct { flex: none; font: 500 .9375rem/1 var(--font-data); color: var(--action); font-variant-numeric: tabular-nums; }
+
+/* four lamps: lit when that part is here, pulsing while it is on its way */
+.boot-steps { display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-16); margin: 0; padding: 0; list-style: none; font: var(--type-label); letter-spacing: .14em; text-transform: uppercase; color: var(--text-off); }
+.boot-steps > li { display: inline-flex; align-items: center; gap: var(--space-6); transition: color var(--time-3); }
+.boot-steps > li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .55; transition: opacity var(--time-3), box-shadow var(--time-3); }
+.boot-steps > li.on { color: var(--text-2); } .boot-steps > li.on::before { background: var(--action); opacity: 1; animation: boot-lamp 900ms ease-in-out infinite alternate; }
+.boot-steps > li.ok { color: var(--text-1); } .boot-steps > li.ok::before { background: var(--action); opacity: 1; box-shadow: 0 0 10px rgb(242 178 42 / .7); }
+
+/* hints, one after another */
+.boot-tips { position: relative; min-height: 3.1em; margin: var(--space-8) 0 0; padding-top: var(--space-12); border-top: 1px solid var(--line-1); font: var(--type-small); color: var(--text-3); }
+.boot-tips > span { position: absolute; inset: var(--space-12) 0 auto; opacity: 0; animation: boot-tip 18s linear infinite; }
+.boot-tips > span:nth-child(2) { animation-delay: 4.5s; } .boot-tips > span:nth-child(3) { animation-delay: 9s; } .boot-tips > span:nth-child(4) { animation-delay: 13.5s; }
+.boot-tips b { margin-right: var(--space-8); font: var(--type-label); letter-spacing: .16em; text-transform: uppercase; color: var(--action); }
+.boot-foot { display: flex; justify-content: space-between; gap: var(--space-16); width: 100%; margin: 0; font: var(--type-data-small); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); transition: opacity 160ms; padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* something went wrong: the gauge, the lamps and the hints go, and what happened is said, with a way to try again */
+.boot.failed .track, .boot.failed .boot-steps, .boot.failed .boot-tips, .boot.failed .boot-pct { display: none; }
+.boot.failed #bootLine { color: var(--text-1); }
+.boot-again { justify-self: start; }
+
+/* everything is here: the words go, then the doors part */
+.boot.done { pointer-events: none; }
+.boot.done .boot-card { opacity: 0; transform: scale(.97); } .boot.done .boot-foot { opacity: 0; }
+.boot.done .boot-door--l { transform: translateX(-101%); } .boot.done .boot-door--r { transform: translateX(101%); }
+
+@keyframes boot-seam { to { transform: translateY(19.8px); } }
+@keyframes boot-plate { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes boot-stamp { from { opacity: 0; transform: translateY(42%) scale(1.06); } }
+@keyframes boot-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes boot-sheen { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(320%); } }
+@keyframes boot-seek { from { transform: translateX(0); } to { transform: translateX(355%); } }
+@keyframes boot-lamp { from { opacity: .35; } to { opacity: 1; } }
+@keyframes boot-tip { 0% { opacity: 0; transform: translateY(5px); } 3%, 22% { opacity: 1; transform: none; } 25%, 100% { opacity: 0; transform: translateY(-3px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-over, .boot-mark > span, .boot-mark::after, .boot-steps > li.on::before, .boot-door::after, .boot-card { animation: none; }
+  .boot:not(.counting):not(.failed) #bootBar { animation: none; width: 100%; opacity: .35; }
+  .boot-tips > span { animation: none; } .boot-tips > span:first-child { opacity: 1; }
+  .boot-door { transition: opacity 300ms; } .boot.done .boot-door--l, .boot.done .boot-door--r { transform: none; opacity: 0; }
+}

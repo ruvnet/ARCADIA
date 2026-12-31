@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Arcadia: people in poses</title>
+<style>html, body { height: 100%; margin: 0; background: #d9d4c8; } canvas { position: fixed; inset: 0; width: 100%; height: 100%; }</style></head>
+<body><canvas id="view"></canvas><div id="boot"><p id="bootLine">starting</p></div>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.webgpu.js", "three/webgpu": "../../vendor/three/three.webgpu.js", "three/tsl": "../../vendor/three/three.tsl.js", "three/addons/": "../../vendor/three/addons/" } }</script>
+<script type="module">
+// People as the engine draws them, in the poses of poses.js, on a pale floor. Used by a script in a browser:
+//   await window.stand([{ who, pose, x, z, yaw, tall, cloth }], { eye, target, fov }, { low })      -> a picture (data URL)
+import { createEngine, MB } from '../../engine/engine.js'; import { createFigure } from '../../engine/figure/figures.js'; import { posed } from './poses.js'; import { BONE } from '../../engine/figure/rig.js';
+const q = new URLSearchParams(location.search), E = await createEngine({ canvas: document.getElementById('view'), base: '../../', low: q.has('low'), fixedQuality: true, soft: q.has('soft') ? q.get('soft') !== '0' : undefined, quality: q.get('q') || undefined });      // (?soft=0&q=high: the full picture, also where it is drawn in software)
+const manifest = await E.assets.loadManifest('assets/manifest.json'); E.people.know(manifest.people);
+const mb = new MB(), c = [0.80, 0.78, 0.73]; mb.quad([-60, 0, -60], [-60, 0, 60], [60, 0, 60], [60, 0, -60], c); E.addMesh(mb.finish(), { mode: 3 }); E.P.ground(100);
+E.hour = 10.2; E.look.fog = 0.0012; E.look.dof = 0; E.look.bloom = 0.35;
+let on = []; E.onDraw((dt) => { for (const { f, o } of on) { const B = f.body3;
+  // (ask: what a clip player would be asked - { amp, act, u, cycle: seconds for u to go round, props } - handed to the body as it is, for somebody who has movements of another making: body.js kawabe)
+  if (o.ask) { const j = (o.j ||= new Float32Array(24)); j.ask = { ...o.ask, u: o.ask.cycle ? (E.time / o.ask.cycle) % 1 : o.ask.u }; j.askDt = dt; B.hidden = false; B.place(f.x, f.y, f.z, f.yaw); B.pose(j, o.ask.amp || 0); continue; }
+  if (!o.pose || o.pose === 'act') { f.act = o.act || 'idle'; f.draw(dt); continue; } f.act = 'idle'; f.draw(dt); const p = posed({ ...B.rig, bones: B.rig.bones }, o.pose), h = BONE.hips, r = B.rig.joints.hips; B.collars?.(p); B.bones.forEach((b, i) => b.quaternion.set(p.quat[i * 4], p.quat[i * 4 + 1], p.quat[i * 4 + 2], p.quat[i * 4 + 3])); B.bones[h].position.set(r[0] + p.move[0], r[1] + p.move[1], r[2] + p.move[2]); B.centre?.(); } });
+window.people = () => Object.fromEntries(Object.entries(manifest.people).map(([k, v]) => [k, v.height]));
+// somebody lifelike (figure/lifelike.js): the name to stand them by, and how tall they are
+window.lifelike = async (look) => { const id = await E.lifelike.want(look); return { id, height: E.people.about(id).height, stats: E.lifelike.stats }; };
+window.stand = async (list, cam) => {
+  for (const { f } of on) f.destroy(); on = list.map((o) => ({ o, f: createFigure(E, { who: o.who, pos: [o.x || 0, 0, o.z || 0], yaw: o.yaw || 0, tall: o.tall, cloth: o.cloth, staff: o.staff }) }));
+  for (let i = 0; i < 2400 && on.some(({ f }) => f.body3.ready === false); i++) await new Promise((r) => setTimeout(r, 50)); return window.from(cam); };
+window.run = (seconds) => { for (let t = 0; t < seconds; t += 1 / 30) E.simulate(1 / 30); return E.lifelike.stats; };
+window.from = async (cam) => { E.fixedCam = cam; E.look.shadowReach = cam.reach || 8; E.simulate(0.05); await E.capture(); return await E.capture(); };
+window.__arcadia = E; document.body.classList.add('live');
+</script></body></html>

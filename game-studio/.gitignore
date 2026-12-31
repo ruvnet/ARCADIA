@@ -1,0 +1,18 @@
+# things that are made, not written (only the builds at the top: vendor/ruv-fann/dist is the library itself and is kept)
+node_modules/
+/dist/
+/build/
+cloud/dist/
+__pycache__/
+*.pyc
+
+# the local server's own state and its throwaway development key (never commit a key)
+cloud/.dev.vars
+cloud/.wrangler/
+cloud/.cloudflare/
+
+# downloaded SimReady assets live beside the repository, not in it (tools/pipeline/fetch_simready.py)
+/data/
+
+# the working log of the sessions that built this: notes to self, kept out of the repository (docs/CHANGES.md is the record)
+docs/MISSION.md

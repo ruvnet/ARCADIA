@@ -1,0 +1,97 @@
+/* A game by itself (studio/player.js): the studio is put away, and what is left is the picture, the game's own HUD, a card
+   (before the game, and again when it is halted) and one small button in the corner. The first rules are the screen before it,
+   while the game's files come: the same card, with a gauge where the button will be. */
+body.player :is(#bar, #bPlay, #dock, .panel, .split, #acts, #hudLookBox, #learnOffer, #learnBubble, .learn-ring) { display: none !important; }
+body.player #hud { --h-top: calc(10px + var(--safe-top, 0px)); }
+body.player .arriving { top: 78%; }      /* (clear of the card's title and its Play button) */
+body.carded #hud { visibility: hidden; }
+#player { position: fixed; inset: 0; z-index: calc(var(--z-overlay) + 1); pointer-events: none; }
+#player[hidden] { display: none; }
+.player-card { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; padding: calc(var(--space-24) + var(--safe-top, 0px)) calc(var(--space-20) + var(--safe-right, 0px)) calc(56px + var(--safe-bottom, 0px)) calc(var(--space-20) + var(--safe-left, 0px)); overflow: auto; text-align: center; pointer-events: auto;
+  background: radial-gradient(120% 90% at 50% 45%, rgb(6 10 8 / .5), rgb(6 10 8 / .82)); }
+.player-card[data-page="halted"] { background: rgb(6 10 8 / .78); }
+.player-card[hidden], .player-card [hidden] { display: none !important; }
+.player-face { display: grid; justify-items: center; gap: var(--space-12); }
+.player-face > :is(h1, p) { margin: 0; text-wrap: balance; }
+.player-over { font: var(--type-label); letter-spacing: .28em; text-indent: .28em; text-transform: uppercase; color: var(--text-2); }
+.player-face > h1 { max-width: 18ch; font: 800 clamp(2.25rem, 9vw, 4.25rem)/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--text-1); text-shadow: 0 2px 18px rgb(0 0 0 / .6); }
+.player-card[data-page="halted"] .player-face > h1 { font-size: clamp(1.75rem, 6vw, 2.75rem); }
+#playerBrief { max-width: 46ch; font: var(--type-body); color: var(--text-2); }
+.player-where { max-width: 46ch; font: var(--type-body-strong); color: var(--text-1); }
+.player-goes { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-12); margin-top: var(--space-8); }
+.player-go.play { min-width: 176px; min-height: 60px; padding: 0 var(--space-24) 0 var(--space-20); font-size: 1.5rem; box-shadow: inset 0 0 0 1.5px var(--p-gap), 0 12px 32px rgb(0 0 0 / .45); }
+body.playing .player-go.play { --p-plate: var(--action); --p-ink: var(--text-on-action); animation: none; } body.playing .player-go.play::before { width: .68em; height: .78em; clip-path: polygon(0 0, 100% 50%, 0 100%); }      /* (a game that stands behind its card is under way already, and this still says Play and not Stop) */
+.player-go:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 3px; }
+.player-new { min-height: 52px; }
+.player-face > .how { max-width: 52ch; font: var(--type-caption); color: var(--text-2); opacity: .9; }
+.player-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px var(--space-4); max-width: 34rem; }
+.player-menu > button { min-height: 44px; padding: 0 var(--space-12); border: 0; border-radius: var(--radius-2); background: none; color: var(--text-1); font: var(--type-small); cursor: pointer; }
+.player-menu > button:is(:hover, :focus-visible) { background: var(--fill-3); } .player-menu > button:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: -2px; }
+.player-card > .credit { position: absolute; left: 0; right: 0; bottom: calc(var(--space-12) + var(--safe-bottom, 0px)); margin: 0 auto; padding: 0 var(--space-16); max-width: 70ch; font: var(--type-caption); color: var(--text-3); }
+.player-corner { position: absolute; top: calc(8px + var(--safe-top, 0px)); right: calc(8px + var(--safe-right, 0px)); display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-2); border-radius: 50%; background: rgb(13 20 17 / .72); color: var(--text-1); cursor: pointer; pointer-events: auto; }
+.player-corner:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; }
+body.carded .player-corner { display: none; }
+/* (the chips on the right of a game's HUD keep clear of the corner button) */
+body.player #hudTop { padding-right: calc(56px + var(--safe-right, 0px)); }
+
+/* the title on a phone held upright: the name above, the button and the rest below, and between them whoever is played */
+@media (orientation: portrait) and (min-height: 600px) {
+  .player-card[data-page="title"] { place-content: stretch; background: linear-gradient(rgb(6 10 8 / .74), rgb(6 10 8 / .18) 34%, rgb(6 10 8 / .12) 52%, rgb(6 10 8 / .82) 74%); }
+  .player-card[data-page="title"] > .player-face:not([hidden]) { display: flex; flex-direction: column; align-items: center; min-height: 100%; padding-top: 5vh; } .player-card[data-page="title"] .player-goes { margin-top: auto; } .player-card[data-page="title"] > .player-leaf { place-self: center; }
+}
+
+/* a leaf: the settings, the credits */
+.player-leaf { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(430px, calc(100vw - 40px)); max-height: calc(100dvh - 96px); border: 1px solid var(--line-2); border-radius: var(--radius-4); background: var(--surface-2); box-shadow: var(--shadow-3); text-align: left; }
+.player-leaf-head { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-16) var(--space-4) var(--space-8); }
+.player-leaf-body { display: grid; gap: var(--space-12); align-content: start; padding: var(--space-8) var(--space-20) var(--space-20); overflow: auto; overscroll-behavior: contain; }
+.player-leaf .f { grid-template-columns: 104px minmax(0, 1fr); } .player-leaf .seg { width: 100%; } .player-leaf .hint { margin: var(--space-4) 0 0; }
+.player-out { min-width: 4.5em; font: var(--type-data); color: var(--text-2); text-align: right; }
+/* the pad that is tapped with a click, to find how late the sound comes (studio/player.js, P.finding) */
+.player-leaf #psetFind { justify-self: start; margin-top: var(--space-8); }
+.player-tap { justify-self: center; width: min(168px, 46vw); aspect-ratio: 1; border: 2px solid var(--accent); border-radius: 50%; background: color-mix(in oklab, var(--accent) 14%, var(--surface-1)); color: var(--text-1); font: var(--type-title); touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.player-tap:disabled { border-color: var(--line-2); background: var(--surface-1); color: var(--text-3); cursor: default; }
+.player-tap:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 4px; }
+.player-tap.struck { animation: player-tap 160ms var(--ease-out, ease-out); }
+@keyframes player-tap { from { transform: scale(0.94); background: color-mix(in oklab, var(--accent) 38%, var(--surface-1)); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .player-tap.struck { animation: none; } }
+.player-tap-said { min-height: 2.6em; margin: 0; text-align: center; font: var(--type-small); color: var(--text-1); }
+.player-tap-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); }
+.player-thanks { display: grid; gap: var(--space-12); margin: 0; padding: 0; list-style: none; font: var(--type-small); color: var(--text-1); }
+.player-thanks small { display: block; margin-top: 2px; font: var(--type-caption); color: var(--text-3); }
+/* a ride that is looked at again (studio/film.js) */
+.film { position: fixed; inset: 0; z-index: calc(var(--z-dialog) - 1); display: flex; flex-direction: column; justify-content: space-between; touch-action: none; color: var(--text-1); } .film[hidden] { display: none; }
+.film-top { display: flex; align-items: center; gap: var(--space-12); padding: calc(10px + var(--safe-top, 0px)) calc(12px + var(--safe-right, 0px)) var(--space-20) calc(16px + var(--safe-left, 0px)); background: linear-gradient(rgb(8 14 14 / .62), transparent); }
+.film-title { flex: 1; min-width: 0; font: 600 1rem/1.3 var(--font-text, system-ui, sans-serif); text-shadow: 0 1px 6px rgb(0 0 0 / .7); } .film-which[hidden] { display: none; } .film .iconbtn { width: 44px; height: 44px; flex: none; }
+.film-foot { display: grid; gap: var(--space-8); padding: var(--space-20) calc(12px + var(--safe-right, 0px)) calc(12px + var(--safe-bottom, 0px)) calc(12px + var(--safe-left, 0px)); background: linear-gradient(transparent, rgb(8 14 14 / .72) 40%); }
+.film-angles { display: flex; gap: 6px; justify-content: safe center; overflow-x: auto; scrollbar-width: none; padding: 2px; } .film-angles::-webkit-scrollbar { display: none; }
+.film-angles > button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 20px; background: rgb(13 20 17 / .62); color: var(--text-1); font: var(--type-small); } .film-angles > button[aria-pressed="true"] { background: var(--text-1); color: var(--surface-1); font-weight: 600; } .film-angles > button:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: -1px; }
+.film-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-8); width: min(720px, 100%); margin-inline: auto; } .film-bar input { width: 100%; min-height: 44px; accent-color: var(--accent); } .film-rate { min-width: 52px; min-height: 44px; }
+@media (max-width: 460px) { .film-foot { padding-inline: 6px; } .film-angles { gap: 3px; } .film-angles > button { padding: 0 7px; } .film-top { gap: 6px; } }
+body.filming :is(#hud, #player) { visibility: hidden; } body.filming :is(#bar, #bar *, #bPlay, #acts) { visibility: hidden !important; pointer-events: none !important; }
+/* the tricks on a wave, and how each is pressed */
+.player-tricks h3 { margin: var(--space-8) 0 var(--space-8); font: 650 .8125rem/1.3 var(--font-text, system-ui, sans-serif); color: var(--accent); }
+.player-tricks ul { display: grid; gap: var(--space-12); margin: 0; padding: 0; list-style: none; }
+.player-tricks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-8); align-items: baseline; font: var(--type-small); }
+.player-tricks b { font-weight: 650; color: var(--text-1); } .player-trick-how { grid-column: 1 / -1; color: var(--text-2); } .player-trick-done { font: var(--type-caption); color: var(--accent); }
+
+/* the end of a game: what was done, under how it ended */
+.hud-deeds { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; max-width: 40ch; margin: 0 0 14px; padding: 0; list-style: none; font: 500 .875rem/1.35 var(--h-font-text, system-ui, sans-serif); letter-spacing: 0; text-transform: none; color: var(--h-dim, inherit); }
+.hud-deeds[hidden] { display: none; } .hud-deeds b { color: var(--h-fg, inherit); font-weight: 700; }
+
+/* ---- the screen before a published game: its picture, its name, a gauge (the page's own: engine/shipping.js writes them in) */
+:root[data-game] .boot { background: #0b100e 50% 42% / cover no-repeat; transition: opacity 700ms var(--ease-in-out); }
+:root[data-game] .boot.done { opacity: 0; pointer-events: none; }
+:root[data-game] .boot-door { display: none; }
+:root[data-game] .boot-card { width: min(520px, 100%); padding: 0; border: 0; background: none; box-shadow: none; justify-items: center; text-align: center; animation: none; } :root[data-game] .boot-card::before { content: none; }
+:root[data-game] .boot-mark { overflow: visible; margin: 0; max-width: 18ch; font: 800 clamp(2.25rem, 9vw, 4.25rem)/1 var(--font-display); letter-spacing: .06em; text-shadow: 0 2px 18px rgb(0 0 0 / .6); text-wrap: balance; } :root[data-game] .boot-mark::after { content: none; }
+.boot-line { margin: 0 0 var(--space-12); max-width: 46ch; font: var(--type-body); color: var(--text-1); text-shadow: 0 1px 8px rgb(0 0 0 / .7); text-wrap: balance; } .boot-line:empty { display: none; }
+:root[data-game] .boot .track { width: min(300px, 80vw); height: 6px; background: rgb(240 232 214 / .22); -webkit-mask: none; mask: none; border-radius: 3px; }
+:root[data-game] .boot-row { width: min(300px, 80vw); } :root[data-game] #bootLine { font: var(--type-small); color: var(--text-1); text-shadow: 0 1px 6px rgb(0 0 0 / .8); }
+:root[data-game] :is(.boot-steps, .boot-tips) { display: none; } :root[data-game] .boot-again { justify-self: center; }
+:root[data-game] .boot:not(.failed) .boot-foot { display: none; }
+
+/* a phone on its side: less air, so that the whole card is in view */
+@media (max-height: 460px) {
+  .player-card { padding-block: 10px 34px; } .player-face { gap: 6px; } .player-face > h1 { font-size: clamp(1.75rem, 11vh, 3rem); } .player-goes { margin-top: 2px; }
+  .player-go.play { min-height: 50px; font-size: 1.25rem; } .player-new { min-height: 46px; } .player-card > .credit { bottom: 6px; max-width: none; } .player-leaf { max-height: calc(100dvh - 28px); width: min(560px, calc(100vw - 40px)); }
+}

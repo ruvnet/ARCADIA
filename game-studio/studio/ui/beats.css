@@ -1,0 +1,17 @@
+/* Music written by hand (studio/beats.js): a bar as a grid of squares, a row for each drum or note, four squares to the beat. */
+.beats { width: min(760px, 100%); }
+.beats-body { display: grid; gap: var(--space-4, 12px); }
+.beats-parts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.beats-parts > [role="tab"][aria-selected="true"] { border-color: var(--accent, #f2b22a); color: var(--accent, #f2b22a); }
+.beats-new { width: auto; min-width: 9em; }
+.beats-pager { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .beats-pager > span { min-width: 6.5em; text-align: center; font-variant-numeric: tabular-nums; }
+.beats-grid { display: grid; gap: 3px; overflow-x: auto; padding-bottom: 6px; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.beats-row { display: grid; grid-template-columns: 5.6em repeat(var(--steps, 16), 34px); gap: 3px; align-items: center; width: max-content; }
+.beats-name { position: sticky; left: 0; z-index: 1; padding: 0 6px 0 2px; background: var(--surface-1, #141d19); color: var(--text-2, #b9c2b8); font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.beats-cell { width: 34px; height: 34px; padding: 0; border: 1px solid var(--line-2, rgb(240 232 214 / .22)); border-radius: 5px; background: rgb(240 232 214 / .05); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.beats-cell.is-beat { background: rgb(240 232 214 / .12); border-color: var(--line-3, rgb(240 232 214 / .36)); }
+.beats-cell.is-on { background: var(--accent, #f2b22a); border-color: var(--accent, #f2b22a); }
+.beats-cell:focus-visible { outline: var(--focus-width, 2px) solid var(--focus-color, #7fe3ff); outline-offset: 1px; }
+.beats-foot { flex-wrap: wrap; gap: 8px; } .beats-tempo { display: flex; align-items: center; gap: 8px; margin-right: auto; font-size: .875rem; } .beats-tempo > input { width: 5.2em; }
+.beats-foot [aria-pressed="true"] { border-color: var(--accent, #f2b22a); color: var(--accent, #f2b22a); }
+@media (pointer: coarse) { .beats-row { grid-template-columns: 5.2em repeat(var(--steps, 16), 40px); } .beats-cell { width: 40px; height: 40px; } }

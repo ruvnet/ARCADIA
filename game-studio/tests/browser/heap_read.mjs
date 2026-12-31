@@ -1,0 +1,18 @@
+// Reads a heap snapshot (heap_snap.mjs) and says which array buffers are the large ones and who holds them: for each buffer over MIN bytes the shortest way to it from a root, by the names of what holds what.
+//   node --max-old-space-size=3000 heap_read.mjs <file.heapsnapshot> [min MB = 0.5] [how many = 40]
+import fs from 'node:fs';
+const [FILE, MINMB = '0.5', MOST = '40'] = process.argv.slice(2), S = JSON.parse(fs.readFileSync(FILE, 'utf8')), M = S.snapshot.meta, NF = M.node_fields, EF = M.edge_fields, nN = NF.length, nE = EF.length, N = S.nodes, E = S.edges, STR = S.strings;
+const iType = NF.indexOf('type'), iName = NF.indexOf('name'), iSelf = NF.indexOf('self_size'), iEC = NF.indexOf('edge_count'), eType = EF.indexOf('type'), eName = EF.indexOf('name_or_index'), eTo = EF.indexOf('to_node'), NT = M.node_types[iType], ET = M.edge_types[eType], count = N.length / nN;
+// where each node's edges begin, and for every node one holder: found by going out from the root, nearest first
+const first = new Uint32Array(count + 1); for (let i = 0, e = 0; i < count; i++) { first[i] = e; e += N[i * nN + iEC]; } first[count] = E.length / nE;
+const from = new Int32Array(count).fill(-1), by = new Int32Array(count).fill(-1), q = new Uint32Array(count); let h = 0, t = 0; q[t++] = 0; from[0] = 0;
+while (h < t) { const n = q[h++]; for (let e = first[n]; e < first[n + 1]; e++) { const ty = ET[E[e * nE + eType]]; if (ty === 'weak' || ty === 'shortcut') continue; const to = E[e * nE + eTo] / nN; if (from[to] < 0) { from[to] = n; by[to] = e; q[t++] = to; } } }
+const nameOf = (n) => STR[N[n * nN + iName]], edgeName = (e) => { const ty = ET[E[e * nE + eType]], v = E[e * nE + eName]; return ty === 'element' || ty === 'hidden' ? `[${ty === 'element' ? '' : 'h'}${v}]` : STR[v]; };
+const way = (n) => { const out = []; for (let k = 0; k < 14 && n > 0 && from[n] >= 0; k++) { const e = by[n], p = from[n]; out.push(`${edgeName(e)}${NT[N[p * nN + iType]] === 'closure' ? ' in ' + nameOf(p) + '()' : NT[N[p * nN + iType]] === 'object' ? ' of ' + nameOf(p) : ''}`); n = p; } return out; };
+const big = []; let all = 0, n = 0; for (let i = 0; i < count; i++) { const nm = nameOf(i); if (!/JSArrayBufferData|ArrayBufferData|system \/ ExternalStringData|WasmMemory/i.test(nm)) continue; const size = N[i * nN + iSelf]; all += size; n++; if (size >= +MINMB * 1048576) big.push([size, i]); }
+big.sort((a, b) => b[0] - a[0]); console.log(`${n} buffers, ${(all / 1048576).toFixed(0)} MB in all; ${big.length} of ${MINMB} MB and more, ${(big.reduce((s, b) => s + b[0], 0) / 1048576).toFixed(0)} MB`);
+// by who holds them: the way with indexes and the nearest three steps left out, so that the thousand buffers of one cache are one line
+const sig = (w) => w.slice(2, 9).map((s) => s.replace(/\[h?\d+\]/g, '[]')).filter((s) => !/^(buffer|backing_store|\[\])( |$)/.test(s)).slice(0, 5).join(' < '), sums = new Map();
+for (let i = 0; i < count; i++) { const nm = nameOf(i); if (!/JSArrayBufferData|ArrayBufferData/i.test(nm)) continue; const size = N[i * nN + iSelf]; if (size < 4096) continue; const k = sig(way(i)); const s = sums.get(k) || [0, 0]; s[0] += size; s[1]++; sums.set(k, s); }
+console.log('\nby who holds them (MB, buffers, the way from the buffer outwards):'); for (const [k, [size, c]] of [...sums].sort((a, b) => b[1][0] - a[1][0]).slice(0, +MOST)) console.log(String((size / 1048576).toFixed(1)).padStart(7), String(c).padStart(6), ' ', k.slice(0, 230));
+console.log('\nthe largest, one by one:'); for (const [size, i] of big.slice(0, 14)) console.log(String((size / 1048576).toFixed(1)).padStart(7), ' ', way(i).slice(0, 9).join(' < ').slice(0, 260));

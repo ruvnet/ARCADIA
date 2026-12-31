@@ -1,0 +1,65 @@
+/* The controls designer (studio/padui.js): a drawn controller whose parts light as they are pressed, what each button does,
+   how it feels, a lesson for a controller the browser does not know, and a small screen on which the touch controls are placed. */
+
+.pads-dialog { width: min(680px, 100%); }
+.pads-tabs { display: grid; margin-bottom: var(--space-12); }
+.pads-tab > .cap { margin: var(--space-16) 0 var(--space-6); }
+.pads-status { margin: 0 0 var(--space-8); padding: var(--space-8) var(--space-12); border: 1px solid var(--line-2); border-left: 3px solid var(--line-3); border-radius: var(--radius-1, 4px); background: var(--fill-1); color: var(--text-2); font: 400 var(--fs-2)/1.45 var(--font-text); }
+.pads-status[data-state="known"], .pads-status[data-state="taught"] { border-left-color: var(--good); color: var(--text-1); }
+.pads-status[data-state="unknown"] { border-left-color: var(--warn); color: var(--text-1); }
+.pads-status[data-state="none"] { border-left-color: var(--action); }
+
+/* ---- the drawing */
+.pads-stage { position: relative; display: grid; place-items: center; margin: var(--space-8) 0; padding: var(--space-12); border: 1px solid var(--line-1); border-radius: var(--radius-2, 6px);
+  background: repeating-linear-gradient(90deg, rgb(240 232 214 / .025) 0 1px, transparent 1px 28px), var(--surface-0); }
+.pad-art { display: block; width: min(420px, 100%); height: auto; overflow: visible; }
+.pad-body { fill: var(--surface-3); stroke: var(--line-3); stroke-width: 1.5; }
+.pad-part > :is(circle, rect, path):not(.pad-knob):not(.pad-fill), path.pad-part, rect.pad-part { fill: var(--surface-5); stroke: var(--line-3); stroke-width: 1.5; transition: fill 60ms linear, stroke 60ms linear; }
+.pad-well { fill: var(--surface-1) !important; stroke: var(--line-2) !important; }
+.pad-knob { fill: var(--text-3); stroke: var(--surface-0); stroke-width: 2; }
+.pad-knob.moved { fill: var(--action); }
+.pad-fill { fill: var(--action) !important; stroke: none !important; pointer-events: none; }
+.pad-part text { fill: var(--text-2); font: 700 11px/1 var(--font-display, var(--font-text)); letter-spacing: .04em; pointer-events: none; }
+.pad-part.on > :is(circle, rect, path):not(.pad-knob):not(.pad-fill):not(.pad-well), path.pad-part.on, rect.pad-part.on { fill: var(--action); stroke: var(--action-hover); }
+.pad-part.on text { fill: var(--text-on-action); }
+.pad-part.on > .pad-knob { fill: var(--action); stroke: var(--action-hover); }
+/* during a lesson: the part that is being asked for beckons, the rest steps back */
+.pad-art.teaching .pad-part { opacity: .45; }
+.pad-art.teaching .pad-part.ask { opacity: 1; }
+.pad-part.ask > :is(circle, rect, path):not(.pad-fill):not(.pad-well), path.pad-part.ask, rect.pad-part.ask { stroke: var(--accent); stroke-width: 2.5; animation: pad-ask 1.1s var(--ease-out, ease-out) infinite; }
+@keyframes pad-ask { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .3; } }
+
+.pads-teach { width: 100%; margin-top: var(--space-12); padding: var(--space-12); border: 1px solid var(--accent-line); border-radius: var(--radius-1, 4px); background: var(--accent-soft); }
+.pads-teach[hidden] { display: none; }
+.pads-step { margin: 0; color: var(--accent); font: 700 var(--fs-1)/1 var(--font-display, var(--font-text)); letter-spacing: .14em; text-transform: uppercase; }
+.pads-ask { margin: var(--space-6) 0 var(--space-4); color: var(--text-1); font: 500 var(--fs-4, 1.0625rem)/1.35 var(--font-text); }
+.pads-teach .cluster { margin-top: var(--space-8); }
+
+/* ---- what each button does */
+.pads-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--space-4) var(--space-16); }
+/* (a row here names a button in full: the label takes what it needs, the choice has the rest) */
+.pads-dialog .f { grid-template-columns: minmax(0, 11.5rem) minmax(0, 1fr); }
+.pads-rows .f { grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr); }
+.pads-row { border-radius: var(--radius-1, 4px); transition: background 80ms linear, box-shadow 80ms linear; }
+.pads-row.on { background: var(--action-soft); box-shadow: inset 3px 0 0 var(--action); }
+.pads-row > label { display: flex; align-items: center; gap: var(--space-8); min-width: 0; }
+.pads-key { flex: none; display: inline-grid; place-items: center; min-width: 30px; height: 24px; padding: 0 var(--space-6); border: 1px solid var(--line-3); border-bottom-width: 2px; border-radius: 4px; background: var(--surface-4); color: var(--text-1); font: 700 var(--fs-1)/1 var(--font-display, var(--font-text)); letter-spacing: .04em; }
+.pads-key + .pads-key { margin-left: calc(var(--space-4) * -1); }
+.pads-feel output, .pads-tab output { color: var(--text-2); font: 500 var(--fs-2)/1 var(--font-mono, monospace); text-align: right; font-variant-numeric: tabular-nums; }
+.pads-how { margin-top: var(--space-8); }
+.pads-how > summary { cursor: pointer; color: var(--accent); font: 500 var(--fs-2)/1.6 var(--font-text); }
+.pads-how > .hint { margin: var(--space-6) 0 0; }
+
+/* ---- a touch screen in small: the stick's ring and the buttons, dragged to where they should rest */
+.pads-screen { position: relative; border: 2px solid var(--line-3); border-radius: 14px; background: linear-gradient(180deg, #33453c, #1b2620); overflow: hidden; touch-action: none; }
+.pads-dot { position: absolute; display: block; translate: -50% -50%; cursor: grab; touch-action: none; }
+.pads-dot:active { cursor: grabbing; }
+.pads-dot--stick { border: 2px solid rgb(240 232 214 / .7); border-radius: 50%; background: rgb(13 20 17 / .35); min-width: 22px; min-height: 22px; }
+.pads-dot--stick::after { content: ""; position: absolute; inset: 28%; border-radius: 50%; background: rgb(240 232 214 / .85); }
+.pads-dot--pad { display: flex; align-items: flex-end; justify-content: flex-end; gap: 8%; min-width: 34px; min-height: 18px; }
+.pads-dot--pad > b { display: block; border-radius: 50%; aspect-ratio: 1; }
+.pads-dot--pad > b:first-child { width: 36%; border: 2px solid var(--text-1); background: rgb(13 20 17 / .8); }
+.pads-dot--pad > b:last-child { width: 48%; background: var(--action); box-shadow: 0 0 0 2px var(--surface-0); }
+
+@media (max-width: 560px) { .pads-rows { grid-template-columns: 1fr; } .pads-stage { padding: var(--space-8); } }
+@media (prefers-reduced-motion: reduce) { .pad-part.ask > *, path.pad-part.ask, rect.pad-part.ask { animation: none; } }

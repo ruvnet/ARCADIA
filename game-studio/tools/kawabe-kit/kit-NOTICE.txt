@@ -1,0 +1,29 @@
+Kawabe open character kit
+Copyright (c) 2026 rUv
+
+This kit includes material derived from the Momentum Human Rig (MHR),
+https://github.com/facebookresearch/MHR
+Copyright (c) Meta Platforms, Inc. and affiliates.
+Licensed under the Apache License, Version 2.0 (cast/kit-LICENSE.txt).
+
+What was taken from MHR (its published arrays, release "mhr-assets-v1": rig.npz, lod2.npz, lod3.npz,
+lod4.npz, lod6.npz), and what was changed. These files are modified; they are not MHR's own:
+
+  cast/kit.js        The body's surface (level of detail 2), its place on the paint sheet, and its skin
+                     weights. Changed: a neutral shape was chosen; the body was turned into another rest
+                     pose (arms level, legs straight, feet on the ground) with MHR's own weights; MHR's 127
+                     joints were folded into 26; the triangles that close the eyes were removed; three
+                     coarser copies (from MHR's levels 3, 4 and 6) were moved onto the fine copy's points;
+                     everything was rescaled to metres and packed as 32-byte points.
+  cast/kitshapes.js  The shapes named m0-m4, m20-m31 and m40: MHR's identity components of those numbers,
+                     turned into the same pose and scale, kept only where they move a point, as bytes.
+
+  tools/kit/mhr.py   Re-states, in numpy and for the rest pose only, arithmetic of MHR's mhr/_torch_rig.py.
+
+Nothing else in the kit comes from MHR. No pose correctives and no expression components are included,
+and none of MHR's code is run.
+
+The paint of each of the two faces (cast/kit.js, cast/kitface2.js) was drawn by an image model (Seedream,
+through Higgsfield) over our own grey picture of this body, for an invented face: neither shows a real person.
+
+Not from Epic Games: no MetaHuman mesh, texture, hair, rig or preset is used or was copied.

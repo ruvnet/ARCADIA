@@ -1,0 +1,42 @@
+/* A fight played in turns (turnhud.js). Amber is what a press would spend; sky is whoever is up and whoever is aimed at. It sits over
+   the picture's foot on a desk; on a touch screen the order goes under the task and what can be done above the thumbs. */
+.tfight { --tfight-plate: rgb(10 15 19 / .86); --tfight-line: rgb(214 226 234 / .16); --tfight-ink: #eef3f0; --tfight-dim: rgb(214 226 234 / .66); --tfight-spend: #f5b32b; --tfight-sky: #6fe0f5; --tfight-foe: #ff8a66;
+  position: absolute; left: 50%; top: auto; right: auto; height: max-content; align-content: end; bottom: calc(var(--tfight-up, 14px) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 7; text-transform: none; letter-spacing: normal; display: grid; justify-items: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); pointer-events: none; color: var(--tfight-ink); font: 500 .875rem/1.2 var(--font-text, ui-sans-serif, system-ui, sans-serif); }
+.tfight[hidden], .tfight-tags[hidden], .tfight-tag[hidden], .tfight-hint[hidden] { display: none !important; }
+.tfight-order { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tfight-order li { display: grid; gap: 4px; min-width: 64px; max-width: 128px; padding: 5px 9px 6px; border-radius: 6px; background: var(--tfight-plate); border: 1px solid var(--tfight-line); color: var(--tfight-dim); }
+.tfight-order li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; }
+.tfight-order li i { display: block; height: 3px; border-radius: 2px; background: rgb(255 255 255 / .16); overflow: hidden; } .tfight-order li i b { display: block; height: 100%; background: var(--tfight-foe); transition: width .25s ease-out; } .tfight-order li.mine i b { background: #8fd694; }
+.tfight-order li.now { color: var(--tfight-ink); border-color: var(--tfight-sky); box-shadow: 0 0 0 1px var(--tfight-sky); }
+.tfight-bar { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 9px; background: var(--tfight-plate); border: 1px solid var(--tfight-line); box-shadow: 0 8px 26px rgb(0 0 0 / .4); }
+.tfight-who { font-weight: 600; white-space: nowrap; }
+.tfight-points { display: flex; align-items: center; gap: 8px; } .tfight-pips { display: flex; gap: 3px; }
+.tfight-pips i { width: 7px; height: 16px; border-radius: 2px; background: rgb(255 255 255 / .12); } .tfight-pips i.on { background: #dfe8e4; } .tfight-pips i.spent { background: var(--tfight-spend); }
+.tfight-left { font: 500 1rem/1 var(--font-data, ui-monospace, monospace); min-width: 1.4em; white-space: nowrap; }
+.tfight-acts { display: flex; gap: 6px; pointer-events: auto; } .tfight-acts:empty { display: none; }
+.tfight-act { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 8px; row-gap: 1px; min-height: 44px; padding: 5px 12px; border-radius: 7px; border: 1px solid var(--tfight-line); background: rgb(255 255 255 / .05); color: var(--tfight-ink); font: inherit; text-align: left; cursor: pointer; }
+.tfight-act b { font-weight: 600; } .tfight-act .tfight-odds { font-family: var(--font-data, ui-monospace, monospace); justify-self: end; } .tfight-act small { grid-column: 1 / -1; font-size: .75rem; color: var(--tfight-dim); }
+.tfight-act.on { border-color: var(--tfight-sky); background: rgb(111 224 245 / .14); } .tfight-act:disabled { cursor: default; color: var(--tfight-dim); } .tfight-act:disabled .tfight-odds { font: 400 .75rem/1.2 var(--font-text, ui-sans-serif, system-ui, sans-serif); grid-column: 1 / -1; justify-self: start; }
+.tfight-act:focus-visible, .tfight-tag:focus-visible { outline: 2px solid var(--tfight-sky); outline-offset: 2px; }
+.tfight-hint { margin: 0; padding: 3px 10px; border-radius: 6px; background: rgb(10 15 19 / .66); color: var(--tfight-ink); font-size: .8125rem; text-align: center; }
+.tfight:not(.mine) .tfight-bar { opacity: .9; } .tfight:not(.mine) .tfight-points { opacity: .7; }
+/* over their heads */
+.hud.in-turns :is(.hud-intro, .hud-say:not(.hud-goal)) { display: none !important; }
+.tfight-tags { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.tfight-tag { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 1px; min-width: 44px; padding: 3px 8px 4px; border-radius: 6px; border: 1px solid var(--tfight-line, rgb(214 226 234 / .16)); background: rgb(10 15 19 / .8); color: #eef3f0; font: 600 .9375rem/1.1 var(--font-data, ui-monospace, monospace); letter-spacing: normal; text-transform: none; pointer-events: auto; cursor: pointer; will-change: transform; }
+.tfight-tag small { font: 400 .6875rem/1.1 var(--font-text, ui-sans-serif, system-ui, sans-serif); color: rgb(214 226 234 / .75); } .tfight-tag small:empty { display: none; }
+.tfight-tag.on { border-color: #6fe0f5; box-shadow: 0 0 0 1px #6fe0f5; } .tfight-tag.no { color: rgb(214 226 234 / .6); }
+/* a button with two words on it wears them on two lines */
+#bJump.long { white-space: normal; line-height: 1.05; padding-inline: 12px; text-align: center; }
+/* what a hit took, and a miss */
+.tfight-float { position: absolute; z-index: 8; pointer-events: none; transform: translate(-50%, -100%); font: 700 1.25rem/1 var(--font-data, ui-monospace, monospace); color: #ffd9cc; text-shadow: 0 1px 2px #000, 0 0 12px rgb(0 0 0 / .8); animation: tfight-rise 1.3s cubic-bezier(.2, .7, .3, 1) forwards; }
+.tfight-float.miss { font: 600 .9375rem/1 var(--font-text, ui-sans-serif, system-ui, sans-serif); color: #dfe8e4; } .tfight-float.mine { color: #ff8a7a; }
+@keyframes tfight-rise { from { opacity: 0; margin-top: 8px; } 15% { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; margin-top: -44px; } }
+@media (prefers-reduced-motion: reduce) { .tfight-float { animation: none; } .tfight-order li i b { transition: none; } }
+/* a touch screen: the order and the points under the task, the choices above the thumbs, with nothing under a thumb */
+@media (pointer: coarse) {
+  .tfight { inset: var(--h-foe, 96px) 8px auto 8px; bottom: auto; transform: none; width: auto; max-width: none; gap: 6px; }
+  .tfight-bar { width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; padding: 7px 10px; } .tfight-acts { flex: 1 1 100%; } .tfight-act { flex: 1 1 0; padding: 5px 9px; }
+  .tfight-order li { min-width: 56px; max-width: 96px; padding: 4px 7px 5px; }
+}
+@media (pointer: coarse) and (orientation: landscape) { .tfight { left: 25%; right: 25%; } }

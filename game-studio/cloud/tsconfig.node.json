@@ -1,0 +1,17 @@
+{
+	// Files that run in Node: build and test configuration, and the test global setup.
+	"compilerOptions": {
+		"target": "es2024",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"lib": ["es2024"],
+		"strict": true,
+		"noEmit": true,
+		"skipLibCheck": true,
+		"allowJs": true,
+		"checkJs": false,
+		"isolatedModules": true,
+		"types": ["node"]
+	},
+	"include": ["vite.config.ts", "vitest.config.ts", "test/global-setup.ts", "scripts"]
+}

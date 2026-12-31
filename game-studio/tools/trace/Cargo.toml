@@ -1,0 +1,19 @@
+[package]
+name = "arcadia-trace"
+version = "0.1.0"
+edition = "2021"
+description = "Arcadia's path tracer: stored light for built places, and film stills of any world. No dependencies; builds for the desk and for WebAssembly."
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "arcadia-bake"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

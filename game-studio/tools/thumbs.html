@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Arcadia thumbnails</title>
+<style>html, body { height: 100%; margin: 0; background: #d9d4c8; } canvas { position: fixed; inset: 0; width: 100%; height: 100%; }</style></head>
+<body><canvas id="view"></canvas><div id="boot"><p id="bootLine">starting</p></div>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.webgpu.js", "three/webgpu": "../vendor/three/three.webgpu.js", "three/tsl": "../vendor/three/three.tsl.js", "three/addons/": "../vendor/three/addons/" } }</script>
+<script type="module">
+// A small studio for taking each model's picture: a pale floor, the engine's own light, one model at a time. Used by tools/thumbs.mjs.
+import { createEngine, MB } from '../engine/engine.js';
+const E = await createEngine({ canvas: document.getElementById('view'), base: '../', low: false, soft: false, quality: 'high', fixedQuality: true, forceWebGL: new URLSearchParams(location.search).has('gl') });
+const manifest = await E.assets.loadManifest('assets/manifest.json'); E.people.know(manifest.people); E.animals.know(manifest.animals);      // (people who arrive as a surface are pictured like the drawn ones)
+const mb = new MB(), c = [0.80, 0.78, 0.73]; mb.quad([-60, 0, -60], [-60, 0, 60], [60, 0, 60], [60, 0, -60], c);
+E.addMesh(mb.finish(), { mode: 3 }); E.P.ground(100);
+E.hour = 10.2; E.look.fog = 0.0012; E.look.dof = 0; E.look.bloom = 0.35; E.cam.fov = 26 * Math.PI / 180;
+let cur = null;
+window.shoot = async (id) => {
+  if (cur) E.remove(cur);
+  const d = E.assets.def(id); await E.assets.model(E.assets.file(d));
+  cur = E.spawn(id, { pos: [0, 0, 0], yaw: 0.0, fixed: true }); E.simulate(0.05);
+  const s = d.size, r = Math.hypot(s[0], s[1], s[2]) / 2;
+  Object.assign(E.cam, { tx: 0, ty: s[1] * 0.48, tz: 0, yaw: 0.72, pitch: 0.36, dist: r / Math.tan(E.cam.fov / 2) * 1.12 });
+  E.look.shadowReach = Math.max(1.2, r * 2.2);
+  await E.capture(); if (d.comps?.light?.when === 'always') cur.node.traverse((m) => { if (m.isMesh) m.userData.glow = 1; });      // (a stove with its fire lit)
+  return await E.capture();
+};
+// made kinds and people: the same studio, with each kind built from its defaults
+const { KIT, defaults } = await import('../engine/kit.js'), { createFigure } = await import('../engine/figure/figures.js'), { createStanding } = await import('../engine/animal/figure.js'), { beastDef } = await import('../engine/sim.js');
+let fig = null; E.onDraw((lists, dt) => fig?.draw(lists, dt));
+window.kinds = () => [...Object.keys(KIT), 'figure:wayfarer', 'figure:villager', 'figure:still', ...Object.keys(manifest.people || {}).map((id) => 'figure:' + id), ...Object.keys(manifest.animals || {}).map((id) => 'animal:' + id)];
+window.shootKind = async (kind) => {
+  if (cur) { E.remove(cur); cur = null; } if (fig) { fig.destroy(); fig = null; }
+  let size, flat = false;
+  if (kind.startsWith('figure:')) { fig = createFigure(E, { who: kind.slice(7), role: 'farmer', hue: 1, tone: 0, pos: [0, 0, 0], yaw: 0.5 }); const k = Math.max(1, (manifest.people?.[kind.slice(7)]?.height || 1.75) / 1.82); size = [0.9 * k, 1.9 * k, 0.9 * k]; for (let i = 0; i < 400 && fig.body3.ready === false; i++) await new Promise((r) => setTimeout(r, 50)); }
+  else if (kind.startsWith('animal:')) { fig = createStanding(E, { id: kind.slice(7), name: kind, pos: [0, 0, 0], yaw: 0.35, def: beastDef({ kind, p: {} }, manifest) }); size = [1.4, 2, 1.9]; for (let i = 0; i < 400 && !fig.body3.ready; i++) await new Promise((r) => setTimeout(r, 50)); }
+  else { const p = defaults(kind); if (kind === 'nature:belt') Object.assign(p, { inner: 3, outer: 11, far: 12, trees: 9, boulders: 4, shrubs: 14, flowers: 40, farTrees: 0 }); if (kind === 'build:slab') p.size = [8, 6];
+    const made = KIT[kind].make(p, {}); cur = E.make(made, { pos: [0, 0, 0], body: 'fixed', kind }); size = kind === 'nature:belt' ? [22, 7, 22] : kind.startsWith('item:') ? made.def.size.map((v) => Math.max(v, 0.5)) : kind.startsWith('vehicle:') ? [3.4, 1.5, 3.4] : kind.startsWith('plant:') ? (kind === 'plant:boulder' ? [2.2, 1.4, 2.2] : kind === 'plant:shrub' ? [1.4, 1.1, 1.4] : [4.6, made.def.size[1] * 1.25, 4.6]) : made.def.size; flat = /^(build:slab|mark:)/.test(kind); }
+  E.simulate(0.05);
+  const r = Math.hypot(size[0], size[1], size[2]) / 2;
+  Object.assign(E.cam, { tx: 0, ty: size[1] * 0.48, tz: 0, yaw: 0.72, pitch: flat ? 0.78 : 0.36, dist: r / Math.tan(E.cam.fov / 2) * (flat ? 0.95 : 1.12) });
+  E.look.shadowReach = Math.max(1.2, r * 2.2);
+  await E.capture(); return await E.capture();
+};
+// the surfaces things can be made of (docs/MATERIALS.md): each on a ball by itself, as the Materials shelf shows it
+const { ball, closer } = await import('../engine/material/samples.js'), { THREE } = E.three;
+E.surfaces.know(E.assets.manifest.materials, {}); window.surfaces = () => Object.keys(E.assets.manifest.materials);
+window.shootSurface = async (id) => {
+  await E.capture(); const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(ball(0.5, 44, 76))) g.setAttribute(k, new THREE.BufferAttribute(a, 3)); g.computeBoundingSphere();
+  const m = E.surfaces.cover(new THREE.Mesh(g), id, 'ball', { scale: closer(E.surfaces.look(id)) }); await E.surfaces.ready(id);
+  try { return await E.snapshot(m, { size: 160, yaw: 0.5, pitch: 0.24, background: [0.045, 0.05, 0.055], focus: { center: [0, 0.5, 0], radius: 0.5 } }); } finally { E.surfaces.leave(m); g.dispose(); E.surfaces.trim(0); }
+};
+window.__arcadia = E; document.body.classList.add('live');
+</script></body></html>
