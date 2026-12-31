@@ -8,7 +8,8 @@ people and places lifted from Kawabe.
 ## The models and pictures are not in this branch
 
 `assets/` here holds only the catalogue, the material blocks and the licences. The rest (models, surfaces, baked places, people: about 275 MB) is kept
-apart, in *Arcadia assets.zip*: unpack it over this folder and the studio opens. Without it the studio does not open, and most of the tests need it too.
+apart, in *Arcadia assets.zip*: it unpacks into a folder called `arcadia`. Put what is in
+that folder in here and the studio opens. Without it the studio does not open, and most of the tests need it too.
 
 ## Run it
 
