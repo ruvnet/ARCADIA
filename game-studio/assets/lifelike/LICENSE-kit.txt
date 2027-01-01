@@ -1,0 +1,28 @@
+MIT License
+
+Copyright (c) 2026 rUv
+
+This licence covers the open character kit of "Kawabe": js/kit.js, cast/kitwear.js, the paint and
+the masks in cast/kit.js, the shapes in cast/kitshapes.js that are not named m0 to m40, the tools
+in tools/kit other than mhr.py, and docs/kit.md. The shape of the body in cast/kit.js, its skeleton,
+and the shapes named m0 to m40 in cast/kitshapes.js are derived from Meta's Momentum Human Rig, and
+tools/kit/mhr.py re-states arithmetic of its code; these stay under the Apache License 2.0: see
+cast/kit-LICENSE.txt and cast/kit-NOTICE.txt.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

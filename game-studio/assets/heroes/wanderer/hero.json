@@ -1,0 +1,84 @@
+{
+ "format": "arcadia.hero/1",
+ "standin": true,
+ "name": "Wanderer",
+ "height": 1.8,
+ "faces": "+z",
+ "clips": {
+  "idle": "Idle",
+  "walk": "Walk"
+ },
+ "stride": 1.26,
+ "legs": [
+  {
+   "thigh": "thigh_L",
+   "shin": "shin_L",
+   "foot": "foot_L",
+   "toe": "toe_L"
+  },
+  {
+   "thigh": "thigh_R",
+   "shin": "shin_R",
+   "foot": "foot_R",
+   "toe": "toe_R"
+  }
+ ],
+ "ankle": 0.085,
+ "hips": "hips",
+ "cloak": {
+  "mesh": "Cloak",
+  "cols": 25,
+  "rows": 15
+ },
+ "colliders": [
+  {
+   "a": "hips",
+   "b": "chest",
+   "r": 0.2,
+   "pad_b": [
+    0,
+    0.16,
+    0
+   ]
+  },
+  {
+   "a": "chest",
+   "b": "neck",
+   "r": 0.17
+  },
+  {
+   "a": "thigh_L",
+   "b": "shin_L",
+   "r": 0.135
+  },
+  {
+   "a": "shin_L",
+   "b": "foot_L",
+   "r": 0.085
+  },
+  {
+   "a": "upper_arm_L",
+   "b": "forearm_L",
+   "r": 0.095
+  },
+  {
+   "a": "thigh_R",
+   "b": "shin_R",
+   "r": 0.135
+  },
+  {
+   "a": "shin_R",
+   "b": "foot_R",
+   "r": 0.085
+  },
+  {
+   "a": "upper_arm_R",
+   "b": "forearm_R",
+   "r": 0.095
+  }
+ ],
+ "files": {
+  "glb": "hero.glb",
+  "text": "hero.glb.txt"
+ }
+}

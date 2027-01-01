@@ -5,11 +5,9 @@ The studio edits it by hand or through chat with Claude, a fixed runtime plays i
 with three.js on WebGPU (WebGL 2 where there is none), physics by Rapier, real-world models from NVIDIA's SimReady dataset,
 people and places lifted from Kawabe.
 
-## The models and pictures are not in the repository
+## The models and pictures
 
-`assets/` here holds only the catalogue, the material blocks and the licences. The rest (models, surfaces, baked places, people: about 275 MB) is kept
-apart, in *Arcadia assets.zip*: it unpacks into a folder called `arcadia`. Put what is in
-that folder in here and the studio opens. Without it the studio does not open, and most of the tests need it too.
+They are all in `assets/` (about 285 MB), so a clone opens as it is. Whose they are, and under which terms, is in `assets/LICENCES.md`.
 
 ## Run it
 
