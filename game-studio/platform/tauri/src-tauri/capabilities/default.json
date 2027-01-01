@@ -1,0 +1,11 @@
+{
+ "$schema": "../gen/schemas/desktop-schema.json",
+ "identifier": "default",
+ "description": "What the studio's window may ask of the app: nothing beyond the defaults. The studio is a web page and uses no native commands.",
+ "windows": [
+  "main"
+ ],
+ "permissions": [
+  "core:default"
+ ]
+}

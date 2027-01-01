@@ -1,0 +1,35 @@
+// A page of maths (text.js) as triangles: what physics stands on, what throws the shadow, and what a phone draws. Surface nets: one point in every small cube the surface goes through, drawn onto the surface, and a patch across every edge that crosses it.
+// Space that is empty or solid through and through is never looked into: where the distance at the middle of a block is more than half the block's diagonal, there is nothing of the surface in it.
+//   netOf(S, { box, cell, iso, colours: F }) -> { position, normal, index, color?, more? (rough, metal, glow), cell, problems }      stepsOf(...): the same as a generator, a slice at a time
+//   cellFor(box, many): how large a cube is, for so many of them along the longest way            coloursAt(F) -> (x, y, z, S, out): the colour of a place, as the shader has it, without its finest grain
+import { fbm } from './noise.js';
+const B = 8, R3 = 1.7320508, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lin = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+export const cellFor = (box, many = 64) => Math.max(0.01, Math.max(box[3] - box[0], box[4] - box[1], box[5] - box[2]) / many);
+// cubes for a page: so many along its longest way, but as small as the thinnest thing in it asks for, as far as `most` along
+export const fineFor = (box, F, many, most) => { const long = Math.max(box[3] - box[0], box[4] - box[1], box[5] - box[2]); return Math.max(0.01, long / most, Math.min(long / many, F.thin * 0.9)); };
+export function* stepsOf(S, o) {
+  const problems = [], iso = o.iso || 0; let cell = o.cell, bx = o.box.slice(); for (let i = 0; i < 3; i++) { bx[i] -= cell * 1.5; bx[i + 3] += cell * 1.5; } let n = [0, 1, 2].map((i) => Math.ceil((bx[i + 3] - bx[i]) / cell / B)); const total = n[0] * n[1] * n[2]; if (total > 400000) { const k = Math.cbrt(total / 400000); cell *= k; n = [0, 1, 2].map((i) => Math.ceil((bx[i + 3] - bx[i]) / cell / B)); problems.push('it is too large for cubes that small: they were made larger'); }
+  const P = [], Nn = [], I = [], ids = new Map(), half = cell * B / 2, reach = half * R3 + cell, V = new Float64Array((B + 1) ** 3), NX = n[0] * B + 2, NY = n[1] * B + 2, key = (i, j, k) => (k * NY + j) * NX + i, W = B + 1, most = o.most || 400000; let seen = 0;
+  const blocks = []; (function split(i, j, k, s) { if (i >= n[0] || j >= n[1] || k >= n[2]) return; const h = half * s, d = S.at(bx[0] + (i * B + B * s / 2) * cell, bx[1] + (j * B + B * s / 2) * cell, bx[2] + (k * B + B * s / 2) * cell) - iso; if (Math.abs(d) > h * R3 + cell) return; if (s === 1) { blocks.push(i, j, k); return; } const q = s / 2; for (let a = 0; a < 8; a++) split(i + (a & 1 ? q : 0), j + (a & 2 ? q : 0), k + (a & 4 ? q : 0), q); }).call(null, 0, 0, 0, 2 ** Math.ceil(Math.log2(Math.max(...n, 1)))); void reach; yield 0;
+  const quads = [];
+  for (let b = 0; b < blocks.length; b += 3) {
+    const [bi, bj, bk] = [blocks[b] * B, blocks[b + 1] * B, blocks[b + 2] * B]; for (let k = 0; k < W; k++) for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) V[(k * W + j) * W + i] = S.at(bx[0] + (bi + i) * cell, bx[1] + (bj + j) * cell, bx[2] + (bk + k) * cell) - iso;
+    for (let k = 0; k < B; k++) for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {
+      const o0 = (k * W + j) * W + i, c = [V[o0], V[o0 + 1], V[o0 + W], V[o0 + W + 1], V[o0 + W * W], V[o0 + W * W + 1], V[o0 + W * W + W], V[o0 + W * W + W + 1]]; let m = 0; for (let q = 0; q < 8; q++) if (c[q] < 0) m |= 1 << q; if (m === 0 || m === 255) continue;
+      let sx = 0, sy = 0, sz = 0, cn = 0; for (let e = 0; e < 12; e++) { const [p, q] = EDGE[e], u = c[p], v = c[q]; if ((u < 0) === (v < 0)) continue; const t = u / (u - v); sx += (p & 1) + ((q & 1) - (p & 1)) * t; sy += ((p >> 1) & 1) + (((q >> 1) & 1) - ((p >> 1) & 1)) * t; sz += (p >> 2) + ((q >> 2) - (p >> 2)) * t; cn++; }
+      let x = bx[0] + (bi + i + sx / cn) * cell, y = bx[1] + (bj + j + sy / cn) * cell, z = bx[2] + (bk + k + sz / cn) * cell; let N = S.normal(x, y, z, cell * 0.25); for (let r = 0; r < 2; r++) { const d = clamp(S.at(x, y, z) - iso, -cell * 0.5, cell * 0.5); x -= N[0] * d; y -= N[1] * d; z -= N[2] * d; } if (o.fine !== false) N = S.normal(x, y, z, cell * 0.3);
+      ids.set(key(bi + i, bj + j, bk + k), P.length / 3); P.push(x, y, z); Nn.push(N[0], N[1], N[2]); const s0 = c[0] < 0, a = bi + i, d2 = bj + j, e2 = bk + k; if (s0 !== (c[1] < 0)) quads.push(0, a, d2, e2, s0 ? 1 : 0); if (s0 !== (c[2] < 0)) quads.push(1, a, d2, e2, s0 ? 1 : 0); if (s0 !== (c[4] < 0)) quads.push(2, a, d2, e2, s0 ? 1 : 0);
+    }
+    if (P.length / 3 > most) { problems.push(`more than ${most} points: the rest of it has no mesh`); break; } if ((++seen & 63) === 0) yield b / blocks.length;
+  }
+  for (let q = 0; q < quads.length; q += 5) { const [ax, i, j, k, out] = [quads[q], quads[q + 1], quads[q + 2], quads[q + 3], quads[q + 4]], g = ax === 0 ? [[0, 0, 0], [0, -1, 0], [0, -1, -1], [0, 0, -1]] : ax === 1 ? [[0, 0, 0], [0, 0, -1], [-1, 0, -1], [-1, 0, 0]] : [[0, 0, 0], [-1, 0, 0], [-1, -1, 0], [0, -1, 0]], v = g.map(([a, b, c]) => ids.get(key(i + a, j + b, k + c))); if (v.some((u) => u === undefined)) continue; out ? I.push(v[0], v[1], v[2], v[0], v[2], v[3]) : I.push(v[0], v[2], v[1], v[0], v[3], v[2]); }
+  const position = Float32Array.from(P), normal = Float32Array.from(Nn), index = Uint32Array.from(I); let color = null, more = null; if (o.colours) { const paint = coloursAt(o.colours), c = [0, 0, 0, 0, 0, 0]; color = new Float32Array(P.length); more = new Float32Array(P.length); for (let i = 0; i < P.length; i += 3) { paint(P[i], P[i + 1], P[i + 2], S, Nn[i + 1], c); color.set([c[0], c[1], c[2]], i); more.set([c[3], c[4], c[5]], i); } }
+  return { position, normal, index, color, more, cell, problems };
+}
+const EDGE = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+export function netOf(S, o) { const g = stepsOf(S, o); let r; do r = g.next(); while (!r.done); return r.value; }
+// the colour of a place, in the plainer way a corner of a triangle can hold it: the mean of a look's two colours, moved by the pattern's own noise
+export function coloursAt(F) {
+  const L = F.looks.map((l) => ({ a: lin(l.a), b: lin(l.b), more: [l.rough, l.metal || 0, l.glow || 0], size: l.size, kind: l.kind, top: l.top })), q = {}, one = (i, x, y, z, up, out, w) => { let l = L[i], t = 0; if (l.top) { t = clamp((up - l.top[1] + 0.12 + fbm(x * 0.6, y * 0.6, z * 0.6) * 0.18) / 0.24, 0, 1); if (t > 0.5) l = L[l.top[0]]; } const s = l.size, n = l.kind === 'plain' ? 0 : l.kind === 'grain' || l.kind === 'veins' ? fbm(x / s / 3, y / s / 3, z / s / 3) * 0.7 : fbm(x / s / 4, y / s / 4, z / s / 4) * 0.35, k = clamp(0.4 - n, 0, 1); for (let c = 0; c < 3; c++) { out[c] += (l.a[c] + (l.b[c] - l.a[c]) * k) * w; out[c + 3] += l.more[c] * w; } };
+  return (x, y, z, S, up, out) => { S.look(x, y, z, q); out.fill(0); one(q.a, x, y, z, up, out, 1 - q.w); if (q.w > 0.02) one(q.b, x, y, z, up, out, q.w); };
+}

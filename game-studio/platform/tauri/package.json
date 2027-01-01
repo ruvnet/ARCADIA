@@ -1,0 +1,16 @@
+{
+ "name": "arcadia-tauri",
+ "version": "0.7.0",
+ "private": true,
+ "scripts": {
+  "web": "node ../../tools/build_web.mjs",
+  "icons": "tauri icon ../web/icons/icon-1024.png",
+  "dev": "npm run web && tauri dev",
+  "build": "npm run web && tauri build",
+  "ios": "npm run web && tauri ios build",
+  "android": "npm run web && tauri android build"
+ },
+ "devDependencies": {
+  "@tauri-apps/cli": "^2.13.1"
+ }
+}

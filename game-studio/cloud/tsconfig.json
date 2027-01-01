@@ -1,0 +1,23 @@
+{
+	// Worker code and tests: both run inside the Workers runtime.
+	"compilerOptions": {
+		"target": "es2024",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"lib": ["es2024"],
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"noImplicitOverride": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"noEmit": true,
+		"skipLibCheck": true,
+		"allowImportingTsExtensions": true,
+		"allowJs": true,
+		"checkJs": false,
+		"isolatedModules": true,
+		"types": ["./.cloudflare/types/index.d.ts", "@cloudflare/vitest-plugin/types"]
+	},
+	"include": ["src", "test", "client", "cloudflare.config.ts"],
+	"exclude": ["test/global-setup.ts"]
+}

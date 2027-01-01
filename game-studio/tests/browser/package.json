@@ -1,0 +1,9 @@
+{
+  "name": "arcadia-browser-tests",
+  "private": true,
+  "type": "module",
+  "description": "The suites that drive the studio page in a real browser. See README.md.",
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}

@@ -1,0 +1,12 @@
+// Materials made of blocks that came without their pictures (written by Claude or by an MCP client, or in a world that keeps six pictures already): they are drawn here, on the player's own machine, once, the first time they are worn.
+//   const L = createLive({ get: async (path) => blob, small });      L.of(blocks, tile) -> what material.picture holds, or null while it is not there      L.on = (blocks) => {}      await L.done(blocks)
+export function createLive(o) {
+  const have = new Map(); let shop = null, turn = Promise.resolve(); const L = { on: null, get size() { return have.size; }, get coming() { let n = 0; for (const r of have.values()) if (r.state === 'coming') n++; return n; } };
+  const keyOf = (b, tile) => { const s = JSON.stringify(b); let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return `${(h >>> 0).toString(36)}:${s.length}:${tile || 1}`; }, keys = new WeakMap(), key = (b, tile) => { let k = keys.get(b); if (!k || k[1] !== tile) keys.set(b, k = [keyOf(b, tile), tile]); return k[0]; };
+  const open = () => (shop ||= (async () => { const [{ createBaker, dress }, { repairBlocks }, lib] = await Promise.all([import('./bake.js'), import('./graph.js'), o.get('assets/blocks/nodes.json').then((b) => b.text()).then(JSON.parse)]); return { B: createBaker(), dress, repairBlocks, lib }; })().catch((e) => { shop = null; throw e; }));
+  L.open = open;
+  const ask = (b, tile, k) => { const r = { picture: null, state: 'coming', problems: [] }; have.set(k, r); r.done = turn = turn.then(async () => { try { const S = await open(), m = S.repairBlocks(b, S.lib); if (!m.blocks) throw new Error(m.problems[0]); const d = await S.dress(S.B, S.lib, m.blocks, { size: o.small ? 256 : 512, fine: o.small ? 512 : 1024, tile }); r.picture = d.picture; r.problems = [...m.problems, ...d.problems]; r.state = 'here'; } catch (e) { r.state = 'failed'; r.problems = [String(e?.message || e)]; console.warn('a material of blocks could not be drawn:', r.problems[0]); } L.on?.(b); }); while (have.size > 24) { const [q, x] = have.entries().next().value; if (x.state === 'coming') break; have.delete(q); } return r; };
+  L.of = (b, tile = 1) => { const k = key(b, tile); return (have.get(k) || ask(b, tile, k)).picture; };
+  L.done = async (b, tile = 1) => { const k = key(b, tile), r = have.get(k) || ask(b, tile, k); await r.done; return r; };
+  return L;
+}

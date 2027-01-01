@@ -1,0 +1,41 @@
+{ "name": "fisherman",
+  "label": "Fisherman",
+  "credit": "Generated with Tripo H3.5 through Higgsfield, from a description written for this project",
+  "height": 1.66,
+  "joints": {
+    "upperArmR": [0.161, 1.258, 0.002],
+    "forearmR": [0.325, 1.103, 0.011],
+    "handR": [0.474, 0.94, 0.079],
+    "upperArmL": [-0.161, 1.258, 0.012],
+    "forearmL": [-0.312, 1.085, 0.012],
+    "handL": [-0.458, 0.951, 0.067],
+    "upperLegR": [0.088, 0.762, -0.036],
+    "lowerLegR": [0.133, 0.41, -0.052],
+    "footR": [0.151, 0.091, -0.08],
+    "upperLegL": [-0.069, 0.762, -0.037],
+    "lowerLegL": [-0.116, 0.41, -0.046],
+    "footL": [-0.132, 0.091, -0.097],
+    "hips": [0, 0.762, -0.035],
+    "spine": [0, 0.762, -0.035],
+    "chest": [0, 1.01, -0.021],
+    "neck": [0, 1.334, -0.068],
+    "head": [0, 1.377, -0.045]
+  },
+  "depth": 1,
+  "splay": { "upperLeg": 7.29, "lowerLeg": 14.85, "foot": 27 },
+  "bands": { "waist": [0.807, 0.97], "ribs": [0.97, 1.188], "collar": [1.337, 1.396], "hip": [0.647, 0.831], "armpit": [-0.028, 0.072] },
+  "armhole": { "R": [[0.161, 1.341], [0.185, 1.098]], "L": [[-0.161, 1.341], [-0.161, 1.098]] },
+  "lean": 0.3,
+  "fingers": {
+    "R": { "knuckle": [0.525, 0.887, 0.116], "middle": [0.538, 0.859, 0.14], "tip": [0.557, 0.844, 0.168], "palm": [-0.483, 0.154, 0.862], "thumb": [0.514, 0.96, 0.153], "thumbTip": [0.558, 0.932, 0.18], "thumbTo": [-0.635, -0.334, 0.696], "by": [0.273, 0.706, 0.653], "split": [0.893, 0, 0], "close": [50, 86, 44] },
+    "L": { "knuckle": [-0.523, 0.899, 0.116], "middle": [-0.54, 0.868, 0.138], "tip": [-0.558, 0.846, 0.165], "palm": [0.601, 0.027, 0.799], "thumb": [-0.507, 0.964, 0.118], "thumbTip": [-0.533, 0.947, 0.178], "thumbTo": [0.654, -0.467, 0.595], "by": [-0.153, 0.839, 0.522], "split": [0.942, 0, 0], "close": [52, 86, 44] }
+  },
+  "smooth": 8,
+  "tear": 5.5,
+  "parts": [
+    { "name": "carried at the hip", "box": { "+x": [0.203, 0.367], "y": [0.684, 0.896] }, "bones": { "hips": 1 } }
+  ],
+  "unsure": ["Something hangs on the left hip, from 0.70 to 0.88 m: it was made stiff and goes with the hips."],
+  "roll": { "forearmR": 35, "handR": 83, "forearmL": 31, "handL": 74 },
+  "material": { "lift": 1.7 },
+  "cloth": { "label": "Jacket", "axis": [-1, 0, 1], "lo": 0.05, "hi": 0.15 } }

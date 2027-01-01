@@ -1,0 +1,13 @@
+node_modules/
+# cf: local simulator state, generated types and build output
+.cloudflare/
+.wrangler/
+# local secrets
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+# scratch
+.tmp/
+*.log

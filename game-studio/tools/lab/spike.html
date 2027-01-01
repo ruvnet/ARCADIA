@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8"><title>three spike</title>
+<style>html,body{margin:0;height:100%;background:#111}canvas{width:100%;height:100%;display:block}</style>
+<canvas id="c"></canvas>
+<script type="importmap">{ "imports": { "three": "../../vendor/three/three.webgpu.js", "three/webgpu": "../../vendor/three/three.webgpu.js", "three/tsl": "../../vendor/three/three.tsl.js", "three/addons/": "../../vendor/three/addons/" } }</script>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { pass, mrt, normalView, screenUV, builtinAOContext } from 'three/tsl';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+const Q = new URLSearchParams(location.search), log = (...a) => console.log('[spike]', ...a);
+const canvas = document.getElementById('c'), t0 = performance.now();
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL: Q.has('gl') });
+await renderer.init(); log('backend', renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl', 'init ms', Math.round(performance.now() - t0));
+renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 900); camera.position.set(9, 6, 11); camera.lookAt(0, 1, 0);
+const sky = new SkyMesh(); sky.scale.setScalar(4000); const sun = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(58), THREE.MathUtils.degToRad(140));
+sky.sunPosition.value.copy(sun); sky.turbidity.value = 4; sky.rayleigh.value = 1.6; sky.mieCoefficient.value = 0.004; sky.mieDirectionalG.value = 0.8; scene.add(sky);
+const light = new THREE.DirectionalLight(0xfff1dc, 3.2); light.position.copy(sun).multiplyScalar(40); light.castShadow = true; light.shadow.mapSize.set(2048, 2048);
+Object.assign(light.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 90 }); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.03; scene.add(light);
+scene.add(new THREE.HemisphereLight(0xbcd4ff, 0x6a5a40, 0.9));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: 0x6d7f45, roughness: 0.95 })); ground.receiveShadow = true; scene.add(ground);
+const R = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+for (let i = 0; i < 14; i++) {
+  const m = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color().setHSL(R(), 0.55, 0.5), roughness: 0.15 + R() * 0.7, metalness: R() > 0.7 ? 1 : 0 });
+  const g = i % 3 === 0 ? new THREE.SphereGeometry(0.6 + R() * 0.5, 48, 24) : i % 3 === 1 ? new THREE.BoxGeometry(1 + R(), 0.8 + R() * 1.6, 1 + R()) : new THREE.TorusKnotGeometry(0.5, 0.18, 120, 16);
+  const o = new THREE.Mesh(g, m); o.position.set((R() - 0.5) * 12, 0.9 + R() * 0.6, (R() - 0.5) * 12); o.rotation.y = R() * 6; o.castShadow = o.receiveShadow = true; scene.add(o);
+}
+const pipe = new THREE.RenderPipeline(renderer);
+let outNode;
+if (Q.has('plain')) outNode = pass(scene, camera);
+else {
+  const pre = pass(scene, camera); pre.transparent = false; pre.setMRT(mrt({ output: normalView }));
+  const preNormal = pre.getTextureNode(), preDepth = pre.getTextureNode('depth');
+  const beauty = pass(scene, camera), aoPass = ao(preDepth, preNormal, camera); aoPass.resolutionScale = 0.5;
+  beauty.contextNode = builtinAOContext(aoPass.getTextureNode().sample(screenUV).r);
+  const col = beauty.getTextureNode('output'); outNode = Q.has('nobloom') ? col : col.add(bloom(col, 0.35, 0.6, 0.9));
+}
+pipe.outputNode = outNode;
+// A WebGPU canvas cannot be read back with toDataURL in a headless browser: draw into a texture of our own and read that.
+const cap = new THREE.RenderTarget(innerWidth, innerHeight, { type: THREE.UnsignedByteType, depthBuffer: false }), c2 = document.createElement('canvas'); c2.width = innerWidth; c2.height = innerHeight;
+window.shot = async (n = 1) => {
+  const t = performance.now(); for (let i = 0; i < n - 1; i++) pipe.render();
+  renderer.setRenderTarget(cap); pipe.render(); renderer.setRenderTarget(null);
+  const px = await renderer.readRenderTargetPixelsAsync(cap, 0, 0, cap.width, cap.height), ms = Math.round((performance.now() - t) / n);
+  const x = c2.getContext('2d'), im = x.createImageData(cap.width, cap.height); im.data.set(px.subarray(0, im.data.length)); x.putImageData(im, 0, 0);
+  return { ms, url: c2.toDataURL('image/jpeg', 0.92), bytes: px.length, first: [...px.slice(0, 8)] };
+};
+try { const a = await window.shot(1); log('first frame ms', a.ms); const b = await window.shot(3); log('steady frame ms', b.ms); document.title = 'ready'; } catch (e) { console.error('spike failed', e); document.title = 'failed'; }
+</script>

@@ -1,0 +1,34 @@
+/* Learning the studio (studio/learn.js): the welcome, and a lesson's bubble and ring. (The offer of a lesson is a notice: toasts.css.)
+   Built on the same tokens as the rest: sky is what is pointed at, amber is the one thing to press. */
+
+/* -- the welcome: cards to choose a start from */
+.learn-scrim { z-index: var(--z-dialog); }
+.learn-dialog { display: flex; flex-direction: column; width: min(780px, calc(100vw - 2 * var(--space-12))); max-height: min(88dvh, 780px); }
+.learn-dialog .dialog-body { overflow: auto; overscroll-behavior: contain; }
+.learn-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--space-8); margin-top: var(--space-12); }
+.learn-card { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-8); text-align: left; color: var(--text-1); background: var(--surface-2); border: 1px solid var(--line-1); border-radius: var(--radius-3); font: var(--type-body); cursor: pointer; }
+.learn-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--radius-1); background: var(--surface-3); }
+.learn-card b { font: var(--type-body-strong); }
+.learn-card span { color: var(--text-2); font: var(--type-small); }
+.learn-card:hover { background: var(--surface-3); }
+.learn-card[hidden] { display: none; }
+.learn-stars { margin-left: var(--space-6); color: var(--accent); font-style: normal; letter-spacing: .08em; white-space: nowrap; }
+.learn-new { margin-left: var(--space-6); padding: 1px 6px; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); font: var(--type-caption); font-style: normal; vertical-align: 1px; }
+.learn-sorts { flex: none; min-height: var(--size-control); margin-top: var(--space-8); }      /* (a row that may scroll sideways would else be pressed flat by the column it stands in) */
+.learn-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--surface-3); }
+.learn-dialog .dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-8); }
+.learn-dialog:focus { outline: none; }
+@media (max-width: 760px) { .learn-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .learn-card { padding: var(--space-6); } .learn-card span { font: var(--type-caption); } }
+@media (max-width: 560px) { .learn-dialog { width: 100%; } }      /* on a phone it is a sheet from the bottom, as wide as the screen, like every other dialog */
+
+/* -- a lesson: the ring is drawn round what the words are about, and never takes a press meant for it */
+.learn-ring { position: fixed; z-index: var(--z-coach); pointer-events: none; border: 2px solid var(--accent); border-radius: var(--radius-3); box-shadow: 0 0 0 4px var(--accent-soft), 0 0 0 9999px rgb(0 0 0 / .28); transition: left .18s, top .18s, width .18s, height .18s; }
+.learn-bubble { position: fixed; z-index: var(--z-coach); width: min(340px, calc(100vw - 16px)); padding: var(--space-12); border: 1px solid var(--line-2); border-radius: var(--radius-4); color: var(--text-1); transition: left .18s, top .18s; }
+.learn-bubble h3 { margin: 2px 0 var(--space-4); font: var(--type-heading); letter-spacing: .01em; text-transform: uppercase; }
+.learn-count { margin: 0; color: var(--text-3); font: var(--type-caption); }
+.learn-say { margin: 0; font: var(--type-body); }
+.learn-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-6); margin-top: var(--space-12); }
+.learn-bubble.is-done { border-color: var(--good); }
+.playing .learn-ring { box-shadow: 0 0 0 4px var(--accent-soft); }      /* a game in play is not dimmed */
+@media (prefers-reduced-motion: reduce) { .learn-ring, .learn-bubble { transition: none; } }
+[data-motion="reduce"] :is(.learn-ring, .learn-bubble) { transition: none; }

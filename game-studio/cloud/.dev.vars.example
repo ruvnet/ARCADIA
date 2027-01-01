@@ -1,0 +1,15 @@
+# Local development values for `cf dev`. Copy to .dev.vars (or run `npm run setup`,
+# which does that and fills in a random SESSION_SECRET). .dev.vars is git-ignored.
+#
+# These are PLACEHOLDERS. Never put a real key in this file, and never commit .dev.vars.
+# For a deployment, set the same names with `cf workers secrets update <NAME> --worker <worker>`.
+
+# HMAC key that signs session tokens. At least 32 characters of random text.
+SESSION_SECRET="replace-with-at-least-32-random-characters"
+
+# Model provider key, sent upstream as x-api-key. With the local mock any non-empty value works.
+# Leave empty when the AI Gateway holds the key (BYOK or Unified Billing).
+AI_PROVIDER_KEY="placeholder-provider-key"
+
+# Token of an authenticated AI Gateway, sent as cf-aig-authorization. Empty if not used.
+AI_GATEWAY_TOKEN=""

@@ -1,0 +1,69 @@
+ADR-001: Three.js WebGPU renderer with offline-baked assets
+Dec 26, 2026 · @ruv
+Proposed: build the game scene in Three.js r187 on WebGPU, bake static lighting and prepare assets in Blender, and keep only final lighting, foliage and post-processing in the browser.
+Context
+The target is a misty, abandoned Japanese village alley seen from behind a lone wanderer, at the visual level of a modern AAA samurai game. It must run in real time.
+• What creates the look: soft indirect light, layered fog, dense foliage, PBR materials and a detailed hero character.
+• What limits a browser: Three.js has no built-in equivalent of Unreal’s Lumen or Nanite, and every asset has to be downloaded.
+• What helps: the scene is small, foggy and mostly static, with a controlled follow camera. Its lighting can therefore be computed ahead of time.
+This record assumes that opening from a link, with no install, matters more than open-world scale.
+Decision
+Expensive, static work happens offline. The browser handles only what moves or depends on the camera.
+• Renderer: Three.js pinned to 0.187, using WebGPURenderer with its WebGL2 fallback. The fallback runs the Low preset.
+• Shaders: TSL only. No raw GLSL and no onBeforeCompile, so one source serves both backends.
+• Static light: lightmaps baked in Blender on a second UV set.
+• Dynamic light: one shadowed directional light, plus at most six lantern point lights.
+• Fog: exponential height fog, with soft fog cards near lanterns. Raymarched volumetrics are an optional High feature.
+• Foliage: instanced grass, animated on the GPU.
+• Assets: glTF with Meshopt geometry and KTX2 textures.
+• Hero: a rigged GLB made or cleaned up by an artist, not generated in code.
+• HUD: a DOM and SVG overlay outside the canvas.
+Asset path
+1.  Generate a prop from concept art in TRELLIS.2, or take a CC0 asset.
+2.  Retopologise, unwrap and build LODs in Blender.
+3.  Bake lighting for the assembled alley.
+4.  Compress with glTF-Transform.
+5.  Load the result and compare a fixed-camera screenshot with the reference.
+Frame order
+1.  Pre-pass for normals, velocity and depth
+2.  GTAO at half resolution
+3.  Lit scene, with AO applied to indirect light and fog included
+4.  TRAA
+5.  Depth of field
+6.  Bloom
+7.  AgX tone mapping and grade
+Alternatives considered
+Option	Strength	Why not chosen
+Unreal Engine 5	Closest to the target look, with Lumen, Nanite and Megascans	Native build, not a link; not open source
+Godot 4	Fully open source, with a full editor	Less direct control of a custom web render pipeline
+Three.js on WebGL only	Widest browser reach	No compute shaders, and a lower ceiling for foliage and particles
+Three.js with fully dynamic lighting (SSGI, SSR)	No bake step, and light can change freely	High GPU cost for little gain in a static, foggy scene
+Code-generated geometry only	No asset pipeline	Cannot reach the material and character detail required
+Unreal is the fallback if the project grows into a large open world.
+Consequences
+Gains
+• The game opens from a link on desktop browsers.
+• Baked light gives soft indirect lighting at almost no frame cost.
+• The render pipeline stays small enough to read, test and change.
+Costs
+• Moving a wall or static light means baking again. There is no day-night cycle.
+• Blender becomes a required build step.
+• Three.js changes its WebGPU APIs often, so each upgrade needs its own review. Release r183, for example, renamed PostProcessing to RenderPipeline (migration guide).
+Risks
+• Hero quality: the character fills much of the frame, so a weak model undermines everything else. Secure this asset first.
+• Download size: textures and lightmaps can outgrow the budget. Check size on every build.
+• Asset licences: TRELLIS.2 is MIT, but its image encoder has separate terms. Review them before any commercial release.
+Acceptance
+Accept this decision once one finished 20 m alley meets the budgets below on a mid-range desktop GPU at 1080p. The budgets are initial targets, not measurements.
+Measure	Target
+Frame time	16.6 ms or less
+Draw calls	Under 300
+Triangles on screen	Under 2 million
+Texture memory	Under 512 MB
+Initial download	Under 60 MB
+Evidence so far: a starter with fog, 60,000 grass blades and the post chain renders without errors through the WebGL2 fallback on a software renderer. WebGPU output and frame rate have not been tested on a real GPU.
+[ ] Run the starter on a WebGPU desktop and record frame time
+[ ] Bake one wall section and compare it with dynamic lighting
+[ ] Load a rigged hero and check it against the reference
+Reopen this decision if the alley misses 16.6 ms after optimisation, lighting must change during play, or the world grows beyond a few connected areas.
+Open question: is mobile a launch target? These budgets assume desktop only.

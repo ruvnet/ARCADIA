@@ -1,0 +1,41 @@
+/* The world's own settings (studio/worldtabs.js): five pages and a search; the colour grade (studio/grade.js); what the picture is
+   made with (studio/techniques.js). Built from tokens.css alone, like everything else. */
+#worldTabs { display: grid; width: 100%; }
+#worldTabs > button { padding: 0 var(--space-4); }
+#worldFind { width: 100%; box-sizing: border-box; }
+#insp .unfound { display: none; }
+#insp > fieldset[hidden] { display: none; }
+
+/* finished looks: each on the same small picture, four to a row on a phone and three beside the view */
+.grade { display: grid; gap: var(--space-12); min-width: 0; }
+.grade-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--space-6); }
+.grade-look { display: grid; gap: 3px; min-width: 0; padding: 3px 3px 5px; border: 1px solid var(--line-1); border-radius: var(--radius-3); background: var(--fill-1); color: var(--text-2); font: var(--type-caption); text-align: center; cursor: pointer; }
+.grade-look > img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: var(--radius-2); }
+.grade-look > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grade-look[aria-pressed="true"] { border-color: var(--accent); color: var(--text-1); box-shadow: inset 0 0 0 1px var(--accent); }
+@media (hover: hover) { .grade-look:hover { border-color: var(--line-3); color: var(--text-1); } .grade-look[aria-pressed="true"]:hover { border-color: var(--accent); } }
+
+/* the three wheels. Red at the top, green lower left, blue lower right; the middle is no colour at all */
+.wheels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-12); }
+.wheel-box { display: grid; justify-items: center; gap: var(--space-4); min-width: 0; }
+.wheel-box > .l { color: var(--text-2); font: var(--type-caption); }
+.wheel { position: relative; width: 100%; max-width: 112px; aspect-ratio: 1; border-radius: 50%; touch-action: none; cursor: crosshair;
+  background: radial-gradient(circle closest-side, #7f7f7b 0, rgb(127 127 123 / .82) 34%, rgb(127 127 123 / 0) 92%), conic-gradient(#d8463c, #c247a8, #4a62d8, #3bb3bd, #46ab4c, #cdb93a, #d8463c); box-shadow: inset 0 0 0 1px var(--line-3), inset 0 0 0 5px rgb(0 0 0 / .28); }
+.wheel > .puck { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / .7); pointer-events: none; }
+@media (pointer: coarse) { .wheel > .puck { width: 20px; height: 20px; margin: -10px 0 0 -10px; } }
+.wheel-box > input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: var(--size-control-small); margin: 0; background: none; touch-action: pan-y; cursor: pointer; }
+.wheel-box > input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #0a0a0a, #8b8b86, #f4f1e8); }
+.wheel-box > input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #0a0a0a, #8b8b86, #f4f1e8); }
+.wheel-box > input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 18px; margin-top: -7px; border: 2px solid var(--surface-1); border-radius: 3px; background: var(--text-1); }
+.wheel-box > input[type="range"]::-moz-range-thumb { width: 6px; height: 14px; border: 2px solid var(--surface-1); border-radius: 3px; background: var(--text-1); }
+.grade .own { display: grid; gap: var(--space-6); padding-top: var(--space-8); border-top: 1px solid var(--line-1); }
+.grade .row { display: flex; flex-wrap: wrap; gap: var(--space-6); } .grade .select { flex: 1 1 100%; min-width: 0; }
+
+/* what the picture is made with: a switch, what it is, and what it costs */
+.tech-list { display: grid; gap: var(--space-4); min-width: 0; }
+.tech-list h4 { margin: var(--space-8) 0 0; color: var(--text-3); font: var(--type-caption); }
+.tech-list ul { list-style: none; margin: 0; padding: 0; }
+.tech-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-12); padding: var(--space-6) 0; border-top: 1px solid var(--line-1); }
+.tech-list li > div { display: grid; gap: 1px; min-width: 0; } .tech-list li b { color: var(--text-1); font: var(--type-body-strong); } .tech-list li span { color: var(--text-2); font: var(--type-small); }
+.tech-list output { min-width: 3.6em; color: var(--text-1); font: var(--type-data); text-align: right; }
+.tech-list .tech-rest li { grid-template-columns: minmax(0, 1fr); } .tech-list details > summary { padding: var(--space-8) 0; color: var(--text-2); font: var(--type-small); cursor: pointer; }

@@ -1,0 +1,12 @@
+{
+ "appId": "io.ruv.arcadia",
+ "appName": "Arcadia",
+ "webDir": "www",
+ "backgroundColor": "#070b09",
+ "ios": {
+  "contentInset": "never"
+ },
+ "android": {
+  "allowMixedContent": false
+ }
+}

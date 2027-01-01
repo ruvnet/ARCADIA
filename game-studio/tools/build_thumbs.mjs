@@ -1,0 +1,23 @@
+// Pictures for the shelf of everything that is built by rules (engine/build), drawn without a browser by tools/build_look.mjs on the plain sheet the
+// other pictures have:   node tools/build_thumbs.mjs <outDir> [word]      -> <outDir>/<kind>.png, 512 px, to be shrunk to assets/thumb/<kind>.jpg at 256
+import fs from 'node:fs'; import path from 'node:path';
+import { KIT } from '../engine/kit.js';
+import { BUILDINGS } from '../engine/build/kinds.js';
+import { spread, mul, point } from '../engine/build/solid.js';
+import { shape } from '../engine/build/shapes.js';
+import { look, writePNG } from './build_look.mjs';
+const [out = '/tmp/build/thumbs', word = ''] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+// a picture of a street is of a short one; a few parts are better seen bigger, or from elsewhere
+const SMALL = { 'town:': { houses: 8, line: [[-15, 0], [0, 1.4], [15, -0.6]] }, 'dress:leaves': { spots: [[0, 0, 0.7, 42]] }, 'dress:moss': { spots: [[0, 0, 0.5, 16]] }, 'dress:pebbles': { spots: [[0, 0, 0.5, 30]] }, 'dress:stones': { spots: [[0, 0, 1.1, 9]] }, 'dress:tread': { spots: [[0, 0, 0.9, 0]] }, 'house:gardenwall': { width: 5.46 }, 'house:castlewall': { width: 7.28 } };
+for (const kind of Object.keys(BUILDINGS).filter((k) => k.includes(word))) {
+  const file = path.join(out, kind.replace(':', '_') + '.png'); if (!word && fs.existsSync(file)) continue;      // (what is there already is left; name a word to make it anew)
+  const K = KIT[kind], p = { ...Object.fromEntries(Object.entries(K.params).map(([k, f]) => [k, structuredClone(f.d)])), ...(K.params.seed ? { seed: 3 } : {}), ...(SMALL[kind] || SMALL[kind.split(':')[0] + ':'] || {}) }, made = K.make(p, kind.startsWith('dress:') ? { heightAt: () => 0 } : undefined), list = [];
+  const add = (m, f) => { const a = spread(m, (n) => shape(n)), s = new Float32Array(a.n).fill(1); s.set(m.shade || []); let o = m.n; for (const [n, M] of m.many) { const k = shape(n).n; for (let i = 0; i < M.sd.length; i++) { s.fill(M.shade[i], o, o + k); o += k; } } a.shade = s; const P = a.position.slice(), N = a.normal.slice(); for (let i = 0; i < a.n; i++) { const [x, y, z] = point(f, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), u = N[i * 3], v = N[i * 3 + 1], w = N[i * 3 + 2]; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; for (let q = 0; q < 3; q++) N[i * 3 + q] = f[q] * u + f[3 + q] * v + f[6 + q] * w; } a.position = P; a.normal = N; list.push(a); };
+  for (const h of made.build.houses) add(h.b.level(kind.startsWith('town:') || kind === 'house:brickhouse' ? 1 : 0), h.m);      // (real bricks are finer than a picture this small can show)
+  for (const m of made.build.still || []) add(m, [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
+  if (!list.some((m) => m.k)) add(floor(), [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
+  const n = list.reduce((a, m) => a + m.n, 0), k = list.reduce((a, m) => a + m.k, 0), J = { n, k, position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3), lay: new Float32Array(n * 2), aux: new Float32Array(n * 3), shade: new Float32Array(n), index: new Uint32Array(k), many: new Map() }; let o = 0, i = 0; for (const m of list) { for (const [a, w] of [['position', 3], ['normal', 3], ['color', 3], ['lay', 2], ['aux', 3], ['shade', 1]]) J[a].set(m[a].subarray(0, m.n * w), o * w); for (let q = 0; q < m.k; q++) J.index[i + q] = m.index[q] + o; o += m.n; i += m.k; }
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let q = 0; q < J.index.length; q++) for (let a = 0; a < 3; a++) { const v = J.position[J.index[q] * 3 + a]; lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v); } const mid = lo.map((v, a) => (v + hi[a]) / 2), R = Math.hypot(...lo.map((v, a) => hi[a] - v)) / 2 || 0.5, thin = hi[2] - lo[2] < 0.25 * (hi[0] - lo[0]), dir = thin ? [0.42, 0.24, 0.87] : [0.62, 0.42, 0.66], l = Math.hypot(...dir), d = R / Math.tan(15 * Math.PI / 180) * (thin ? 0.92 : 1.02);
+  writePNG(file, look(J, { eye: mid.map((v, a) => v + dir[a] / l * d), target: mid, fov: 30, width: 512, height: 512, ss: 2, hour: 'day', ground: false, backdrop: [226, 223, 216], fog: 0, near: Math.max(0.002, d * 0.02), exposure: 1.1 })); console.log(kind);
+}
+function floor() { const q = [[-0.9, 0.7], [0.9, 0.7], [0.9, -0.7], [-0.9, -0.7]]; return { n: 4, k: 6, position: new Float32Array(q.flatMap(([x, z]) => [x, 0, z])), normal: new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), color: new Float32Array(Array(4).fill([0.55, 0.47, 0.36]).flat()), lay: new Float32Array(q.flat()), aux: new Float32Array(Array(4).fill([16, 0.4, 0]).flat()), index: new Uint32Array([0, 1, 2, 0, 2, 3]), shade: new Float32Array(4).fill(1), many: new Map() }; }

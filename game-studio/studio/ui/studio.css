@@ -1,0 +1,212 @@
+/* Arcadia studio: the page itself. Needs tokens.css, base.css, components.css and hud.css.
+   This file only says where things sit: the view, the bar, the four panels, the dock, what floats over the view, the
+   loading screen and the World dialog. What they look like comes from the components. A few rules near the end give the
+   markup that studio.js and chat.js write today its icons and its place in the system (see "what the scripts write").
+
+   Two layouts, switched at 900 px, the same width studio.js uses (wide() in studio.js):
+     narrow   the view fills the screen; one panel at a time rises as a bottom sheet over a dock of four tabs, with Play at
+              the dock's right end, under the thumb
+     wide     the four panels are two columns beside the view, each column split in two by a bar that can be dragged */
+
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--surface-1); overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+input, textarea, .say, .note, .credit, .facts { -webkit-user-select: text; user-select: text; }
+#view { position: fixed; inset: 0; z-index: var(--z-view); width: 100%; height: 100%; touch-action: none; outline: none; }
+:root { --bar-h: calc(var(--size-bar) + var(--safe-top)); --dock-h: calc(var(--size-dock) + var(--safe-bottom)); --split-l: .44; --split-r: .58; }
+
+/* ============================================================================================ the bar */
+#bar { position: fixed; left: 0; right: 0; top: 0; z-index: var(--z-bar); display: flex; align-items: center; gap: var(--space-6); height: var(--bar-h); padding: var(--safe-top) calc(var(--space-8) + var(--safe-right)) 0 calc(var(--space-8) + var(--safe-left)); border-width: 0 0 1px; }
+#bar .mark { padding: 0 var(--space-8) 0 var(--space-4); font: 800 var(--fs-6)/1 var(--font-display); letter-spacing: .085em; text-transform: uppercase; }
+#bar .mark i { color: var(--action); font-style: normal; }
+#name { flex: 1 1 0; min-width: 0; max-width: 300px; height: var(--size-control); padding: 0 var(--space-8); border: 1px solid transparent; border-radius: var(--radius-2); background: none; color: var(--text-1); font: var(--type-body-strong); font-size: var(--fs-field, var(--fs-3)); text-overflow: ellipsis; transition: border-color var(--time-2), background-color var(--time-2); }
+@media (hover: hover) { #name:hover:enabled { border-color: var(--line-2); background: var(--well); } }
+#name:focus-visible { outline-offset: -1px; background: var(--surface-0); }
+#name:disabled { opacity: 1; -webkit-text-fill-color: var(--text-1); }
+#bar > .grow { flex: 1 1 0; }
+#bar .iconbtn:disabled { opacity: .7; }
+/* how the game looks while it is played: offered beside Stop */
+#hudLookBox { display: none; }
+.playing #hudLookBox { display: block; }
+#hudLook { width: auto; max-width: 42vw; height: var(--size-control-small); padding-left: var(--space-8); font: var(--type-small); }
+#hudLookBox > [data-icon] { display: none; }
+/* Play lives outside the bar so it can sit in the bar on a wide screen and in the dock on a narrow one */
+#bPlay { position: fixed; z-index: calc(var(--z-bar) + 1); right: calc(var(--space-8) + var(--safe-right)); top: calc(var(--safe-top) + (var(--size-bar) - var(--size-control) - 6px) / 2); min-width: 92px; }
+#bar { padding-right: calc(var(--space-8) + 92px + var(--space-12) + var(--safe-right)); }
+
+/* ============================================================================================ panels */
+.panel > .panel-head > .x { margin-right: calc(var(--space-2) * -1); }
+#pAdd > .pills { flex: none; padding: 0 var(--pad-panel) var(--space-8); }
+#pScene .search { margin-bottom: var(--space-8); }
+#pChat > .panel-body { padding-bottom: var(--space-12); }
+#chatForm { flex: none; padding: var(--space-8) var(--pad-panel) var(--space-12); border-top: 1px solid var(--line-1); }
+.split { display: none; }
+
+@media (max-width: 899.98px) {
+  /* narrow: a panel is a bottom sheet standing on the dock. The stop it rests at (data-detent) is kept on <body>. */
+  .panel.bottomsheet { --sheet-bottom: var(--dock-h); --sheet-pad: 0px; --sheet-peek: 172px; --sheet-half: 52%; }
+  #dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar); padding-right: calc(92px + var(--space-16) + var(--safe-right)); }
+  #bPlay { top: auto; bottom: calc(var(--safe-bottom) + (var(--size-dock) - 44px) / 2); min-height: 44px; }
+  .playing #bPlay { top: calc(var(--safe-top) + (var(--size-bar) - 38px) / 2); bottom: auto; min-height: 38px; }
+  #bar { padding-right: calc(var(--space-8) + var(--safe-right)); }
+  .playing #bar { padding-right: calc(var(--space-8) + 92px + var(--space-12) + var(--safe-right)); }
+  #name { max-width: none; }
+  #bMenu { min-width: var(--size-control); padding: 0; } #bMenu > .lbl { display: none; }
+  #bar > .grow { display: none; }
+  /* on a narrow bar the look is chosen from an icon: the list itself lies over it, unseen, so a tap opens it */
+  #hudLookBox { position: relative; flex: none; width: var(--size-control); height: var(--size-control); border-radius: var(--radius-2); color: var(--text-2); }
+  .playing #hudLookBox { display: grid; place-items: center; }
+  #hudLookBox > [data-icon] { display: grid; }
+  #hudLook { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; }
+  #hudLookBox:focus-within { outline: var(--focus-width) solid var(--focus-color); outline-offset: -2px; }
+  .tiles { --tile-min: 76px; }
+}
+@media (max-width: 560px) { #bar .mark { display: none; } }
+
+@media (min-width: 900px) {
+  /* wide: the same four panels are columns. Everything the sheet did is undone here. */
+  #dock, .panel > .sheet-handle, .panel [data-close] { display: none; }
+  .panel.bottomsheet { position: fixed; z-index: var(--z-panel); left: auto; right: auto; top: auto; bottom: auto; width: var(--size-side); height: auto; max-height: none; padding-bottom: 0; border: 0 solid var(--line-2); border-radius: 0; box-shadow: none; transform: none; opacity: 1; visibility: visible; pointer-events: auto; transition: none; }
+  #pScene { left: 0; top: var(--bar-h); height: calc((100% - var(--bar-h)) * var(--split-l)); border-right-width: 1px; }
+  #pAdd { left: 0; top: calc(var(--bar-h) + (100% - var(--bar-h)) * var(--split-l)); bottom: 0; border-width: 1px 1px 0 0; }
+  #pInspect { right: 0; top: var(--bar-h); height: calc((100% - var(--bar-h)) * var(--split-r)); border-left-width: 1px; }
+  #pChat { right: 0; top: calc(var(--bar-h) + (100% - var(--bar-h)) * var(--split-r)); bottom: 0; border-width: 1px 0 0 1px; }
+  /* the bar between two panels of a column: drag it, or use the arrow keys */
+  .split { position: fixed; z-index: calc(var(--z-panel) + 1); display: block; width: var(--size-side); height: 11px; margin-top: -5px; cursor: row-resize; touch-action: none; }
+  .split::after { content: ""; position: absolute; left: calc(50% - 18px); top: 4px; width: 36px; height: 3px; border-radius: 2px; background: var(--line-3); opacity: 0; transition: opacity var(--time-2), background-color var(--time-2); }
+  .split:is(:hover, :focus-visible, .is-dragging)::after { opacity: 1; background: var(--text-1); }
+  .split:focus-visible { outline-offset: -3px; }
+  #splitL { left: 0; top: calc(var(--bar-h) + (100% - var(--bar-h)) * var(--split-l)); }
+  #splitR { right: 0; top: calc(var(--bar-h) + (100% - var(--bar-h)) * var(--split-r)); }
+}
+.playing .panel, .playing #dock, .playing #acts, .playing .split { display: none; }
+
+/* ============================================================================================ over the view */
+/* what can be done with the selected thing: under the view on a wide screen; on a narrow one above the dock, or riding
+   on top of the open sheet so it stays in reach */
+#acts { position: fixed; z-index: var(--z-overlay); left: 50%; bottom: var(--space-12); transform: translateX(-50%); }
+#acts { gap: var(--space-4); } #acts > .tool { padding: 0 var(--space-12) 0 var(--space-8); }
+body { --sheet-now: 52dvh; }
+body[data-detent="peek"] { --sheet-now: 172px; }
+@media (max-width: 899.98px) {
+  #acts { bottom: calc(var(--dock-h) + var(--space-8)); transition: bottom var(--time-3) var(--ease-snap); }
+  #acts > .tool { flex-direction: column; gap: 3px; min-width: 60px; padding: var(--space-6) var(--space-8) var(--space-4); font: 500 var(--fs-1)/1 var(--font-text); }
+  .sheet #acts { bottom: calc(var(--dock-h) + var(--sheet-h, var(--sheet-now)) + var(--space-8)); }
+  .sheet[data-detent="full"] #acts { display: none; }
+  body:has(.bottomsheet.is-dragging) #acts { transition: none; }
+}
+/* a place that is arriving: in the middle of the view, so that an empty view is never just empty */
+.arriving { position: fixed; z-index: var(--z-toast); left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 48px)); display: grid; gap: var(--space-6); padding: var(--space-12) var(--space-16); text-align: center;
+  border: 1px solid var(--line-2); border-radius: var(--radius-4); background: var(--surface-4); box-shadow: var(--shadow-2); color: var(--text-1); }
+.arriving[hidden] { display: none; }
+.arriving strong { font: var(--type-body-strong); } .arriving span { font: var(--type-small); color: var(--text-2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.arriving-bar { display: block; height: 4px; margin-top: var(--space-4, 4px); border-radius: 2px; background: rgb(240 232 214 / .14); overflow: hidden; } .arriving-bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s linear; }
+.arriving.building .arriving-bar > i { animation: arriving-pulse 1.1s ease-in-out infinite alternate; } @keyframes arriving-pulse { from { opacity: .45; } to { opacity: 1; } }
+.arriving.failed { border-color: var(--bad-line); } .arriving:is(.failed, .held) .arriving-bar { display: none; } .arriving .tb { justify-self: center; margin-top: var(--space-4, 4px); }
+@media (prefers-reduced-motion: reduce) { .arriving.building .arriving-bar > i { animation: none; } .arriving-bar > i { transition: none; } }
+
+/* the game's own layer */
+#hud { position: fixed; inset: 0; z-index: var(--z-overlay); display: none; --h-top: calc(var(--bar-h) + 10px); }
+.playing #hud { display: block; }
+#joy { position: fixed; left: 0; top: 0; bottom: auto; opacity: 0; }      /* input.js moves it to where the thumb is */
+#joy.rest { opacity: .55; } #joy.on { opacity: 1; }
+
+/* ============================================================================================ the World dialog and the loading screen */
+#menu { z-index: var(--z-dialog); }
+#menu .dialog { width: min(520px, 100%); }
+/* a mark on the World button while this world is a project on the server: is it safe there? (green: saved; amber: on its way; red: not being saved) */
+#bMenu[data-cloud] { position: relative; } #bMenu[data-cloud]::after { content: ""; position: absolute; top: 6px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2px var(--surface-1); }
+#bMenu[data-cloud="waiting"]::after, #bMenu[data-cloud="saving"]::after { background: var(--action); } #bMenu[data-cloud="error"]::after, #bMenu[data-cloud="apart"]::after { background: var(--bad); }
+/* the Cloud section of the World menu (studio/cloud.js): an account, the project this world is, and the projects kept there */
+.cloud { display: grid; gap: var(--space-8); } .cloud .input { flex: 1 1 160px; min-width: 0; }
+.cloud-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; border: 1px solid var(--line-1); border-radius: var(--radius-2); }
+.cloud-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--space-8); padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12); }
+.cloud-list > li.is-open { background: var(--accent-soft); } .cloud-list > li + li { border-top: 1px solid var(--line-1); }
+.cloud-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cloud-list small { color: var(--text-3); font: var(--type-caption); white-space: nowrap; }
+.cloud-error { color: var(--bad); }
+@media (max-width: 560px) { .cloud-list > li { grid-template-columns: minmax(0, 1fr) auto auto; } .cloud-list small { display: none; } }
+#menu section { display: grid; gap: var(--space-8); }
+#menu #mText { height: 96px; min-height: 0; font: var(--type-data-small); line-height: 1.4; resize: none; }
+/* a long Add shelf can be searched: the box above the tiles, and a line when nothing matches */
+#shelfFindRow { margin-bottom: var(--space-8); } #shelfNone { margin: 0; padding: var(--space-8) 0; color: var(--text-2); font: var(--type-small); }
+/* ways to start again: each button studio.js writes carries its template's picture, its id (data-new) and its one-line
+   description (title), which is enough to draw a small card: a picture, the name, the line */
+#mNew { display: grid; grid-template-columns: repeat(auto-fill, minmax(204px, 1fr)); gap: var(--space-6); }
+#mNew > .tb { display: grid; grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: auto 1fr; justify-content: start; align-items: start; gap: var(--space-2) var(--space-12); min-height: 64px; padding: var(--space-6) var(--space-8) var(--space-6) var(--space-6); font: 800 var(--fs-3)/1.1 var(--font-display); letter-spacing: .07em; text-align: left; white-space: normal; }
+/* (the picture is the template's own, a view of the world it makes: games/index.js gives every template one) */
+#mNew > .tb > img { grid-row: 1 / 3; width: 52px; height: 52px; border-radius: var(--radius-2); object-fit: cover; background: var(--thumb); }
+#mNew > .tb::after { content: attr(title); grid-column: 2; display: -webkit-box; overflow: hidden; color: var(--text-2); font: var(--type-caption); letter-spacing: 0; text-transform: none; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* (the loading screen has a sheet of its own: boot.css) */
+
+/* ============================================================================================ what the scripts write */
+/* studio.js and chat.js build some of the page themselves and are not changed for this stylesheet. These rules meet their
+   markup where it is: plain words become icons (once shell.js has set the icon variables and put .icons on <html>), and
+   a few of their lines take the look of the component they are. Remove a rule here when the script writes the real thing. */
+
+/* nothing selected: the note at the top of the inspector reads as a banner */
+#insp > .none { padding: var(--space-8) var(--space-12); border-radius: var(--radius-3); background: var(--fill-1); box-shadow: inset 3px 0 0 var(--text-3); color: var(--text-1); font: var(--type-small); }
+#insp > fieldset > select { margin-top: var(--space-2); }
+#insp { --size-label: 100px; }      /* the scripts' names carry their units: "Ground size (m)" needs the room */
+/* a number with one field can be dragged by its name (shell.js: scrub) */
+#insp .f:has(> input[type="number"]) > label, #insp .f:has(> .pair) > label { cursor: ew-resize; touch-action: pan-y; }
+
+/* the scene list: its "on" and "off" become an eye, and a locked thing shows a lock */
+#count { margin-right: var(--space-4); }
+html.icons .tree > li > .eye { font-size: 0; }
+html.icons .tree > li > .eye::before { content: ""; width: var(--size-icon-small); height: var(--size-icon-small); background: currentColor; -webkit-mask: var(--icon-show) center / contain no-repeat; mask: var(--icon-show) center / contain no-repeat; }
+html.icons .tree > li.off > .eye::before { -webkit-mask-image: var(--icon-hide); mask-image: var(--icon-hide); }
+.tree > li > .eye { font: var(--type-data-small); }
+.tree > li.off > .eye { color: var(--text-1); }
+html.icons .tree > li.locked > .row::after { content: ""; flex: none; width: 13px; height: 13px; margin-left: var(--space-2); background: var(--text-2); -webkit-mask: var(--icon-lock) center / contain no-repeat; mask: var(--icon-lock) center / contain no-repeat; }
+/* an empty list says why it is empty */
+#tree:empty::after { content: "Nothing here yet. Add something from the shelf."; display: block; padding: var(--space-16) var(--space-8); border: 1px dashed var(--line-2); border-radius: var(--radius-3); color: var(--text-2); font: var(--type-small); text-align: center; }
+.search:has(input:not(:placeholder-shown)) ~ #tree:empty::after { content: "Nothing is called that. Clear the search to see everything."; }
+
+/* every "×" the scripts write becomes the close icon */
+html.icons .comp > header > .x { font-size: 0; }
+html.icons .comp > header > .x::before { content: ""; width: var(--size-icon-small); height: var(--size-icon-small); background: currentColor; -webkit-mask: var(--icon-close) center / contain no-repeat; mask: var(--icon-close) center / contain no-repeat; }
+.x { font: 400 1.25rem/1 var(--font-data); }
+
+/* chat: the first line is the welcome; a line with a button in it is a summary; the last line while Claude works is the step in hand */
+#chatLog > .note:first-child { align-items: flex-start; flex-wrap: nowrap; padding: var(--space-8) var(--space-12); border-radius: var(--radius-3); background: var(--info-soft); box-shadow: inset 3px 0 0 var(--info); color: var(--text-1); }
+html.icons #chatLog > .note:first-child::before { content: ""; flex: none; width: var(--size-icon-small); height: var(--size-icon-small); margin-top: 2px; background: var(--info); -webkit-mask: var(--icon-sparkle) center / contain no-repeat; mask: var(--icon-sparkle) center / contain no-repeat; }
+#chatLog > .note:has(> .tb) { padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12); border: 1px solid var(--line-1); border-radius: var(--radius-3); background: var(--fill-1); color: var(--text-1); }
+#chatLog > .note.bad:has(> .tb) { border-color: transparent; background: var(--bad-soft); box-shadow: inset 3px 0 0 var(--bad); }
+#chatLog > .note > .tb { min-height: var(--size-control-small); margin-left: auto !important; padding: 0 var(--space-8); font-size: .8125rem; }
+@media (pointer: coarse) { #chatLog > .note > .tb { position: relative; } #chatLog > .note > .tb::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--size-touch); transform: translateY(-50%); } }
+#pChat:has(#chatSend.stop) #chatLog > .note:last-child:not(:first-child) { color: var(--text-1); }
+#pChat:has(#chatSend.stop) #chatLog > .note:last-child:not(:first-child):not(:empty)::before { content: ""; flex: none; width: 12px; height: 12px; border: 2px solid var(--line-2); border-top-color: var(--action); border-radius: 50%; animation: spin .7s linear infinite; }
+#chatLog > .note:empty { display: none; }
+/* Send and Stop get their icons */
+html.icons #chatSend::before { content: ""; flex: none; width: var(--size-icon-small); height: var(--size-icon-small); background: currentColor; -webkit-mask: var(--icon-send) center / contain no-repeat; mask: var(--icon-send) center / contain no-repeat; }
+html.icons #chatSend.stop::before { -webkit-mask-image: var(--icon-stop); mask-image: var(--icon-stop); }
+#chatForm > .pic { justify-self: start; position: relative; }
+
+/* -- the World panel's Sound section: rows of buttons that wrap, and the choice of your own track */
+#soundSet .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); margin-top: var(--space-8); }
+#soundSet .own { margin-top: var(--space-12); padding-top: var(--space-8); border-top: 1px solid var(--line-1); }
+#soundSet .own select { flex: 1 1 100%; min-width: 0; }
+#soundSet a.tb { text-decoration: none; }
+/* the world's own score: its parts, one under another */
+#soundSet .score-head { margin-top: var(--space-8); color: var(--text-1); font: var(--type-small); overflow-wrap: anywhere; }
+#soundSet .score-parts { display: grid; gap: var(--space-4); margin-top: var(--space-8); }
+#soundSet .score-part { padding: var(--space-6) 0; border-top: 1px dashed var(--line-1); }
+#soundSet .score-part .score-out { margin-top: var(--space-4); }
+/* Pulse Studio, where there is a server to ask through (studio/pulse.js): a direction, a link, and the song directory */
+.pulse { margin-top: var(--space-12); padding-top: var(--space-8); border-top: 1px solid var(--line-1); display: grid; gap: var(--space-6); min-width: 0; }
+.pulse .row { margin-top: 0; } .pulse .textarea { width: 100%; box-sizing: border-box; } .pulse .select { flex: 1 1 12rem; min-width: 0; } .pulse .input { flex: 1 1 10rem; min-width: 0; }
+.pulse-opt { display: inline-flex; align-items: center; gap: var(--space-6); font: var(--type-small); color: var(--text-2); } .pulse-opt[hidden] { display: none; } .pulse-opt input { width: 5.5rem; } .pulse-opt .select { flex: 0 1 auto; }
+.pulse .hint.bad { color: var(--bad); } .pulse .hint:empty { display: none; }
+/* what this page is and what it draws with, line by line (the World menu) */
+.about { white-space: pre-line; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+/* a behaviour whose names answer to nothing says so under its settings */
+.comp > .warns:empty { display: none; } .comp > .warns .hint.bad { color: var(--bad); margin: 4px 0 0; }
+.pulse-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-8); } .pulse-list:empty { display: none; }
+.pulse-list li { display: grid; gap: 2px; min-width: 0; } .pulse-list a { color: var(--text-1); font: var(--type-body-strong); overflow-wrap: anywhere; }
+.pulse-list .by { color: var(--text-2); font: var(--type-small); } .pulse-list small { color: var(--text-3); font: var(--type-small); overflow-wrap: anywhere; }
+#bSound[aria-checked="false"] { color: var(--text-3); }
+/* the grass brush, while it is out: what it does, how broad it is, done */
+#brushBar { position: fixed; z-index: var(--z-overlay); left: 50%; bottom: var(--space-12); transform: translateX(-50%); gap: var(--space-4); }
+#brushBar > .select { width: auto; } #brushBar > .tool { min-width: 36px; } #brushBar > .brush-size { min-width: 4.5ch; text-align: center; font-variant-numeric: tabular-nums; }
+.playing #brushBar, body.player #brushBar { display: none; }
+@media (max-width: 899.98px) { #brushBar { bottom: calc(var(--dock-h) + var(--space-8)); } .sheet #brushBar { bottom: calc(var(--dock-h) + var(--sheet-h, var(--sheet-now)) + var(--space-8)); } }

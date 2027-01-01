@@ -1,0 +1,27 @@
+/* The quiet HUD (thinhud.js): hairlines over the picture. Paper white at 70 to 90 per cent; one warm colour, the lantern's. */
+.thud { position: absolute; inset: 0; pointer-events: none; color: rgb(238 230 212); --thud-warm: #e9a04b; --thud-pad: clamp(14px, 2.6vw, 34px); font: 500 .6875rem/1 var(--h-font, ui-sans-serif, system-ui, sans-serif); letter-spacing: .16em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.thud[hidden], .thud [hidden] { display: none !important; }
+.thud svg { display: block; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+.thud svg .faint { opacity: .5; }
+.thud-vital { position: absolute; left: calc(var(--thud-pad) + env(safe-area-inset-left, 0px)); bottom: calc(var(--thud-pad) + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; opacity: .86; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .55)); }
+.thud-mark .flame { fill: var(--thud-warm); stroke: none; opacity: .9; }
+.thud-col { display: grid; gap: 9px; }
+.thud-pips { display: flex; gap: 5px; }
+.thud-pips svg.on path { fill: var(--thud-warm); stroke: var(--thud-warm); }
+.thud-pips svg:not(.on) { opacity: .55; }
+.thud-way { display: flex; align-items: center; gap: 10px; }
+.thud-way .gone { stroke-width: 1.75; }
+.thud-way .here { fill: var(--thud-warm); stroke: none; }
+.thud-way span { opacity: .82; }
+.thud-carry { position: absolute; right: calc(var(--thud-pad) + env(safe-area-inset-right, 0px)); bottom: calc(var(--thud-pad) + 6px + env(safe-area-inset-bottom, 0px)); opacity: .74; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .55)); }
+.thud-told { position: absolute; left: 50%; top: calc(var(--h-top, 10px) + 54px); transform: translateX(-50%); margin: 0; max-width: min(520px, calc(100% - 40px)); text-align: center; line-height: 1.5; opacity: .8; text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
+/* while the game's title is up, what the player is told waits: on a narrow screen the two would be written over each other */
+.thud-told { transition: opacity .6s; } .hud.introducing .thud-told { opacity: 0; }
+.thud-told::before, .thud-told::after { content: ""; display: inline-block; vertical-align: middle; width: 22px; height: 1px; margin: 0 12px; background: currentColor; opacity: .55; }
+/* where thumbs go, the marks move up out of their way and what is carried is left out */
+@media (pointer: coarse) {
+  .thud-vital { bottom: auto; top: calc(var(--h-top, 10px) + 50px); transform-origin: left top; transform: scale(.84); }
+  .thud-carry { display: none; }
+  .thud-told { top: calc(var(--h-top, 10px) + 120px); max-width: calc(100% - 48px); }      /* (under the marks: the bottom of the screen belongs to the thumbs) */
+}
+@media (prefers-contrast: more) { .thud-vital, .thud-carry, .thud-told { opacity: 1; } .thud svg { stroke-width: 1.6; } }

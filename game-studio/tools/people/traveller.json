@@ -1,0 +1,19 @@
+{ "name": "traveller", "label": "Traveller", "height": 1.8, "credit": "Generated with Tripo H3.5 through Higgsfield, from a description written for this project",
+  "shift": [0, 0, -0.03],
+  "joints": { "hips": [0, 0.95, 0.005], "spine": [0, 0.95, 0.005], "chest": [0, 1.23, 0.0], "neck": [0, 1.555, 0.0], "head": [0, 1.6, 0.012],
+    "upperArmR": [0.19, 1.478, 0.0], "forearmR": [0.445, 1.458, 0.0], "handR": [0.692, 1.462, 0.028], "upperLegR": [0.1, 0.95, 0.005], "lowerLegR": [0.15, 0.545, 0.012], "footR": [0.186, 0.108, -0.03] },
+  "splay": { "upperLeg": 6, "lowerLeg": 12, "foot": 26 },
+  "bands": { "waist": [0.93, 1.1], "ribs": [1.12, 1.36], "collar": [1.555, 1.64], "hip": [0.8, 1.02], "armpit": [-0.03, 0.09] },
+  "parts": [
+    { "name": "hat", "above": [1.735, 0.12], "bones": { "head": 1 } },
+    { "name": "roll, its ends", "near": [[-0.45, 1.617, -0.158], [0.43, 1.615, -0.068], 0.118], "box": { "x": [0.14, 1] }, "brown": true, "bones": { "chest": 1 } },
+    { "name": "roll, behind the neck", "near": [[-0.2, 1.617, -0.133], [0.2, 1.615, -0.093], 0.115], "box": { "z": [-1, -0.06] }, "bones": { "chest": 1 } },
+    { "name": "cape, down the back", "box": { "z": [-1, -0.1], "y": [0.95, 1.6], "x": [0, 0.4] }, "straw": true, "stiff": false, "bones": { "chest": 0.3 }, "down": ["cape1", "cape2", 1.45, 1.05], "share": 0.7 }
+  ],
+  "cloth": { "label": "Jacket", "axis": [-1, 0, 1], "lo": 0.05, "hi": 0.15, "above": [0.79, 0.83] },
+  "roll": { "forearm": 34, "hand": 78 },
+  "fingers": {
+    "R": { "knuckle": [0.815, 1.463, 0.028], "middle": [0.862, 1.466, 0.041], "tip": [0.914, 1.47, 0.055], "palm": [-0.28, 0, 0.96], "thumb": [0.74, 1.497, 0.012], "thumbTip": [0.803, 1.546, 0.066], "thumbTo": [0.25, -0.35, 0.9], "split": [1.5065, 0.08, 0.77], "close": [64, 84, 50] },
+    "L": { "knuckle": [-0.815, 1.466, 0.002], "middle": [-0.862, 1.466, 0.016], "tip": [-0.915, 1.47, 0.03], "palm": [0.28, 0, 0.96], "thumb": [-0.74, 1.506, -0.006], "thumbTip": [-0.8, 1.562, 0.04], "thumbTo": [-0.25, -0.35, 0.9], "split": [1.5095, 0.06, 0.77], "close": [64, 84, 50] }
+  },
+  "smooth": 8, "tear": 3.2, "material": { "lift": 2.1 } }

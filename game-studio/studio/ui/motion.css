@@ -1,0 +1,69 @@
+/* How things come and go, and the frame a dialog wears. One sheet, read last: take it away and everything still works, it only
+   stops moving. Moves are short (a dialog: under half a second), made of transforms and opacity, and still for anyone whose
+   device asks for less motion. A page held still for a test or a picture (?still: html[data-still]) does not move either. */
+
+/* ---- dialogs. A hidden one stays laid out, unseen and untouchable, so that it can leave the way it came. */
+.scrim { transition: opacity var(--time-3) var(--ease-out), visibility 0s; }
+.scrim[hidden] { display: grid !important; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity var(--time-2) ease-in, visibility 0s linear var(--time-2); }
+.scrim > .dialog { transition: transform var(--time-4) var(--ease-snap), opacity var(--time-3) var(--ease-out); }
+.scrim[hidden] > .dialog { transform: translateY(16px) scale(.96); opacity: 0; transition: transform var(--time-2) ease-in, opacity var(--time-2) ease-in; }
+/* one that is made on the spot (the welcome) arrives the same way, and leaves when it is told to (ui.js: leave) */
+@starting-style { .scrim { opacity: 0; } .scrim > .dialog { transform: translateY(16px) scale(.96); opacity: 0; } }
+.scrim.leaving { opacity: 0; pointer-events: none; transition: opacity var(--time-2) ease-in; }
+.scrim.leaving > .dialog { transform: translateY(16px) scale(.96); transition: transform var(--time-2) ease-in; }
+@media (max-width: 560px) {      /* on a phone a dialog is a sheet: it comes up from the bottom edge and goes back down */
+  .scrim > .dialog { transition: transform var(--time-4) var(--ease-out); }
+  .scrim[hidden] > .dialog, .scrim.leaving > .dialog { transform: translateY(104%); opacity: 1; transition: transform var(--time-3) ease-in; }
+  @starting-style { .scrim > .dialog { transform: translateY(104%); opacity: 1; } }
+}
+
+/* ---- the frame: stencilled corners, and under the title a warning stripe that is drawn as the dialog opens */
+.dialog { position: relative; }
+.dialog::before { content: ""; position: absolute; inset: 5px; z-index: 1; pointer-events: none; opacity: .85;
+  background:
+    linear-gradient(var(--action), var(--action)) 0 0 / 16px 2px no-repeat, linear-gradient(var(--action), var(--action)) 0 0 / 2px 16px no-repeat,
+    linear-gradient(var(--action), var(--action)) 100% 0 / 16px 2px no-repeat, linear-gradient(var(--action), var(--action)) 100% 0 / 2px 16px no-repeat,
+    linear-gradient(var(--line-3), var(--line-3)) 0 100% / 16px 2px no-repeat, linear-gradient(var(--line-3), var(--line-3)) 0 100% / 2px 16px no-repeat,
+    linear-gradient(var(--line-3), var(--line-3)) 100% 100% / 16px 2px no-repeat, linear-gradient(var(--line-3), var(--line-3)) 100% 100% / 2px 16px no-repeat; }
+.dialog-head { position: relative; }
+.dialog-head::after { content: ""; position: absolute; left: var(--space-20); right: var(--space-20); bottom: 0; height: 3px; border-radius: 1px; opacity: .6;
+  background: repeating-linear-gradient(-45deg, var(--action) 0 6px, transparent 6px 12px); transform-origin: left; transition: transform 520ms var(--ease-out) 120ms; }
+.scrim[hidden] .dialog-head::after, .scrim.leaving .dialog-head::after { transform: scaleX(0); transition: none; }
+@starting-style { .dialog-head::after { transform: scaleX(0); } }
+.dialog-title { transition: opacity var(--time-3) var(--ease-out) 60ms, transform var(--time-4) var(--ease-out) 60ms; }
+.scrim[hidden] .dialog-title { opacity: 0; transform: translateX(-10px); transition: none; }
+@media (max-width: 560px) { .dialog::before { inset: 7px 7px auto; height: 18px; background-size: 16px 2px, 2px 16px, 16px 2px, 2px 16px, 0 0, 0 0, 0 0, 0 0; } }      /* a sheet has its top corners only */
+
+/* ---- plates in the middle of the view (a place arriving, the picture stopped) and the bubble of a lesson */
+.arriving:not([hidden]) { animation: plate-in var(--time-4) var(--ease-snap) both; }
+@keyframes plate-in { from { opacity: 0; transform: translate(-50%, -44%) scale(.96); } }
+
+/* ---- in play: the title card, what is said, and the banner at the end */
+.hud-intro:not([hidden]) > h3 { animation: title-in 720ms var(--ease-out) both; }
+.hud-intro:not([hidden]) > p { animation: rise-in 560ms var(--ease-out) 220ms both; }
+:is(.hud-end, .hud > .won, .hud > .lost):not([hidden]) { animation: fade-in var(--time-4) var(--ease-out) both; }
+:is(.hud-end, .hud > .won, .hud > .lost):not([hidden]) .hud-card { animation: pop-in 460ms var(--ease-snap) 60ms both; }
+:is(.hud-end, .hud > .won, .hud > .lost):not([hidden]) .hud-card > h3 { animation: stamp-in 520ms var(--ease-snap) 180ms both; }
+:is(.hud-end, .hud > .won, .hud > .lost):not([hidden]) .hud-card > :is(p, .hud-row, button) { animation: rise-in 420ms var(--ease-out) 320ms both; }
+/* ---- a game seen by itself: its name, what it is, and a Play button that asks to be pressed */
+.player-card:not([hidden]) > h1 { animation: title-in 760ms var(--ease-out) both; }
+.player-card:not([hidden]) > p:not(.credit) { animation: rise-in 560ms var(--ease-out) 240ms both; }
+.player-card:not([hidden]) > .player-go { position: relative; animation: pop-in 480ms var(--ease-snap) 380ms both; }
+.player-card:not([hidden]) > .player-go::after { content: ""; position: absolute; inset: -6px; border: 2px solid var(--action); border-radius: inherit; opacity: 0; animation: invite 2.2s var(--ease-out) 1.2s infinite; pointer-events: none; }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+@keyframes title-in { from { opacity: 0; transform: translateY(12px) scale(1.04); letter-spacing: .22em; } }
+@keyframes stamp-in { 0% { opacity: 0; transform: scale(1.5); } 60% { opacity: 1; transform: scale(.97); } 100% { transform: none; } }
+@keyframes invite { 0% { opacity: .7; transform: scale(.96); } 70%, 100% { opacity: 0; transform: scale(1.12); } }
+
+/* ---- less motion asked for, or a page held still: nothing moves by itself */
+@media (prefers-reduced-motion: reduce) {      /* less motion: nothing travels or grows; a dialog's cover still fades, briefly, which is not movement */
+  .scrim > .dialog, .scrim[hidden] > .dialog, .scrim.leaving > .dialog, .dialog-head::after, .dialog-title { transition: none !important; transform: none !important; }
+  .scrim, .scrim[hidden], .scrim.leaving { transition: opacity 120ms linear, visibility 0s linear 120ms !important; } .scrim:not([hidden]):not(.leaving) { transition: opacity 120ms linear, visibility 0s !important; }
+  @starting-style { .scrim > .dialog { transform: none; opacity: 1; } }
+  .arriving, .hud-intro > *, .hud-end, .hud > :is(.won, .lost), .hud .hud-card, .hud .hud-card > *, .player-card > *, .player-card > .player-go::after { animation: none !important; }
+}
+/* (none, not a very short one: a duration of any length on every element would make every change on the page a transition) */
+html[data-still] *, html[data-still] *::before, html[data-still] *::after { animation: none !important; transition: none !important; }

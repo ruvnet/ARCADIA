@@ -1,0 +1,33 @@
+{
+  "name": "arcadia-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Arcadia game studio: multi-tenant Cloudflare back end (Workers + Durable Objects + D1 + R2 + KV). Local project; nothing here deploys by itself.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "setup": "node scripts/dev-setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "node scripts/cf.mjs dev --port 8787 --host 127.0.0.1",
+    "mock": "node scripts/mock-upstreams.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke": "node scripts/smoke.mjs",
+    "types": "node scripts/cf.mjs workers types",
+    "typecheck": "node scripts/cf.mjs workers types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "build": "node scripts/cf.mjs build",
+    "migrate:local": "node scripts/cf.mjs d1 migrations apply 00000000-0000-4000-8000-0000000000d1 --local"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@types/node": "^22.20.8",
+    "cf": "^1.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
