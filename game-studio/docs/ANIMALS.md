@@ -125,3 +125,24 @@ the call, a coat or a saddle changed in the inspector, and that nothing is left 
 
 Not done: a horse in harness or a second rider; a rider's reins as something that can go slack and swing; a mane and tail of loose hair (they are part of the skin, the tail on four bones);
 bridle and breast strap cannot be taken off; swimming (it will not go out of its depth).
+
+## Animals of field and wood (alpha 29)
+
+Eighteen kinds, each a small company that lives where it is put: deer, stag, fox, hares, snow hares, wild boar, snow monkeys, tanuki, raccoons, sheep, cows, dog, cat, red-crowned cranes, gulls, eagle, crows, pigeons
+(`creature:deer` and so on, on the shelf of Animals). They were made for the Kawabe game (github.com/ruvnet/kawabe) and brought over by `tools/critters/pack.mjs`.
+
+| Setting | What it does |
+|---|---|
+| `p.count` | how many, 1 to 24 |
+| `p.range` | how far they stray from their place, in metres |
+| `p.size` | 0.5 to 2 times life size |
+| `p.aloft` | birds only: how many of them ride the wind (0 to 1) |
+
+What they do (`engine/creatures/wildmind.js`, plain numbers): graze, walk a little, sit, lie down, sleep at night. A shy one lifts its head when somebody comes, and is gone when somebody comes near or a car goes by; the rest of
+the herd follows half a second later. Birds fly off together and come down again when nobody is about. Sheep and cows let one stand beside them. A dog comes to whoever comes. They keep out of water and walk round what is built.
+None of them can be hurt.
+
+How they are drawn: one herd is one call (`engine/render/herd.js`), with the skeleton of each worked out on the processor (`engine/creatures/critter.js`) and four bones to a point on the card. Three finenesses, chosen by the nearest of them.
+A kind is 60 to 250 KB and is fetched when the first of it is seen. A published game takes along only the kinds it has.
+
+`country()` in `engine/surround.js` puts some into every country by its season (`LIVING`); `life: 0` leaves them out. The demo worlds have theirs in `LIVES` in `games/index.js`, placed by where the player begins.

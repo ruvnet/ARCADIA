@@ -17,7 +17,7 @@ import { mountIcons } from './ui/icons.js';
 
 const $ = (id) => document.getElementById(id), LONG = 60;      // (seconds of play after which beginning anew asks twice)
 
-export function createPlayer({ el, store, scene, E, audio, setPlay, saveSound, settings, slot = () => null, planner = () => null, racing = () => null, manifest, by = '', toast = () => {} }) {
+export function createPlayer({ el, store, scene, E, audio, setPlay, saveSound, settings, slot = () => null, planner = () => null, racing = () => null, company = () => null, manifest, by = '', toast = () => {} }) {
   const P = { on: false, page: 'title', halted: false }, root = $('player'), card = $('playerCard'), menu = $('playerMenu'), corner = $('playerMenuBtn'), go = $('playerGo'), anew = $('playerNew'), face = $('playerFace'), leaf = $('playerLeaf');
   const game = () => store.doc.settings.game, title = () => (game().title || store.doc.meta?.name || 'A game').trim(), G = () => (scene.mode === 'play' ? scene.game : null), button = (what) => menu.querySelector(`[data-do="${what}"]`); let view = null, sways = 0, sure = 0;
 
@@ -36,6 +36,7 @@ export function createPlayer({ el, store, scene, E, audio, setPlay, saveSound, s
     go.textContent = halted ? 'Go on' : kept ? 'Continue' : 'Play'; anew.hidden = !(halted || kept); anew.textContent = halted ? 'Start again' : 'New game'; sure = 0; said('playerHow', how); quiver(halted || kept);      // (how it is played, in the words of whatever this person has in their hands: engine/play/controls.js)
     button('tricks').hidden = !settings?.surfs?.(); button('film').hidden = !halted || !film.can();
     const b = button('sound'), q = planner(); b.textContent = audio.muted ? 'Sound is off' : 'Sound is on'; b.setAttribute('aria-pressed', String(!audio.muted)); const plans = button('plans'); plans.hidden = !q?.here(); plans.textContent = q?.saying() || '';      // (where people live and Claude can be asked: who plans their days, studio/planner.js)
+    const co = company(); button('others').hidden = co?.wire.state !== 'on'; button('others').textContent = co?.on ? `You play with ${co.wire.here().length || 'nobody yet'}` : 'Play with others';      // (who else has this page open: studio/together.js)
     button('back').hidden = P.on !== 'studio'; button('full').hidden = !(document.fullscreenEnabled && document.documentElement.requestFullscreen);      // (an iPhone's Safari has none for a page, and a frame may be forbidden it)
     button('full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen';
   };
@@ -56,6 +57,7 @@ export function createPlayer({ el, store, scene, E, audio, setPlay, saveSound, s
     scene.from = kept ? kept.data : null; if (scene.mode === 'play') scene.again(); else setPlay(true); if (kept) { let n = 0; const wait = setInterval(() => { if (G()?.wentOn) begun(false); if (G()?.wentOn || ++n > 240) clearInterval(wait); }, 250); }
   };
   P.race = () => { hide(); P.halt(false); scene.from = null; if (scene.mode === 'play') scene.again(); else setPlay(true); };      // (a race that was chosen on its own page begins: studio/race.js)
+  P.go = () => { if (card.hidden) return; go.click(); }; P.paint = () => { if (P.on && !card.hidden) paint(); };
   P.again = () => { hide(); P.halt(false); scene.from = null; if (scene.mode === 'play') scene.again(); else setPlay(true); };
   go.addEventListener('click', () => { if (P.page === 'halted') { hide(); P.halt(false); } else begin(true); });
   anew.addEventListener('click', () => { const g = G(), long = P.page === 'halted' ? (g?.time || 0) > LONG : (slot()?.here()?.about.time || 0) > LONG; if (long && performance.now() - sure > 5000) { sure = performance.now(); anew.textContent = 'From the beginning?'; return; } if (P.page === 'halted') P.again(); else begin(false); });      // (what is kept is let go of once the new game has got going)
@@ -123,6 +125,7 @@ export function createPlayer({ el, store, scene, E, audio, setPlay, saveSound, s
     if (what === 'settings') { P.setting(); return; } if (what === 'film') { film.open('last'); return; } if (what === 'tricks') { P.tricks(); return; } if (what === 'credits') { P.credits(); return; }
     if (what === 'full') { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}).finally(paint); return; }
     if (what === 'plans') { E.input.release?.(); planner()?.show(() => { paint(); button('plans').focus({ preventScroll: true }); }); return; }
+    if (what === 'others') { E.input.release?.(); company()?.show(() => { if (!card.hidden) { paint(); button('others').focus({ preventScroll: true }); } }); return; }
     if (what === 'back') P.leave(); });
   addEventListener('keydown', (ev) => { if (ev.key !== 'Escape' || !P.on || card.hidden || (P.page === 'title' && leaf.hidden && !P.halted) || document.querySelector('.scrim:not([hidden])')) return; ev.preventDefault(); ev.stopPropagation(); P.esc(); }, true);      // (while the game stands still behind the card, no key is a key of the game: E.input.active)
   // behind the title the view sways a little about what it looks at, so that the place has depth

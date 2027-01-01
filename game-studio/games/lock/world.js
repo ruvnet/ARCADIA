@@ -26,7 +26,7 @@ export function lockWorld(cat) {
     'game.brief': 'A plate, a door, a knot of thorn, a key and a gate. Each one sets off the next.', 'sound.music': 'village', 'sound.tune': 5, 'sound.air': 'meadow' })) ops.push({ op: 'set', id: 'world', path: 'settings.' + k, value: v });
 
   // -- two courts, one behind the other: plaster walls, a door in the first wall and a gate in the second
-  const WALL = { color: [0.84, 0.80, 0.72], mat: 'plaster' }, H = 2.8;
+  const WALL = { color: [0.93, 0.90, 0.83], mat: 'plaster', style: 'tiled roof' }, H = 2.8;
   add('build:wall', -4.825, 0, { name: 'Outer wall, west', p: { size: [6.65, H, 0.3], ...WALL } });
   add('build:wall', 4.825, 0, { name: 'Outer wall, east', p: { size: [6.65, H, 0.3], ...WALL } });
   add('build:wall', -4.825, -11, { name: 'Inner wall, west', p: { size: [6.65, H, 0.3], ...WALL } });
@@ -36,14 +36,14 @@ export function lockWorld(cat) {
   add('build:wall', 8, -11, { name: 'East wall', rot: [0, 90, 0], p: { size: [22.3, H, 0.3], ...WALL } });
 
   // -- the door: it waits, and when the plate sets it going it slides aside into the wall, once
-  add('shape:box', 0, 0, { name: 'Door', body: 'fixed', p: { size: [3, 2.5, 0.18], color: [0.36, 0.25, 0.16], mat: 'wood' }, c: { mover: { to: [3.05, 0, 0], seconds: 1.4, pause: 0, waits: true, once: true } } });
+  add('build:doors', 0, 0, { name: 'Door', p: { size: [3, 2.5, 0.18] }, c: { mover: { to: [3.05, 0, 0], seconds: 1.4, pause: 0, waits: true, once: true } } });
   add('shape:cylinder', -4.5, 5, { name: 'Plate', body: 'none', p: { radius: 0.62, height: 0.07, color: [0.62, 0.62, 0.60], mat: 'stone' },
     c: { trigger: { reach: 1.1, who: 'player', once: true, action: 'sets going', thing: 'Door', text: 'Stone grinds on stone: the door is sliding open.' } } });
   // -- the knot, and the key it has swallowed: the key is hidden, so it waits until the knot's defeat brings it
   add('hamlet:knot', 1.2, -6, { name: 'Knot', c: { health: { hp: 2, points: 0, counts: true, then: 'brings', thing: 'Key' } } });
   add('model:key', 1.2, -6, { name: 'Key', y: 0.35, body: 'none', hidden: true, c: { pickup: { give: 'nothing', reach: 1.1 }, spin: { speed: 80, axis: 'y' } } });
   // -- the gate: locked until the player comes carrying the key, which it uses up
-  add('shape:box', 0, -11, { name: 'Gate', body: 'fixed', p: { size: [3, 2.5, 0.18], color: [0.27, 0.18, 0.12], mat: 'wood' },
+  add('build:doors', 0, -11, { name: 'Gate', p: { size: [3, 2.5, 0.18] },
     c: { trigger: { reach: 2.2, who: 'player', once: true, action: 'takes away', thing: 'Gate', needs: 'Key', locked: 'Locked. The keyhole wants a key.', text: 'The key turns, and the gate gives.' } } });
 
   // -- what the courts keep, and the way up to them

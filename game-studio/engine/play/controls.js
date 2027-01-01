@@ -13,7 +13,8 @@ import { parseKeys, keyName, parseScreen } from './screen.js';
 const list = (doc) => (doc.order || Object.keys(doc.entities || {})).map((id) => doc.entities[id]).filter((e) => e && !e.hidden);
 
 export function controls(doc) {
-  const k = how(doc); k.look = k.kind !== 'tap' && !['side', 'iso'].includes(doc.settings?.camera?.mode);      // (a game seen from the side, or from one fixed corner, keeps its view: there is nothing to look round at)
+  const k = how(doc), me = k.kind === 'walk' && doc.settings?.ground?.water ? list(doc).find((e) => e.c?.player) : null; if (me?.c.swim && !me.c.wing) { k.a = (k.a ? k.a + '; ' : '') + 'in the water, to dive'; k.b = (k.b ? k.b + '; ' : '') + 'in the water, to rise'; }      // (play/swim.js)
+  k.look = k.kind !== 'tap' && !['side', 'iso'].includes(doc.settings?.camera?.mode);      // (a game seen from the side, or from one fixed corner, keeps its view: there is nothing to look round at)
   return k;
 }
 
@@ -30,6 +31,8 @@ function how(doc) {
   if (game.goal === 'song') return { kind: 'tap', move: null, a: 'strike the low notes as they reach the ring', b: 'strike the high ones', tap: null };      // (a song to tap along with: the two buttons are the two hands. play/taps.js)
   if (!me) return { kind: 'watch', move: null, a: null, b: null, tap: null };
   const c = me.c || {}, figure = me.kind.startsWith('figure:');
+  if (c.wing && figure && (c.walk || implied)) return { kind: 'walk', move: 'walk; in the air, steer, dive and slow down', a: null, b: 'jump; again in the air, to open the wing; once more, to fold it', tap: null };      // (play/air.js)
+  if (c.snowboard && figure) return { kind: 'walk', move: 'steer, and back to brake; in the air, to turn over', a: 'crouch, and to jump when let go', b: 'tuck; in the air, to hold the board', tap: null };      // (play/slope.js)
   if (c.surf && c.surf.rides === 'ski' && figure && es.some((e) => e.kind.startsWith('water:break'))) return { kind: 'walk', move: 'steer; forward is faster', a: 'hop, held and let go; in the air, to flip', b: 'turn hard; in the air, to roll', tap: null };      // (surf/jet.js)
   if (c.surf && figure && es.some((e) => e.kind.startsWith('water:break'))) return { kind: 'walk', move: 'go up and down the wave and along it', a: c.surf.tow ? 'take the rope, let go; snap; held, to fly' : 'paddle, stand up and snap; held, to fly', b: 'tuck on a wave, or grab the board in the air', tap: null };      // (play/surf.js)
   if ((c.walk || implied) && figure) {

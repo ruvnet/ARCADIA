@@ -11,6 +11,7 @@
 //
 // To ship what a new behaviour or a new kind needs: one row in PARTS, below. tests/ship.test.mjs plays every template with each file it asks for written down, and fails
 // when one of them is on no list; it also reads the engine's source for the names of files that no row knows.
+import { WILD } from './creatures/wilds.js'; import { isFile as lightOnFile, lightFile } from './light/learn.js';
 import { drawnLive, surfacesIn } from './material/material.js';
 import { physicsOf } from './physics-choice.js';
 import { KIT } from './kit.js';
@@ -42,8 +43,8 @@ function treePictures(doc) {
 export function usesOf(doc, man) {
   const all = things(doc), named = (head, list) => uniq(all.map((e) => after(e.kind, head)).filter((id) => id && Object.hasOwn(list || {}, id))), own = doc.characters || {};
   const seated = all.map((e) => sitsAt(e, seatOf(e, man))).filter((id) => id && man.people?.[id]), figures = named('figure:', { ...man.people, ...man.heroes }).filter((id) => !Object.hasOwn(own, id));      // (a character of the world's own stands before one of the catalogue)
-  return { models: named('asset:', man.assets), people: uniq([...figures.filter((id) => man.people?.[id]), ...seated]), heroes: figures.filter((id) => man.heroes?.[id] && !man.people?.[id]), animals: named('animal:', man.animals), bare: uniq(all.filter((e) => e.p?.saddle === false).map((e) => after(e.kind, 'animal:')).filter((id) => id && man.animals?.[id]?.bare)),
-    sets: named('set:', man.sets), surfaces: surfacesIn(doc, man.materials), blocks: Object.values(doc.materials || {}).some((m) => m.blocks), live: drawnLive(doc), ez: Object.values(doc.trees || {}).some((t) => t.ez), trees: treePictures(doc), jolt: physicsOf(doc) === 'jolt', mind: all.some((e) => e.c?.mind), track: String(doc.settings?.sound?.track || ''), brought: uniq(all.map((e) => after(e.kind, 'figure:')).filter((id) => /^own-[0-9a-f]{12}$/.test(id || ''))),
+  return { models: named('asset:', man.assets), people: uniq([...figures.filter((id) => man.people?.[id]), ...seated]), heroes: figures.filter((id) => man.heroes?.[id] && !man.people?.[id]), animals: named('animal:', man.animals), wild: uniq(named('creature:', WILD).map((id) => WILD[id].body || id)), bare: uniq(all.filter((e) => e.p?.saddle === false).map((e) => after(e.kind, 'animal:')).filter((id) => id && man.animals?.[id]?.bare)),
+    sets: named('set:', man.sets), surfaces: surfacesIn(doc, man.materials), blocks: Object.values(doc.materials || {}).some((m) => m.blocks), live: drawnLive(doc), light: lightOnFile(doc.learned) ? [doc.learned.file] : [], ez: Object.values(doc.trees || {}).some((t) => t.ez), trees: treePictures(doc), jolt: physicsOf(doc) === 'jolt', mind: all.some((e) => e.c?.mind), track: String(doc.settings?.sound?.track || ''), brought: uniq(all.map((e) => after(e.kind, 'figure:')).filter((id) => /^own-[0-9a-f]{12}$/.test(id || ''))),
     lifelike: uniq(all.map((e) => after(e.kind, 'figure:')).filter((id) => id && own[id]?.lifelike?.on)) };      // (lifelike: characters placed in it whose body is the open character kit's: figure/lifelike.js)
 }
 
@@ -58,6 +59,8 @@ export const PARTS = [
   // (people and animals: a phone begins with the second fineness and the small pictures, a processor with the third; whoever stands far off is drawn simpler still, from the files after those)
   { id: 'people', says: /^assets\/people\//, of(U, add, { man }) { for (const id of U.people) { const d = man.people[id], n = d.lods.length; d.lods.forEach((l, i) => add(d.dir + l.file, (i >= Math.min(n - 1, 0) ? 'c' : '') + (i >= Math.min(n - 1, 1) ? 'p' : '') + (i >= Math.min(n - 1, 2) ? 's' : ''), `p-${id}${i ? '-s' : ''}`)); pictures(d, add, 'p-' + id); } } },
   { id: 'animals', says: /^assets\/animals\//, of(U, add, { man }) { for (const id of U.animals) { const d = man.animals[id], n = d.lods.length; for (const [i, on] of [[0, 'c'], [1, 'p'], [2, 's']]) add(d.dir + d.lods[Math.min(n - 1, i)].file, on, `n-${id}${i ? '-s' : ''}`); pictures(d, add, 'n-' + id); if (U.bare.includes(id)) { add(d.dir + d.bare.file, ALL, `n-${id}-bare`); add(d.dir + d.bare.picture, ALL, `n-${id}-bare`); } } } },
+  { id: 'wild', says: /^assets\/critters\//, of(U, add) { for (const id of U.wild) { add(`assets/critters/${id}.bin`, ALL, 'w-' + id); add(`assets/critters/${id}.webp`, ALL, 'w-' + id); } } },
+  { id: 'light', says: /^assets\/light\//, of(U, add) { for (const id of U.light) add(lightFile(id), ALL, 'l-' + id); } },
   { id: 'heroes', says: /^assets\/heroes\//, async of(U, add, { man, read, binary }) { for (const id of U.heroes) await baked(man.heroes[id].file, 'h-' + id, add, read, binary); } },
   { id: 'sets', says: /^assets\/sets\//, async of(U, add, { man, read, binary }) { for (const id of U.sets) await baked(man.sets[id].file, 's-' + id, add, read, binary); if (binary && U.sets.length) for (const f of ['basis_transcoder.js', 'basis_transcoder.wasm']) add('vendor/three/addons/libs/basis/' + f, ALL, null); } },
   { id: 'surfaces', says: /^assets\/materials\//, of(U, add, { man }) { for (const id of U.surfaces) { const d = man.materials[id]; d.files.forEach((f) => add(d.dir + f, d.small ? CARD : ALL, 'm-' + id)); (d.small || []).forEach((f, i) => add(d.dir + f, i ? 'p' : PHONE, `m-${id}-s`)); } } },
@@ -66,6 +69,9 @@ export const PARTS = [
   { id: 'trees', says: /^assets\/trees\/afar\d\.webp$/, of(U, add) { for (const [i, on] of U.trees) add(`assets/trees/afar${i}.webp`, on, 't-trees-' + i); } },
   // (its way of growing and its sixteen trees are in the code of every game, so its licence goes with every game)
   { id: 'ez', says: /^(\.\.\/)*vendor\/ez-tree\//, of(U, add) { add('vendor/ez-tree/LICENSE.txt', '', null); } },
+  // (what grows hair through a model is the studio's: a game carries only what was grown, in its world. The licence of the eyes goes with whoever has such eyes)
+  { id: 'mane', says: /^(\.\.\/)*vendor\/mesh2hair\//, of() {} },
+  { id: 'eyes', says: /^(\.\.\/)*vendor\/charbaby\//, of(U, add) { if (U.lifelike.length) add('vendor/charbaby/LICENSE.txt', '', null); } },
   { id: 'jolt', says: /^(\.\.\/)*vendor\/jolt\//, of(U, add) { if (U.jolt) { add('vendor/jolt/jolt-physics.wasm.js', ALL, null); add('vendor/jolt/jolt-physics.wasm.wasm', ALL, 'x-jolt'); add('vendor/jolt/LICENSE.txt', '', null); } } },
   // (the open character kit of the Kawabe page: its three files as they were published, and what must go wherever they go: both licences, Meta's notice, and the page that says how the files are laid out)
   { id: 'lifelike', says: /^assets\/lifelike\//, of(U, add) { if (U.lifelike.length) { for (const f of LIFE_FILES) add(LIFE_DIR + f, ALL, 'k-lifelike'); for (const f of LIFE_ALSO) add(f, '', null); } } },
@@ -93,9 +99,11 @@ export function catalogueOf(man, U) {
 // what the page itself stands on, in every game
 export const LIBRARIES = {
   three: { who: 'three.js', what: 'draws it', licence: 'MIT', line: 'three.js, \u00a9 three.js authors, MIT licence.' }, rapier: { who: 'Rapier', what: 'moves it', licence: 'Apache-2.0', line: 'Rapier by Dimforge, Apache License 2.0.' },
+  wild: { who: 'Kawabe', what: 'its animals of field and wood', licence: '\u00a9 2026 rUv', line: 'Animals of field and wood: from the Kawabe game (github.com/ruvnet/kawabe), \u00a9 2026 rUv.' },
   meshopt: { who: 'meshoptimizer', what: 'unpacks its people', licence: 'MIT', line: 'meshoptimizer, \u00a9 Arseny Kapoulkine, MIT licence.' },
   blocks: { who: 'Material Maker', what: 'the blocks its materials are made of', licence: 'MIT', line: 'Materials put together from the blocks of Material Maker, \u00a9 2018-present Rodolphe Suescun and contributors, MIT licence.' },
   ez: { who: 'EZ-Tree', what: 'how some of its trees grow their limbs', licence: 'MIT', line: 'Trees grown by the method and settings of EZ-Tree, \u00a9 2024 Daniel Greenheck, MIT licence.' },
+  mane: { who: 'mesh-2-hair', what: 'hair grown through a model', licence: 'MIT', line: 'Hair from a model: strands grown by mesh-2-hair, \u00a9 2026 VibeGameEngine, MIT licence.' }, eyes: { who: 'charbaby', what: 'ideas for eyes and skin', licence: 'MIT', line: 'Eyes and skin of lifelike people: after ideas of charbaby, \u00a9 2026 charbaby contributors, MIT licence.' },
   kit: { who: 'Kawabe open character kit', what: 'its lifelike people', licence: 'MIT', line: 'Lifelike people: the open character kit of Kawabe, \u00a9 2026 rUv, MIT licence (assets/lifelike/LICENSE-kit.txt).' }, mhr: { who: 'Momentum Human Rig', what: 'the body under them', licence: 'Apache-2.0', line: 'Their body is derived from the Momentum Human Rig (MHR), \u00a9 Meta Platforms, Inc. and affiliates, Apache License 2.0; changed as assets/lifelike/cast/kit-NOTICE.txt says.' }, jolt: { who: 'Jolt Physics', what: 'moves it', licence: 'MIT', line: 'Jolt Physics, \u00a9 Jorrit Rouwe, and JoltPhysics.js, MIT licence.' }, fann: { who: 'ruv-FANN', what: 'what learns in it', licence: 'MIT', line: 'ruv-FANN by rUv, MIT licence.' },
 };
 const several = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0] || ''), low = (s) => s[0].toLowerCase() + s.slice(1);
@@ -106,10 +114,10 @@ export function thanksOf(doc, man) {
   const nvidia = U.models.filter((id) => !man.assets[id].credit); if (nvidia.length) out.push({ who: 'NVIDIA', what: several(uniq(nvidia.map((id) => low(man.assets[id].label || id)))), licence: 'CC BY 4.0', line: man.attribution || 'NVIDIA SimReady Assets, (c) NVIDIA Corporation, CC BY 4.0. Converted and simplified.' });
   said(man.assets, U.models); said(man.people, U.people); said(man.animals, U.animals); said(man.materials, U.surfaces); said(man.sets, U.sets); said(man.heroes, U.heroes); for (const [credit, what] of by) out.push({ who: '', what: several(uniq(what.map(low))), licence: '', line: `${uniq(what).join(', ')}: ${low(credit)}.` });
   const people = things(doc).some((e) => e.kind.startsWith('figure:')); if (people || things(doc).some((e) => /^(hamlet|plant|nature):/.test(e.kind))) out.push({ who: 'Kawabe', what: 'how people move, plants and the hamlet', licence: '', line: 'People\u2019s motion, plants and the hamlet\u2019s buildings: from Kawabe, by rUv.' });
-  out.push(LIBRARIES.three, U.jolt ? LIBRARIES.jolt : LIBRARIES.rapier); if (U.jolt) out.push(LIBRARIES.rapier); if (U.people.length || U.animals.length) out.push(LIBRARIES.meshopt); if (U.lifelike.length) out.push(LIBRARIES.kit, LIBRARIES.mhr); if (U.blocks) out.push(LIBRARIES.blocks); if (U.ez) out.push(LIBRARIES.ez); if (U.mind) out.push(LIBRARIES.fann); return out;
+  if (U.wild?.length) out.push(LIBRARIES.wild); out.push(LIBRARIES.three, U.jolt ? LIBRARIES.jolt : LIBRARIES.rapier); if (U.jolt) out.push(LIBRARIES.rapier); if (U.people.length || U.animals.length) out.push(LIBRARIES.meshopt); if (U.lifelike.length) { out.push(LIBRARIES.kit, LIBRARIES.mhr, LIBRARIES.eyes); if (Object.values(doc.characters || {}).some((c) => c?.lifelike?.on && c.lifelike.mane)) out.push(LIBRARIES.mane); } if (U.blocks) out.push(LIBRARIES.blocks); if (U.ez) out.push(LIBRARIES.ez); if (U.mind) out.push(LIBRARIES.fann); return out;
 }
 // the licences of the libraries, as files that go with the game
-export const licencesOf = (U) => ['vendor/three/LICENSE', 'vendor/rapier/LICENSE.txt', 'vendor/meshopt/LICENSE.md', ...(U.jolt ? ['vendor/jolt/LICENSE.txt'] : []), ...(U.blocks ? ['assets/blocks/LICENSE.txt'] : []), 'vendor/ez-tree/LICENSE.txt', ...(U.mind ? ['vendor/ruv-fann/LICENSE.txt'] : [])];
+export const licencesOf = (U) => ['vendor/three/LICENSE', 'vendor/rapier/LICENSE.txt', 'vendor/meshopt/LICENSE.md', ...(U.jolt ? ['vendor/jolt/LICENSE.txt'] : []), ...(U.blocks ? ['assets/blocks/LICENSE.txt'] : []), 'vendor/ez-tree/LICENSE.txt', ...(U.lifelike.length ? ['vendor/charbaby/LICENSE.txt'] : []), ...(U.mind ? ['vendor/ruv-fann/LICENSE.txt'] : [])];
 
 // ------------------------------------------------------------------------------------------------ a few packs
 // Everything of a game is wanted together, so it lies by who asks for it and not by thing: what everybody asks for, what only a phone does, what only a computer does.

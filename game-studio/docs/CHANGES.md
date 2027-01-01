@@ -3,6 +3,132 @@
 Newest first. These are the notes written as the work went, release by release, in the words they were reported in.
 Figures such as "714 browser checks" are counts of the checks in `tests/` and `tests/browser/` that passed on that release.
 
+## Alpha 33: hair from a model, and living eyes
+
+_2027-01-01_
+
+- Hair from a model: a 3D model of a head lends its hair to somebody lifelike. Strands are grown through it by mesh-2-hair (MIT), gathered into at most 600 locks and laid on the character's own head; dyed, cut, waved and worn under a hat like any other. About 24 KB, kept with the world.
+- All its strands can be saved for Unreal (.abc) and Blender (.obj).
+- Eyes have depth, a glint and pupils that widen in the dark; they hold, glance, blink, and come back to you. Light comes through ears, and skin has pores from near. After ideas of charbaby (MIT).
+- Mended: the back of every head was bald under short hair. On a phone a sheet lay over the face one was working on.
+- charbaby's own work, a head from photographs, needs Blender and a CUDA card, and was not brought over.
+- Not tried by me on a real phone, a graphics card or Safari.
+- Checked: all 102 test files with no screen, twenty-four page checks on phone and desktop sizes, and the packed page itself.
+
+## Alpha 32: together, and under water
+
+_2027-01-01_
+
+- Playing together: others who have the page open are seen in your game, walking, on a board, under a wing, swimming, or as the ghost of a car. A word for a game, a list to join from, a count to start at once, and eight things to say.
+- Each page keeps its own game: nobody can push, strike or stop another. A game you publish has it on its own card, where its page has the capability "room".
+- One breath: a reef to swim and dive on, with nine pearls, corals, kelp, shoals, turtles, manta rays and jellyfish. Each pearl lets you stay under longer.
+- For building: the behaviour Swims, a land with a reef, and a shelf Under water. The chat knows them.
+- Tried between two pages of one browser. Not tried by me with two people on claude.ai, on a real phone, a graphics card or Safari.
+- Checked here: every Node suite, twenty-five page checks in a processor-drawn browser (one of them on High did not finish in its time), and the packed page by itself.
+
+## Alpha 31: down a mountain, and under a wing
+
+_2027-01-01_
+
+- First chair: a snowboard run with kickers, rails, turns, grabs and flips that are named and add up, and two riders who ride on their own.
+- Let go: the slope comes loose behind you, and an avalanche follows you down.
+- Leaf fall: hang under a wing off an autumn mountain. Where leaves turn in the air it rises, and carries you up to stars higher than where you began.
+- For building: a land made for riding, kickers, rails, an arch, loose snow and warm air on the shelf, and the behaviours Snowboards and Wing. The chat knows them.
+- Not tried by me on a real phone, a graphics card or Safari, and I cannot hear the board.
+- Checked here: every Node suite (the whole list, with its complaints mended and run again), a list of page checks in a processor-drawn browser, and the packed page by itself.
+
+## Alpha 30: a world that learns its own light
+
+_2027-01-01_
+
+- Press one button and in about half a minute a world knows its light: darker under eaves and in corners, colour thrown back by walls, at every hour of the day.
+- Every standing lamp too, with the shadows of what stands in its way. The hamlet lights 131 lamps at night with no lights of their own, on a phone as well.
+- What it learnt is a small network of 14 KB, kept with the world. 23 demos bring theirs.
+- Mended: a pond could leave a hole in the ground of the next world.
+- On this computer's processor a picture takes about a fifth to a quarter longer. Not tried on a real phone, a graphics card or Safari by me.
+- Checked: every test with no screen, 20 browser runs on phone and desktop sizes, and the packed page itself.
+
+## Alpha 29: animals, and the shape of a fight
+
+_2026-12-31_
+
+- Eighteen kinds of animals from the Kawabe game live in 33 demos: deer, foxes, hares, boar, monkeys, sheep, cows, a dog and a cat, cranes, gulls, an eagle and more. Shy ones run, a dog comes to you, birds fly up and settle again. None can be hurt.
+- They are on the shelf for any world, and a country laid round a world brings its own, by the season.
+- Fights have a balance that can be broken. Turn a few blows and the next one finishes it. Foes take turns instead of coming all at once, a glint warns of every blow, and time slows for an instant.
+- Court walls with tiled roofs and real gate doors stand where there were bare grey slabs.
+- Not tried on a real phone, a graphics card or Safari by me.
+- Checks: every demo played to its end by a player made of code (45 of 45), 19 runs in a browser at four screen sizes, and five more on the packed studio.
+
+## Alpha 28: a country round every world
+
+_2026-12-31_
+
+- Measured against the Kawabe game side by side, and brought up to it: soft air, mountains on the horizon, woods in layers, bushes and ferns where they begin, flowers, and ways worn through the grass.
+- One button lays it round any world, in spring, summer, autumn or winter. Claude in the chat can do it too, and so can a program through MCP. One step of undo takes it back.
+- 21 demos and the hamlet stand in such a country now, and every one that can be won still can be.
+- Nights: every lit window and lantern lights the ground before it, also on a phone, and eyes get used to the dark.
+- Not tried on a real phone, a graphics card or Safari by me.
+- Checks: every demo played to its end by a player made of code (45 of 45), 25 runs in a browser at four screen sizes, and six more on the packed studio.
+- Alpha 28.1: an empty world opened after a night is no longer white.
+
+## Alpha 27: ground that gives way
+
+_2026-12-31_
+
+- Snow, sand, clay and mud keep footprints, the ruts of wheels and the shapes of what falls. Snow fills up again while it snows, sand slides back, clay keeps every mark.
+- A cloth can be laid over whatever stands somewhere. It settles by itself, keeps its folds, and is laid again when the thing under it moves.
+- The camera can be less than perfect: old glass, the red glow of film, and a hand that is never quite still.
+- The light in the window: a house on a winter’s night, five logs to bring in through the snow, and a van that can be driven.
+- Found on the way: the new game could not be won, because its goal was a hidden thing and hidden things take no part in play. A player made of code found that out. Its lamps burned out the snow beside them; calmed.
+- Of the two checks of the tree grower that failed on an upright phone, one was the check’s own camera, too near to see all three trees. Another shows now: with the wind set to none, a picture of the tree still changes a little. Not yet found; alpha 26 does it too.
+- Checked: 18 browser runs and 17 suites without a page on the final code, six runs on the packed page.
+
+## The source is on GitHub
+
+_2026-12-31_
+
+- Pushed to ruvnet/arcadia, branch arcadia-game-studio, folder game-studio: alpha 26 without its models and pictures. The Rust engine there and the main branch are as they were.
+
+## Alpha 26: EZ-Tree, and things from outside
+
+_2026-12-31_
+
+- Trees can be grown by EZ-Tree’s numbers: its sixteen trees come out limb for limb as the original grows them, and files saved at eztree.dev open. Bark, leaves, wind and seasons are ours.
+- The arboretum shows all sixteen in a park; each has a post that says which numbers make it what it is.
+- Surfaces, things and skies come in from Poly Haven or from files. A studio you host yourself shows its whole shelf; on claude.ai, where a page may not fetch from other sites, you download there and open the file here.
+- Any .glb or .gltf of something that stands still becomes a thing of the world: thinned, with small pictures and a shape the physics knows, and kept in the world itself.
+- A photographed sky (.hdr) lights the world. Its sun is taken out of the picture and shines by itself, so that it throws shadows.
+- Found on the way: moving one of the new sliders changed the numbers but not the tree; the side rail said People while a tree was on the bench; a game made for claude.ai carried the code of all forty demo worlds and was three files over the limit. All mended.
+- Checked: 24 browser runs while it was made, 14 on the final code and nine on the packed page, and the suites without a page. Two checks of the tree grower fail on an upright phone only; they fail in alpha 25 as well, and are to be mended. The long check of materials on the finest setting did not end in its time after 26 good checks.
+- Afterwards the long check of materials ended on a phone’s size: 29 of 29.
+
+## Alpha 25: worlds of maths, materials of blocks
+
+_2026-12-31_
+
+- A shape can be written as a page of maths, a line for each shape: joined, cut, melted, twisted, repeated for ever, every copy different. The ground one walks on, the picture and the shadow all come from that page.
+- Two worlds are made that way: Driftstone, five islands in the air, and The hall without end, fifteen lines long.
+- The page has an editor with a cheat sheet, ready pages and a starter prompt; Claude and MCP clients write it too.
+- A material can be put together from blocks: cards with a picture of what each gives, and lines between them, by touch or by mouse. The 376 blocks are Material Maker’s (MIT), and its files open here.
+- The sample room shows twelve materials of our own made so. The world holds no picture of them, only their graphs, two kilobytes each.
+- Found on the way: both worlds of maths were won after two stars, since a star counts ten; one star lay on top of an arch where nobody could reach it; far trees laid their shade on empty air. All mended, and a test player now plays both to the end.
+- Checked in Chrome at three sizes: blocks 24 of 24 at each, maths 17 of 17 at each, the tabs, the studio, the shelves, the screen tool, the boards, and the page as it is put online, racing included. One check of the chat counted ten tools where there are twelve now; brought up to date. A dozen older checks still go. Not tried on a real phone, a graphics card or in Safari.
+- Afterwards the rest of the list ended: 26 browser runs. Two checks failed, both because they still counted ten of Claude’s tools and there are twelve; brought up to date in alpha 26.
+
+## Alpha 24: driving that looks like the picture
+
+_2026-12-31_
+
+- Fernholt Pass: a mountain road through a thick wood, with guard rails, double yellow lines, dappled shade and grey peaks in the haze. Eight events are on it.
+- Vesper, a black car of our own with a tall wing and a light bar from side to side. No real make or badge is in it.
+- The picture smears with speed at its edges and stays sharp on the car, the paint mirrors the crowns of the trees overhead, and a car darkens the road under it.
+- A round map that turns with the car, with the lines of the hills on it, and a dial of revs with the gear in its middle.
+- The two older circuits and the long road got the same blur, haze and paint.
+- Rails, lines and verges are words in the world file, so any circuit can become a mountain road.
+- The picture it was measured against comes from a video. On a graphics card it comes near; on a phone the shade under the trees is plainer and leaves are fewer.
+- Checked in Chrome at three sizes: racing 34 of 34 at each, driving, the tabs, publishing and the players without a failure, and the page as it is put online. On the first run there, one check of reversing failed; run again it passed. The long list of older checks still goes. Not tried on a real phone or in Safari.
+- Afterwards the rest of the lists ended: 40 browser runs and 14 heavy suites. One check failed: a list of worlds did not name the new one; mended in alpha 25.
+
 ## Alpha 23: racing on circuits
 
 _2026-12-31_

@@ -23,6 +23,7 @@ import { createClouds } from './render/clouds.js';
 import { createPipeline, TIERS, VIEWS } from './render/pipeline.js';
 import { createGovernor } from './render/governor.js';
 import { createSets } from './render/set.js';
+import { createLearned } from './render/learned.js';
 import { createLamps } from './render/lamps.js';
 import { createParticles } from './render/particles.js';
 import { createCrowd } from './render/crowd.js';
@@ -51,6 +52,7 @@ import { createChoice } from './physics-choice.js';
 import { createInput } from './input.js';
 import { carvingGround } from './land/ground.js';
 import { createSea } from './land/water.js';
+import { createBelow } from './deep/below.js';
 import { createStrikes } from './land/strikes.js';
 import { hasWaves } from './land/waves.js';
 import { letGo } from './render/behind.js';
@@ -120,7 +122,7 @@ export async function createEngine(opts = {}) {
   // whatever is still there when the physics changes over gets a body in the new one
   E.physics = createChoice(P, (next) => { P = E.P = next; for (const e of E.entities) { const t = e.pos; e.body = P.body(e.def, { pos: [t.x, t.y, t.z], quat: e.quat, fixed: e.fixed, sensor: !e.solid, sleeping: true, owner: e, scale: e.scale }); } });
   E.softs = createSofts(E);      // cloth and soft balls (render/soft.js)
-  E.lamps = createLamps(E, scene);
+  E.lamps = createLamps(E, scene); E.learned = createLearned(E, scene);      // (the light a world has learnt: light/learn.js)
   E.parts = createParticles(E);      // smoke, rain, sparks: nothing is made until a world has some
   tech.uses('air', () => !!E.look.air); tech.uses('clouds', () => !!E.look.cloud); tech.uses('cloudshade', () => (E.look.cloud?.shadow || 0) > 0);
   E.skids = createSkids(E, world);
@@ -145,6 +147,7 @@ export async function createEngine(opts = {}) {
   E.press = createPress(LOW ? { n: 128, span: 32 } : {}); E.meadow = null; let meadow = null;
   E.levelEye = null;      // (for the tour that looks for jumps, tests/browser/tour.mjs: how fine things are drawn goes by how far they are from here, while the picture stays where it is)
   E.withMeadow = () => (meadow ||= import('./grass/meadow.js').then((m) => (E.meadow = m.createMeadow(E))));
+  E.base = opts.base || '';
   E.animals = createAnimals(E, { base: opts.base, patience: opts.patience, texture });      // animals on four legs (animal/animals.js)
   E.place = null;      // the set this world stands in, if it does (scene.js): whoever walks there asks it for the ground underfoot and the light in mid-air
   E.groundAt = (x, y, z) => { const S = E.place; if (!S?.heightAt) return y; const p = S.object?.parent?.position; return S.heightAt(x - (p?.x || 0), z - (p?.z || 0)) + (p?.y || 0); };
@@ -248,6 +251,8 @@ export async function createEngine(opts = {}) {
   };
   // ground with a shape (terrain.js): the mesh that is drawn, the heightfield things stand on, and the water lying in it.
   // o: { terrain, color(x, z, h, ny) -> [r, g, b], friction, water (the world's water settings), kind, snow (land/ground.js) }
+  // a world in which somebody can swim: what an eye under its water sees (deep/below.js). Asked for before the world's shaders are made; in any other world there is nothing of it
+  E.below = null; E.swimmable = (on) => { if (!!E.below === !!on) return; if (on) E.below = sky.below = createBelow(E); else { E.below.dispose(); E.below = sky.below = null; } };
   E.land = null; E.sea = null;      // the ground when it is carved (land/ground.js), and the water when it has waves (land/water.js)
   E.strikes = createStrikes(E);      // white water where a swell runs against a rock (land/strikes.js)
   // (shapingGround: the same in small pieces, steps.js. Nothing is put into the world before all of it is made, so it can be left off anywhere)
@@ -376,7 +381,7 @@ export async function createEngine(opts = {}) {
     if (E.fixedCam) return { eye: [...E.fixedCam.eye], target: [...E.fixedCam.target] };
     const cam = E.cam, cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     const eye = [cam.tx + Math.sin(cam.yaw) * cp * cam.dist, cam.ty + sp * cam.dist, cam.tz + Math.cos(cam.yaw) * cp * cam.dist];
-    if (E.terrain) eye[1] = Math.max(eye[1], E.terrain.heightAt(eye[0], eye[2]) + 0.45, E.mayDive ? -1e9 : (E.sea ? E.sea.heightAt(eye[0], eye[2]) + 0.15 : E.waterY) + 0.3);      // the camera stays above the hills and the water
+    if (E.terrain) eye[1] = Math.max(eye[1], E.terrain.heightAt(eye[0], eye[2]) + 0.45, E.mayDive || E.dived ? -1e9 : (E.sea ? E.sea.heightAt(eye[0], eye[2]) + 0.15 : E.waterY) + 0.3);      // the camera stays above the hills and the water
     return { eye, target: [cam.tx, cam.ty, cam.tz] };
   }
   // Has the camera come right up against somebody who stands at x, y, z? Their body would fill the picture: they are not drawn while it is there.
@@ -455,7 +460,7 @@ export async function createEngine(opts = {}) {
     if ((L.hand || 0) > 0.01 && !E.steadyHand) { const t = E.time, h = L.hand, w = (a, b, c) => Math.sin(t * a + c) * 0.6 + Math.sin(t * b + c * 1.7) * 0.4, d = Math.hypot(target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]) || 1, k = h * d * 0.012, q = h * d * 0.0011; target[0] += w(0.71, 1.63, 0) * k + w(7.3, 11.9, 2) * q; target[1] += w(0.83, 1.37, 4) * k * 0.7 + w(8.9, 12.7, 1) * q; target[2] += w(0.67, 1.51, 2) * k; eye[1] += w(0.53, 1.13, 3) * h * 0.012; }
     VP = M.mul(M.persp(fov, asp, near, E.far), M.lookAt(eye, target, up));
     camera.fov = fov * 180 / Math.PI; camera.near = near; camera.far = E.far; camera.updateProjectionMatrix(); camera.position.set(eye[0], eye[1], eye[2]); camera.up.set(up[0], up[1], up[2]); camera.lookAt(target[0], target[1], target[2]); camera.updateMatrixWorld();
-    sky.far = E.far; sky.eye = eye; sky.viewer = camera; sky.update(E.hour, target, L.shadowReach ?? clamp((cam.full || cam.dist) * 1.25 + 2.5, 6, 62), L, E.rig); if (!tech.on('ibl')) scene.environmentIntensity = 0; sky.shade(tech.on('shadows') ? 1 : 0); E.night = sky.night; E.lamps.update(E.hero || target, E.paused ? 0 : dt, sky.night); sky.setLamp(E.lamp, E.lampCol || [0, 0, 0]); renderer.toneMappingExposure = (opts.exposure ?? 1) * sky.exposure * (L.exposure ?? 1);
+    sky.far = E.far; sky.eye = eye; sky.viewer = camera; sky.update(E.hour, target, L.shadowReach ?? clamp((cam.full || cam.dist) * 1.25 + 2.5, 6, 62), L, E.rig); if (!tech.on('ibl')) scene.environmentIntensity = 0; sky.shade(tech.on('shadows') ? 1 : 0); E.night = sky.night; E.learned.update(sky, L.learned ?? 1); E.lamps.update(E.hero || target, E.paused ? 0 : dt, sky.night); sky.setLamp(E.lamp, E.lampCol || [0, 0, 0]); renderer.toneMappingExposure = (opts.exposure ?? 1) * sky.exposure * (L.exposure ?? 1);
     // sets: their lanterns follow whoever is being followed, and their stored light is weighed as the light is now
     for (const e of E.entities) {
       if (!e.set) continue; const R = e.set.rig, s = e.set.surf.rig; if (!R) continue;
@@ -472,13 +477,14 @@ export async function createEngine(opts = {}) {
     U.time.value = E.time; U.wind.value = tech.on('wind') ? L.sway : 0; U.dusk.value = sky.dusk; U.night.value = sky.night; U.autumn.value = L.autumn; U.snow.value = L.snow; U.living.value = L.living || 0; U.blossom.value = L.blossom; U.reach.value = !tech.on('wetband') ? 0 : E.sea ? 0.05 + (E.sea.waves.plain || E.sea.waves).crest * 0.7 : 0.06; U.waterY.value = E.waterY ?? -1000; U.sunDir.value.set(sky.dir[0], sky.dir[1], sky.dir[2]); U.sunColor.value.copy(sky.sun.color).multiplyScalar(sky.sun.intensity);
     // (whoever chooses by where things are seen from goes by the view that is held, while one is: render/see.js freeze)
     const by = E.see?.frozen || camera, from = by === camera ? E.levelEye || eye : by.position.toArray();
-    E.land?.light?.(sky.dir); E.sea?.update(); if (E.meadow?.on) E.meadow.update(from, E.paused ? 0 : dt, by);
+    E.land?.light?.(sky.dir); E.sea?.update();
+    if (E.below) { const lv = E.waterY ?? -1e9, under = (E.dived || !!E.fixedCam) && eye[1] < lv, sc = U.sunColor.value, w = E.waterLook || {}; E.below.set({ on: under, level: lv, colour: w.colour, clear: w.clear, day: Math.min(1.25, 0.05 + 0.20 * (1 - sky.night) + 0.28 * (sc.r * 0.3 + sc.g * 0.6 + sc.b * 0.1)) }); for (const s of E.statics) { if (s.sea?.mesh && under) s.sea.mesh.visible = false; if (s.water) s.water.visible = !under; } } if (E.meadow?.on) E.meadow.update(from, E.paused ? 0 : dt, by);
     const h = E.hero; U.hero.value.set(h ? h[0] : 0, h ? h[1] : 0, h ? h[2] : 0, h ? 1 : 0); U.eye.value.set(eye[0], eye[1], eye[2]);
     // (by now the sky has said what light the clouds stand in, or that none are to be drawn; what glows with the sun behind it, a blade of grass, glows less in their shade)
     if (clouds?.on) clouds.update({ time: E.time, key: sky.dir, ...sky.cloudLight }); { const C = !SOFT && clouds?.on && sky.cloudLight; pipe.setClouds(C ? clouds : null, sky.distance, sky.sun, C && C.shade > 0); if (C) U.sunColor.value.multiplyScalar(1 - clouds.at(target[0], target[2], target[1]) * C.shade); }
     pipe.set({ bloom: L.bloom * 0.5 + 0.2 * sky.dusk, dof: L.dof * 0.6, focus: L.focus ?? cam.dist, range: (L.focus ?? cam.dist) * 0.55 + 1.5, time: E.time });
     if (E.grove && world.visible) E.grove.update(from, E.paused ? 0 : dt, by);      // grown trees: which are near, which far
-    E.underfoot.on = (pipe.tier === 'low' || pipe.tier === 'minimal') && tech.on('contact'); for (const f of draw) f(dt); E.underfoot.step(); E.skids.step();
+    E.underfoot.on = (pipe.tier === 'low' || pipe.tier === 'minimal') && tech.on('contact') && !E.below?.on; for (const f of draw) f(dt); E.underfoot.step(); E.skids.step();
     if (dt > 0 && !E.paused) { E.strikes.step(dt); E.parts.step(dt); } E.parts.draw(); pipe.setSpecks(E.parts.used() && tech.on('particles') ? E.parts : null);
     E.buildings.update(eye, fov, E.paused);
     let any = false; for (const o of overlay.children) if (o.visible) { any = true; break; }
@@ -514,7 +520,8 @@ export async function createEngine(opts = {}) {
   // what is looked at: the finished picture, or one thing about it ('clay' form and light without colour, 'wireframe', 'normals', 'ao', 'overdraw')
   Object.defineProperty(E, 'view', { get: () => pipe.view, set: (v) => { pipe.setView(VIEWS.includes(v) ? v : 'final'); U.clay.value = pipe.view === 'clay' ? 1 : 0; } });
   function tick(now) {
-    const dt = Math.max(0, Math.min(SOFT ? 0.25 : 0.1, (now - last) / 1000)); last = now;
+    let dt = Math.max(0, Math.min(SOFT ? 0.25 : 0.1, (now - last) / 1000)); last = now; if (E.slow) { E.slow.t -= dt; if (E.slow.t <= 0) E.slow = null; else if (!E.paused) dt *= E.slow.k; }      // (an instant in which time runs slow: play/balance.js asks for it)
+
     if (!idle) E.frameMs += (dt * 1000 - E.frameMs) * 0.05;
     if (E.hourTarget != null) { let dh = ((E.hourTarget - E.hour) % 24 + 36) % 24 - 12; E.hour = (E.hour + dh * Math.min(1, dt * 1.6) + 24) % 24; if (Math.abs(dh) < 0.01) E.hourTarget = null; }
     if (!E.paused) {

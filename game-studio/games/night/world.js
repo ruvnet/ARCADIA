@@ -11,7 +11,7 @@ export function nightWorld(cat) {
   const has = (kind) => !!cat.kinds[kind], add = (kind, x, z, o = {}) => { if (has(kind)) ops.push({ op: 'add', entity: { kind, pos: [x, o.y || 0, z], ...o, y: undefined } }); };
   const quest = ['clear 3 | Hold the court: three are coming out of the dark', 'clear 7 | Four more, from the east', 'clear 12 | The last five, from every side'].join('\n');
   for (const [k, v] of Object.entries({ 'ground.type': 'meadow', 'ground.size': 160, 'ground.grass': 14000, hour: 21.6, 'look.fog': 0.009, 'look.bloom': 0.8, 'look.dof': 0.25, 'look.skyLight': 2.6, 'look.exposure': 1.35, 'look.mist': 0.12, 'look.mistTop': 2.2, 'look.split': 0.35,
-    'camera.mode': 'follow', 'camera.dist': 12, 'camera.pitch': 23, 'game.goal': 'quest', 'game.quest': quest, 'game.lives': 3, 'game.title': 'The long night',
+    'camera.mode': 'follow', 'camera.dist': 12, 'camera.pitch': 23, 'game.goal': 'quest', 'game.balance': true, 'game.quest': quest, 'game.lives': 3, 'game.title': 'The long night',
     'game.brief': 'Three waves come for the shrine before dawn. Hold the court with your staff.', 'sound.music': 'village', 'sound.tune': 2, 'sound.air': 'meadow' })) ops.push({ op: 'set', id: 'world', path: 'settings.' + k, value: v });
 
   // -- the court: a shrine with its lanterns, a brazier each side of it, and a bell house to the west, clear of the ways in

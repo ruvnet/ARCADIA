@@ -99,3 +99,8 @@ world, use **Clear what lies about**.
 `engine/build/`: `grammar.js` (rules to parts), `parts.js` and `roofs.js` (parts to meshes), `solid.js` (the mesh), `shapes.js` (what is drawn many times), `stuff.js` and `skin.js` (finishes and
 their material), `raise.js` (levels, shade, wear, colliders), `houses.js`, `town.js`, `props.js`, `scatter.js`, `dress.js` (the sets), `kinds.js` (kinds for the kit), `draw.js` (what is drawn), `work.js` (what the
 studio, the chat and MCP call). `tools/build_look.mjs` draws any of it without a browser; `tools/build_thumbs.mjs` makes the shelf's pictures. `tests/build.test.mjs` holds the proofs.
+
+## Walls and gates (alpha 29)
+
+`build:wall` has a `style`: `plain`, or `tiled roof`, a court wall on a foot of stone, plaster between timber posts, with a little roof of tiles. `build:doors` are two leaves of boards with rails and studs; give them
+*Moves* or *Opens with a key* and they are a gate.

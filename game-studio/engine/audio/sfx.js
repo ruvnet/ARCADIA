@@ -32,6 +32,9 @@ export const SFX = {
   // water: a board that goes hard round or is thrown round at the lip, one that takes a wave, somebody falling in, the roar of the wave itself (gamesound.js asks for that over and over: it swells and sinks away)
   carve: (x) => { const s = 0.5 + 0.5 * (x.o.strength ?? 0.5); x.Z({ gain: 0.5 * s, a: 0.03, d: 0.34, filter: 'bandpass', f: 1500, to: 4200, sweep: 0.2, q: 0.6 }); return x.Z({ kind: 'pink', gain: 0.5 * s, a: 0.02, d: 0.4, filter: 'lowpass', f: 1400, to: 500, sweep: 0.4 }); },
   caught: (x) => x.Z({ kind: 'pink', gain: 0.5, a: 0.16, d: 0.6, filter: 'bandpass', f: 500, to: 1500, sweep: 0.5, q: 0.6 }),
+  paddled: (x) => { x.Z({ kind: 'pink', gain: 0.30, a: 0.05, d: 0.26, filter: 'bandpass', f: 620, to: 1700, sweep: 0.25, q: 0.6 }); return x.Z({ at: 0.16, gain: 0.10, a: 0.03, d: 0.22, filter: 'bandpass', f: 2400, to: 1200, sweep: 0.2, q: 0.7 }); },
+  bubbles: (x) => { let n; for (let i = 0; i < 5; i++) { const at = i * 0.07 + x.R() * 0.03, f = 320 + x.R() * 420; n = x.T({ type: 'sine', f, to: f * 2.1, at, a: 0.006, d: 0.06, gain: 0.10 }); } return n; },
+  gasp: (x) => { x.Z({ gain: 0.34, a: 0.05, d: 0.34, filter: 'bandpass', f: 900, to: 2300, sweep: 0.3, q: 1.1 }); return x.Z({ at: 0.42, gain: 0.2, a: 0.04, d: 0.3, filter: 'bandpass', f: 1500, to: 700, sweep: 0.3, q: 1 }); },
   splashed: (x) => { x.Z({ kind: 'brown', gain: 0.8, a: 0.01, d: 0.55, filter: 'lowpass', f: 900, to: 220, sweep: 0.5 }); x.Z({ gain: 0.42, a: 0.012, d: 0.5, filter: 'bandpass', f: 2600, to: 900, sweep: 0.45, q: 0.5 }); return x.Z({ at: 0.25, kind: 'pink', gain: 0.34, a: 0.2, d: 1.1, filter: 'lowpass', f: 700, to: 260, sweep: 1 }); },
   roar: (x) => { x.Z({ kind: 'brown', gain: 0.55, a: 0.45, d: 0.9, filter: 'lowpass', f: 340 + 120 * x.R() }); return x.Z({ kind: 'pink', gain: 0.20, a: 0.4, d: 0.85, filter: 'bandpass', f: 1100 + 500 * x.R(), q: 0.5 }); },
   swing: (x) => x.Z({ gain: 0.7, a: 0.03, d: 0.13, filter: 'bandpass', f: 520, to: 2600, sweep: 0.13, q: 1.4 }),
@@ -80,6 +83,9 @@ export const SFX = {
   // -- a settlement: something built (two knocks of a mallet and a note), someone come, someone gone
   build: (x) => { for (const at of [0, 0.12]) { x.Z({ at, gain: 0.42, d: 0.04, filter: 'lowpass', f: 2400 }); x.T({ at, f: 215, to: 150, glide: 0.05, gain: 0.22, d: 0.07 }); } return x.T({ at: 0.25, type: 'triangle', f: N(76), gain: 0.15, a: 0.006, d: 0.26 }); },
   arrive: (x) => { x.T({ type: 'triangle', f: N(79), gain: 0.12, a: 0.006, d: 0.16 }); return x.T({ at: 0.11, type: 'triangle', f: N(84), gain: 0.13, a: 0.006, d: 0.3 }); },
+  // -- a foe who has lost their balance, and one who is finished (play/balance.js)
+  broken: (x) => { x.Z({ gain: 0.3, d: 0.12, filter: 'bandpass', f: 1500 }); x.T({ type: 'triangle', f: 420, to: 190, glide: 0.14, gain: 0.2, d: 0.2 }); return x.T({ at: 0.08, type: 'triangle', f: N(83), gain: 0.1, a: 0.004, d: 0.3 }); },
+  finisher: (x) => { x.Z({ gain: 0.5, d: 0.16, filter: 'lowpass', f: 1400 }); x.T({ f: 150, to: 52, glide: 0.18, gain: 0.34, d: 0.3 }); return x.T({ at: 0.03, type: 'triangle', f: N(88), to: N(76), glide: 0.3, gain: 0.12, a: 0.003, d: 0.5 }); },
   leave: (x) => { x.T({ type: 'triangle', f: N(76), gain: 0.12, a: 0.006, d: 0.18 }); return x.T({ at: 0.13, type: 'triangle', f: N(71), gain: 0.12, a: 0.006, d: 0.36 }); },
 };
 export const SOUNDS = Object.keys(SFX);
@@ -92,8 +98,10 @@ export const FOR_EVENT = { pickup: (d) => (d && d.give === 'health' ? 'heart' : 
   alter: (d) => (d && d.season ? 'toll' : 'go'), calm: () => 'heart', echo: () => 'bell',      // a year that turns, somebody who goes to their rest, a small bell heard further on (play/alter.js, calm.js, echo.js)
   wind: () => 'draw', aside: () => 'miss', block: (d) => (d && d.stick ? 'clack' : 'block'),      // a stick drawn back, a step out of its way, a stick that meets a stick (play/spar.js)
   yard: () => 'arrive', choose: () => 'click', cannot: () => 'tick', raised: () => 'build', grown: () => 'step', arrives: () => 'arrive',      // the player builds: the card is there, a thing in hand, no room for it, it stands, the village has grown, somebody moves in (play/raise.js)
-  wipeout: () => 'splashed', kickout: () => 'carve', standup: () => 'land', landed: () => 'splashed', move: (d) => (d.k === 'tube' || d.k === 'air' ? 'star' : (d.v || 0) > 0.4 ? 'gem' : 'step'), wave: () => 'lap', combo: (d) => ((d.points || 0) > 4000 ? 'win' : 'coin'), 'combo-lost': () => 'thud', stoked: () => 'star', goal: () => 'bell',      // surfing (play/surf.js)
+  wipeout: () => 'splashed', kickout: () => 'carve', standup: () => 'land', landed: (d) => (d && d.snow ? 'land' : 'splashed'), move: (d) => (d.k === 'tube' || d.k === 'air' ? 'star' : (d.v || 0) > 0.4 ? 'gem' : 'step'), wave: () => 'lap', combo: (d) => ((d.points || 0) > 4000 ? 'win' : 'coin'), 'combo-lost': () => 'thud', stoked: () => 'star', goal: () => 'bell',      // surfing (play/surf.js)
   'sea-leap': () => 'carve', 'sea-splash': () => 'splashed', 'sea-blow': () => 'snort', 'sea-breach': () => 'burst', 'sea-crash': () => 'splashed', 'sea-flush': () => 'carve',      // who else is in the water (surf/life.js)
+  'splash-in': () => 'splashed', 'splash-out': () => 'paddled', stroke: () => 'paddled', dive: () => 'splashed', surface: (d) => (d && d.gasp ? 'gasp' : 'paddled'), bubbles: () => 'bubbles', kick: (d) => (d && d.under ? 'bubbles' : 'paddled'), spent: () => 'hurt',      // swimming (play/swim.js)
+  'ride-on': () => 'carve', rail: () => 'clack', fell: () => 'thud', avalanche: () => 'roar',      // on snow (play/slope.js)
   tap: (d) => (d && d.grade === 'stray' ? 'tick' : d && d.lane ? 'clack' : 'thud'), run: () => 'star',      // a note struck in time with the music, low or high, or nothing struck; a long row of them (play/taps.js)
   light: () => 'tick', sector: (d) => (d && d.off != null && d.off <= 0 ? 'coin' : 'tick'), off: () => 'miss', drifted: (d) => ((d.n || 0) > 200 ? 'star' : 'step'),      // a circuit: a lamp comes on, a third of the lap is driven, the road is left, a slide is over (race/race.js)
   timer: () => 'trigger', count: () => 'tick', counted: () => 'step' };      // a rule's moment: a timer going off, a counter counting one, a counter at its count

@@ -38,6 +38,7 @@
 <link rel="stylesheet" href="studio/ui/gameui.css">
 <link rel="stylesheet" href="studio/ui/nav.css">
 <link rel="stylesheet" href="studio/ui/toasts.css">
+<link rel="stylesheet" href="studio/ui/together.css">
 <link rel="stylesheet" href="studio/ui/boot.css">
 <link rel="stylesheet" href="studio/ui/loading.css">
 <link rel="stylesheet" href="studio/ui/motion.css">
@@ -60,6 +61,7 @@
     <select id="hudLook" class="select" title="How the game looks while it is played">
       <option value="auto">Match the game</option><option value="yard">Yard</option><option value="coinop">Coin-op</option><option value="storybook">Storybook</option><option value="visor">Visor</option><option value="pitlane">Pit lane</option><option value="quiet">Quiet</option><option value="console">Console</option><option value="hairline">Hairline</option>
     </select></label>
+  <button class="tb" id="bTogether" type="button" hidden><span data-icon="group"></span><span class="lbl">Together</span></button>
   <button class="iconbtn" id="bSound" type="button" role="switch" aria-checked="true" title="Sound is on"><span data-icon="sound"></span><span class="sr-only">Sound</span></button>
   <button class="iconbtn" id="bUndo" type="button" title="Undo (Ctrl+Z)" disabled><span data-icon="undo"></span><span class="sr-only">Undo</span></button>
   <button class="iconbtn" id="bRedo" type="button" title="Redo (Ctrl+Shift+Z)" disabled><span data-icon="redo"></span><span class="sr-only">Redo</span></button>
@@ -141,7 +143,7 @@
       <div class="player-goes"><button id="playerGo" class="play player-go" type="button">Play</button><button id="playerNew" class="tb btn--large player-new" type="button" hidden>Start again</button></div>
       <div id="playerSurf" class="player-surf" hidden></div>
       <p id="playerHow" class="how"></p>
-      <div id="playerMenu" class="player-menu"><button type="button" data-do="sound" aria-pressed="true">Sound is on</button><button type="button" data-do="film" hidden>Watch your ride</button><button type="button" data-do="tricks" hidden>Tricks</button><button type="button" data-do="settings">Settings</button><button type="button" data-do="credits">Credits</button><button type="button" data-do="full">Full screen</button><button type="button" data-do="plans" hidden>Who plans their days</button><button type="button" data-do="back" hidden>Back to the studio</button></div>
+      <div id="playerMenu" class="player-menu"><button type="button" data-do="sound" aria-pressed="true">Sound is on</button><button type="button" data-do="film" hidden>Watch your ride</button><button type="button" data-do="tricks" hidden>Tricks</button><button type="button" data-do="others" hidden>Play with others</button><button type="button" data-do="settings">Settings</button><button type="button" data-do="credits">Credits</button><button type="button" data-do="full">Full screen</button><button type="button" data-do="plans" hidden>Who plans their days</button><button type="button" data-do="back" hidden>Back to the studio</button></div>
     </div>
     <div id="playerLeaf" class="player-leaf" hidden></div>
     <p id="playerCredit" class="credit"></p>

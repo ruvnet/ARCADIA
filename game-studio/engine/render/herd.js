@@ -18,13 +18,14 @@ export function createHerd(E, o) {
   let coats = null, sheet = null;
 
   const bone = attribute('bone', 'vec4'), P = attribute('position', 'vec3'), N0 = attribute('normal', 'vec3');
-  const row = (r, before) => { const y = int(instanceIndex).add(before ? most : 0), at = (b) => textureLoad(tex, ivec2(int(b.add(0.5)).mul(3).add(r), y)); return mix(at(bone.x), at(bone.y), bone.z); };
+  const four = mesh.joints ? attribute('joints', 'vec4') : null, share4 = four ? attribute('shares', 'vec4') : null;      // (a body with a real skeleton: each corner follows up to four bones: creatures/wild.js)
+  const row = (r, before) => { const y = int(instanceIndex).add(before ? most : 0), at = (b) => textureLoad(tex, ivec2(int(b.add(0.5)).mul(3).add(r), y)); if (four) return at(four.x).mul(share4.x).add(at(four.y).mul(share4.y)).add(at(four.z).mul(share4.z)).add(at(four.w).mul(share4.w)); return mix(at(bone.x), at(bone.y), bone.z); };
   const posed = (p, w, before) => { const q = vec4(p, w); return vec3(dot(row(0, before), q), dot(row(1, before), q), dot(row(2, before), q)); };
   const place = Fn((_, builder) => { if (builder.renderer.getMRT()?.has('velocity')) positionPrevious.assign(posed(P, 1, true)); return posed(P, 1, false); });
   const at = varying(uv(0).mul(cell.zw).add(cell.xy)), hue = varying(tone.rgb), metal = varying(tone.w), kind = varying(bone.w), own3 = varying(attribute('color', 'vec3')), nrm = varying(posed(N0, 0, false));
 
   function material(fins) {
-    const m = new (E.SOFT ? THREE.MeshLambertNodeMaterial : THREE.MeshStandardNodeMaterial)(), skin = coats ? sheet : null, picture = skin ? texture(coats, at) : vec4(1); m.name = (o.name || 'herd') + (fins ? ': fins' : ''); m.positionNode = place();
+    const m = new (E.SOFT ? THREE.MeshLambertNodeMaterial : THREE.MeshStandardNodeMaterial)(), skin = coats ? sheet : null, picture = o.picture ? texture(o.picture, uv(0)) : skin ? texture(coats, at) : vec4(1); m.name = (o.name || 'herd') + (fins ? ': fins' : ''); m.positionNode = place();
     const base = fins && o.clear ? picture.rgb.mul(own3) : picture.rgb.mul(own3).mul(hue), lines = W ? W.light(positionWorld) : float(1), n = normalize(nrm); let view = transformNormalToView(n);
     if (fins) {
       m.side = THREE.DoubleSide; if (o.wings !== 'solid') { m.forceSinglePass = true; m.transparent = true; m.depthWrite = false; m.opacityNode = clamp(picture.a.mul(o.sheer ?? 1), 0, 1); } view = view.mul(faceDirection);
@@ -38,8 +39,10 @@ export function createHerd(E, o) {
   }
 
   // the body and the fins, from the one mesh
-  const parts = [false, true].map((fins) => { const I = []; for (let t = 0; t < mesh.index.length; t += 3) if ((mesh.bone[mesh.index[t] * 4 + 3] > 0.5) === fins) I.push(mesh.index[t], mesh.index[t + 1], mesh.index[t + 2]); if (!I.length) return null; return { fins, index: new Uint16Array(I), mesh: null }; }).filter(Boolean);
-  const shape = { position: 3, normal: 3, color: 3, uv: 2, bone: 4 }, shared = Object.fromEntries(Object.entries(shape).map(([k, n]) => [k, new THREE.BufferAttribute(mesh[k], n)]));
+  const parts = o.lods ? o.lods.map((index, l) => ({ fins: false, index, mesh: null, l })) : [false, true].map((fins) => { const I = []; for (let t = 0; t < mesh.index.length; t += 3) if ((mesh.bone[mesh.index[t] * 4 + 3] > 0.5) === fins) I.push(mesh.index[t], mesh.index[t + 1], mesh.index[t + 2]); if (!I.length) return null; return { fins, index: new Uint16Array(I), mesh: null }; }).filter(Boolean);
+  const shape = { position: 3, normal: 3, color: 3, uv: 2, bone: 4, ...(mesh.joints ? { joints: 4, shares: 4 } : {}) };      // (o.lods: the same corners, joined more simply for further off: H.lod says which)
+  let level = 0; H.lod = (l) => { level = Math.max(0, Math.min(parts.length - 1, l)); };
+  const shared = Object.fromEntries(Object.entries(shape).map(([k, n]) => [k, new THREE.BufferAttribute(mesh[k], n)]));
   const make = () => { for (const p of parts) { if (p.mesh) { p.mesh.material.dispose(); p.mesh.material = material(p.fins); continue; } const g = new THREE.InstancedBufferGeometry(); for (const k in shared) g.setAttribute(k, shared[k]); g.setIndex(new THREE.BufferAttribute(p.index, 1)); g.instanceCount = 0; const m = p.mesh = new THREE.Mesh(g, material(p.fins)); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = !p.fins || !!o.wings; m.receiveShadow = true; m.renderOrder = p.fins ? 3 : 0; m.name = (o.name || 'herd') + (p.fins ? ' fins' : ''); m.visible = false; H.group.add(m); } };
   H.group.name = o.name || 'herd'; H.tris = mesh.tris;
   // a sheet with a cell for each: painted skins, drawn from one texture
@@ -47,7 +50,7 @@ export function createHerd(E, o) {
   H.coat = (i, rgba) => { const { w, h, cols, data } = sheet, W4 = w * cols * 4, x = (i % cols) * w * 4, y = Math.floor(i / cols) * h; for (let j = 0; j < h; j++) data.set(rgba.subarray(j * w * 4, (j + 1) * w * 4), (y + j) * W4 + x); coats.needsUpdate = true; };
   H.own = (i, c) => { if (c.tint) { own[i * 8] = c.tint[0]; own[i * 8 + 1] = c.tint[1]; own[i * 8 + 2] = c.tint[2]; } if (c.metal != null) own[i * 8 + 3] = c.metal; ownBuf.needsUpdate = true; };
   E.herds = (E.herds || 0) + 1; let began = false; H.next = () => { if (began) all.copyWithin(per * most, 0, per * most); };
-  H.show = (n) => { H.n = n; if (!parts[0].mesh) { make(); scene.add(H.group); } if (!began) { began = true; all.copyWithin(per * most, 0, per * most); } for (const p of parts) { p.mesh.visible = n > 0; p.mesh.geometry.instanceCount = n; } tex.needsUpdate = true; };
+  H.show = (n) => { H.n = n; if (!parts[0].mesh) { make(); scene.add(H.group); } if (!began) { began = true; all.copyWithin(per * most, 0, per * most); } for (const p of parts) { p.mesh.visible = n > 0 && (!o.lods || p.l === level); p.mesh.geometry.instanceCount = n; } if (o.lods) H.tris = parts[level].index.length / 3 * n; tex.needsUpdate = true; };
   H.hide = () => { for (const p of parts) if (p.mesh) p.mesh.visible = false; };
   H.dispose = () => { E.herds--; H.group.removeFromParent(); for (const p of parts) if (p.mesh) { p.mesh.geometry.dispose(); p.mesh.material.dispose(); } tex.dispose(); coats?.dispose(); };
   return H;

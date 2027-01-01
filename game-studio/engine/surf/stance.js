@@ -87,6 +87,19 @@ export function createStance(rig) {
     }
     return body({ at: H, hips, spine, chest, look: s.look, tilt: lean * 0.12, feet, hands });
   }
+  // ---- in the water with no board: o is where their hips are, f the way the body points, n off its back. Flat, they swim: the hands go out and back and in under the chest, are shot forward, and while they
+  // are, the heels come up and the legs close with a kick; then they glide. Upright they tread water. (s.stroke: whole strokes; deep/swim.js)
+  const ARMS = [[0, 0.66, 0.07, 0.00], [0.16, 0.50, 0.40, -0.06], [0.30, 0.14, 0.44, -0.16], [0.42, 0.08, 0.13, -0.20], [0.58, 0.46, 0.06, -0.06], [0.68, 0.66, 0.07, 0.00], [1, 0.66, 0.07, 0.00]], LEGS = [[0, 1, 0.07, 0.02], [0.34, 1, 0.08, 0.02], [0.54, 0.50, 0.17, 0.13], [0.63, 0.66, 0.40, 0.06], [0.78, 0.99, 0.09, 0.00], [1, 1, 0.07, 0.02]];
+  const key = (K, u) => { let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], t = ease(a[0], b[0], u); return [1, 2, 3].map((j) => mix(a[j], b[j], t)); };
+  function swims(B, s, t) {
+    const { o: H, f, n, b } = B, L = (thigh + shin) * 0.985, u = ((s.stroke % 1) + 1) % 1, k = clamp(s.flat, 0, 1), y = f, hips = basis(b, y, scale(n, -1)), pull = Math.sin(Math.PI * clamp((u - 0.1) / 0.4, 0, 1)), arch = (0.10 + 0.24 * pull) * k, spine = qx(-arch * 0.5 + 0.08 * (1 - k)), chest = qx(-arch * 0.6 + 0.06 * (1 - k)), C = chestAt(H, hips, spine), feet = {}, hands = {}, A = key(ARMS, u), G = key(LEGS, u), treads = { a: Math.sin(t * 3.1), b: Math.cos(t * 3.1) };
+    for (const [q, sd] of [['R', 1], ['L', -1]]) {
+      const w = t * 4.2 + (sd > 0 ? 0 : Math.PI), flatFoot = add(add(add(H, scale(f, -L * G[0])), scale(b, sd * G[1])), scale(n, G[2])), hang = add(add(add(H, scale(f, -L * (0.80 + 0.08 * Math.sin(w)))), scale(b, sd * (0.20 + 0.06 * Math.cos(w)))), scale(n, 0.02 - 0.16 * Math.cos(w))), flex = G[0] < 0.9 ? 1 : 0;
+      feet[q] = { at: blend(hang, flatFoot, k), n: unit(blend(add(scale(f, 1), scale(n, 0.2)), add(scale(n, flex ? 0.3 : -0.4), scale(f, flex ? 0.9 : 0.75)), k)), toe: unit(blend(add(scale(n, -0.9), scale(b, sd * 0.3)), add(scale(f, flex ? -0.2 : -0.9), add(scale(n, -0.5), scale(b, sd * (flex ? 0.9 : 0.1)))), k)), pole: unit(blend(add(scale(n, -1), scale(b, sd * 0.5)), add(scale(n, -0.85), scale(b, sd * 0.75)), k)) };
+      const sw = add(add(add(C, scale(f, A[0])), scale(b, sd * A[1])), scale(n, A[2])), scull = add(add(add(C, scale(f, -0.16 + 0.05 * treads.b)), scale(b, sd * (0.44 + 0.14 * treads.a))), scale(n, -0.34)); hands[q] = { at: blend(scull, sw, k), pole: unit(blend(add(scale(f, -0.8), scale(b, sd * 0.6)), add(scale(b, sd * 0.9), scale(n, 0.35)), k)), bend: mix(-0.1, 0.05, k) };
+    }
+    return body({ at: H, hips, spine, chest, look: s.look, feet, hands });
+  }
   // ---- thrown off: over and over, loose, slower and slower as the water lets go
   function tumbles(B, s) {
     const T = s.thrown, a = 7.5 * (1 - Math.exp(-T * 0.9)) / 0.9, ax = unit([0.75, 0.25, 0.6]), h = a / 2, spin = [ax[0] * Math.sin(h), ax[1] * Math.sin(h), ax[2] * Math.sin(h), Math.cos(h)], hips = mul(spin, basis(B.b, B.f, scale(B.n, -1))), H = add(B.o, scale(UP, 0.25)), loose = (k, r, w) => Math.sin(T * r + k) * w, spine = mul(qx(0.25 + loose(1, 5, 0.3)), qz(loose(2, 4.1, 0.25))), chest = mul(qx(0.15 + loose(3, 6, 0.2)), qy(loose(0, 5.2, 0.3))), feet = {}, hands = {}, at = (v) => add(H, turn(hips, v)), way = (v) => turn(hips, v);
@@ -99,7 +112,8 @@ export function createStance(rig) {
   S.step = (dt, s) => {
     clock += dt; const T = s.tall || 1, yaw = s.yaw ?? Math.atan2(s.f[0], s.f[2]), c = Math.cos(yaw), sn = Math.sin(yaw), mine = (v) => [v[0] * c - v[2] * sn, v[1], v[0] * sn + v[2] * c], f = mine(s.f), n = mine(s.n), B = { o: scale(scale(n, s.deck ?? 0.06), 1 / T), f, n, b: unit(cross(n, f)) }, k = 1 - Math.exp(-dt * 7);
     tubed += ((s.tube ? 1 : 0) - tubed) * k; if (s.grab && s.gk) gk = s.gk; grabs += ((s.grab ? 1 : 0) - grabs) * (1 - Math.exp(-dt * (s.grab ? 12 : 9))); if (grabs < 0.02 && !s.grab) gk = null; const look = unit(mine(s.look)), up = clamp(1 - s.prone - s.sits, 0, 1), own = s.up ? mine(s.up) : null; let P;
-    if (s.thrown != null) P = tumbles(B, s);
+    if (s.swim) P = swims(B, { ...s, look }, clock);
+    else if (s.thrown != null) P = tumbles(B, s);
     else if (s.ski && s.prone < 0.5) { lets += ((s.gk === 'superman' ? 1 : 0) - lets) * (1 - Math.exp(-dt * 11)); const sat = astride(B, { ...s, look }, clock, 0); P = lets > 0.01 ? between(sat, astride(B, { ...s, look }, clock, 1), ease(0, 1, lets)) : sat; }
     else { const lie = s.prone > 0.001 ? lies(B, { ...s, look }) : null, sit = s.sits > 0.001 ? sitting(B, { ...s, look }, clock) : null, stand = up > 0.001 ? stands(B, { ...s, look, up: own, tube: tubed > 0.5, grab: gk === 'superman' ? 0 : grabs, gk, rising: ease(0.75, 0.15, up) }, clock) : null; P = stand; if (stand && gk === 'superman' && grabs > 0.01) P = between(stand, lies(B, { ...s, look, flung: 1, still: true }), ease(0, 1, grabs)); if (lie) { const k = ease(0.05, 0.95, up / Math.max(1e-3, up + s.prone)); P = P ? between(lie, P, k) : lie; P = { ...P, at: add(P.at, scale(n, 0.22 * Math.sin(Math.PI * (stand ? k : 0)))) }; }      // (getting up they push themselves off the deck, and the feet swing in under them)
       if (sit) P = P ? between(P, sit, s.sits) : sit; }

@@ -61,6 +61,9 @@ export const RECIPES = {
 };
 
 // ---- what a bell's echo leaves where it passes (play/echo.js): not on the shelf, for it is no thing's own
+const GLINT = (a, b) => R('Glint', 'A star of light at the head of whoever is about to strike.', { name: 'Star', from: 'point', burst: 1, rate: 0, most: 6, life: [0.26, 0.3], speed: [0, 0], gravity: 0, look: 'dot', big: [0.2, 0.22], grow: [0.3, 1.5, 0.1], color0: a, color1: a, color2: b, cover: 1, glow: 20, lit: 0, fade: [0, 0.4], soft: 0 }, { name: 'Rays', from: 'point', burst: 9, rate: 0, most: 40, life: [0.14, 0.3], spread: 180, speed: [1.4, 2.6], gravity: 0, drag: 3, look: 'spark', big: [0.008, 0.014], stretch: 0.05, color0: a, color1: a, color2: b, cover: 1, glow: 18, lit: 0, fade: [0, 0.5], soft: 0 });
+export const GLINT_GOLD = GLINT([1, 0.86, 0.45], [1, 0.62, 0.2]), GLINT_RED = GLINT([1, 0.24, 0.12], [0.9, 0.08, 0.04]);      // (a blow that can be turned, one that cannot: play/spar.js)
+export const SHED = R('Leaves thrown up', 'Where a fight is decided.', { ...LEAF, name: 'Leaves', from: 'ball', size: [0.5, 0.5, 0.5], burst: 22, rate: 0, most: 70, life: [2.6, 4.4], spread: 75, way: [0, 1, 0], speed: [2.2, 4.6] });
 export const ECHO = R('Echo', 'A few lights, low over the ground, where a small bell was heard.', { name: 'Lights', from: 'ball', size: [0.24, 0.16, 0.24], burst: 5, rate: 0, most: 90, life: [0.9, 1.9], spread: 180, speed: [0.05, 0.22], gravity: -0.012, drag: 1.2, wind: 0.2, swirl: 0.35, swirlSize: 0.9, look: 'spark', big: [0.02, 0.036], blink: 0.2, color0: [1, 0.86, 0.52], color1: [1, 0.86, 0.52], color2: [1, 0.80, 0.42], vary: 0.15, cover: 1, glow: 13, lit: 0, fade: [0.12, 0.45], soft: 0 });
 
 // ---- the weather: layers that go with the eye. much: what `most` is on a strong computer, a tenth or so of that on a phone

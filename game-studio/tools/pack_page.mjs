@@ -32,6 +32,8 @@ const pieces = (g, list, most) => { let n = 0, s = 0; for (const f of list) { co
 for (const f of walk('assets/materials')) { const m = f.split('/')[2]; put(`m-${m}${/_s\.\w+$/.test(f) ? '-s' : ''}`, f); }
 for (const f of walk('assets/people')) { const m = f.split('/')[2]; put(`p-${m}${/_s\.\w+$|lod[1-9]\.txt$/.test(f) ? '-s' : ''}`, f); }      // (a phone takes the small pictures and the simpler bodies)
 for (const f of walk('assets/animals')) { const m = f.split('/')[2]; put(`n-${m}${/_s\.\w+$|lod[1-9]\.txt$/.test(f) ? '-s' : /\/bare\./.test(f) ? '-bare' : ''}`, f); }
+for (const f of walk('assets/light')) put('l-' + f.split('/')[2].split('.')[0], f);      // (the light a demo has learnt)
+for (const f of walk('assets/critters')) if (!/\.txt$/.test(f)) put('w-' + f.split('/')[2].split('.')[0], f);      // (the animals of field and wood, each by itself)
 walk('assets/trees').forEach((f, i) => put(`t-trees-${i}`, f));      // (each by itself: the first is wanted in every world with trees, the others now and then)
 put('x-jolt', 'vendor/jolt/jolt-physics.wasm.wasm');      // (the other physics, for the worlds that ask for it)
 for (const f of walk('assets/blocks')) put('x-blocks', f);      // (what materials are put together from, with its licence: asked for by the desk, and by a material that came without pictures)
@@ -57,7 +59,7 @@ manifest.packs = { dir: 'assets/packs/', of: index }; const m = JSON.stringify(m
 
 // ---- what stays as it is (the wide pictures too: one at a time is asked for)
 for (const f of walk('assets/wide')) write(f, fs.readFileSync(at(f)));
-for (const f of [...walk('vendor/rapier'), 'vendor/jolt/jolt-physics.wasm.js', 'vendor/jolt/LICENSE.txt', 'vendor/ez-tree/LICENSE.txt']) write(f, fs.readFileSync(at(f)));
+for (const f of [...walk('vendor/rapier'), 'vendor/jolt/jolt-physics.wasm.js', 'vendor/jolt/LICENSE.txt', 'vendor/ez-tree/LICENSE.txt', 'vendor/mesh2hair/LICENSE.txt', 'vendor/charbaby/LICENSE.txt']) write(f, fs.readFileSync(at(f)));
 if (LOCAL) { for (const f of walk('vendor/three')) write(f, fs.readFileSync(at(f))); html = html.replace(MAP, () => `<script type="importmap">${OWN_THREE}</script>`); }
 write('index.html', html);
 const files = []; (function list(d) { for (const e of fs.readdirSync(out(d), { withFileTypes: true })) { const r = d ? d + '/' + e.name : e.name; if (e.isDirectory()) list(r); else files.push([r, fs.statSync(out(r)).size]); } })('');

@@ -18,6 +18,7 @@ import { most } from '../render/purse.js';
 import { characterModel } from '../character/character.js';
 import { buildModel, buildModelAsync } from '../model/index.js';
 import { layOn, skeletonFor } from './kawabe/bones.js';
+import { createLook } from '../render/eyes.js';
 
 const SM = new THREE.Matrix4(), SN = new THREE.Matrix4(), SV = new THREE.Vector3(), staffShape = [null, null]; let lampShape = null;      // (one for everybody who carries one)
 const WIND = { x: 0.84, z: 0.54, power: 0.35 };      // where the wind blows to when the engine names none, and how hard
@@ -52,6 +53,7 @@ function madeShape(made, coarse, lazy) {
 }
 export const madeFor = madeShape;
 
+let looking = 0;      // (each body has a way of looking about of its own)
 export function createBody(E, look = {}) {
   const { world, mats } = E.three, scene = look.parent || world, made = look.made ? madeShape(look.made, look.coarse, look.draft) : null, person = !made && look.person ? look.person : null, R = made ? made.rig : person ? E.people.rig(person) : RIG, shape = made || person ? null : shapeOf(look), root = new THREE.Group();
   // bones: each sits where its joint is, relative to its parent
@@ -84,7 +86,15 @@ export function createBody(E, look = {}) {
   const centre = () => { if (!cor) return; root.updateMatrixWorld(true); cor.back.copy(root.matrixWorld).invert(); const inv = skeleton.boneInverses; for (let i = 0; i < bones.length; i++) { cor.m.multiplyMatrices(cor.back, bones[i].matrixWorld).multiply(inv[i]).decompose(cor.at, cor.turn, cor.size); cor.q[i].set(cor.turn.x, cor.turn.y, cor.turn.z, cor.turn.w); cor.t[i].set(cor.at.x, cor.at.y, cor.at.z, 0); } sway(); };
   // loose hair lags behind the head: its ends hang on a soft spring from a place that moves with it. What is kept is how far they are behind, in the body's own frame (render/hair.js swayed)
   const lag = cor ? { was: null, v: new THREE.Vector3(), at: new THREE.Vector3(), now: new THREE.Vector3(), out: new THREE.Vector3(), t: 0, age: 0 } : null;
+  // eyes that hold, glance and blink (render/eyes.js): they come back to whoever looks at them, if that is from near and from before
+  const gaze = cor && E.people.about(person).eyes?.length === 2 ? { L: createLook(++looking * 0.618034 % 1), a: new THREE.Vector4(...E.people.about(person).eyes[0]), b: new THREE.Vector4(...E.people.about(person).eyes[1]), v: new THREE.Vector3(), m: new THREE.Matrix4() } : null; if (gaze) gaze.eyes = { a: gaze.a, b: gaze.b };
+  function looks() {
+    if (!gaze) return; const cam = E.three.camera, e = cam?.matrixWorld.elements; let toward = null; if (e) { const i = BONE.head; gaze.m.multiplyMatrices(bones[i].matrixWorld, inv0(i)).invert(); gaze.v.set(e[12], e[13], e[14]).applyMatrix4(gaze.m); const x = gaze.v.x, y = gaze.v.y - gaze.a.y, z = gaze.v.z - gaze.a.z, far = Math.hypot(x, y, z); if (z > 0 && far < 7) { const h = Math.atan2(x, z), u = Math.atan2(y, Math.hypot(x, z)); if (Math.abs(h) < 0.62 && Math.abs(u) < 0.42) toward = [h, u]; } }
+    gaze.L.step(E.time, toward, E.night || 0); for (const m of meshes) { m.userData.life = gaze.L.now; m.userData.eyes = gaze.eyes; }
+  }
+  const inv0 = (i) => skeleton.boneInverses[i];
   function sway() {
+    looks();
     if (!lag || !E.people.about(person).whole) return; const dt = Math.min(0.05, E.time - lag.t); lag.t = E.time; bones[BONE.head].getWorldPosition(lag.now); if (!lag.was || lag.was.distanceTo(lag.now) > Math.max(0.35, dt * 16)) { lag.was = (lag.was || new THREE.Vector3()).copy(lag.now); lag.at.set(0, 0, 0); lag.v.set(0, 0, 0); } if (dt <= 0) return; if ((lag.age += dt) < 0.25) { lag.was.copy(lag.now); return; }      // (while it is only taking its place)
     const d = lag.was.sub(lag.now); lag.at.add(d); lag.was.copy(lag.now); const steps = dt > 0.02 ? 3 : 1, h = dt / steps; for (let i = 0; i < steps; i++) { lag.v.addScaledVector(lag.at, -130 * h).multiplyScalar(Math.exp(-9 * h)); lag.at.addScaledVector(lag.v, h); }
     if (lag.at.length() > 0.11) lag.at.setLength(0.11); lag.out.copy(lag.at).transformDirection(cor.back).multiplyScalar(lag.at.length()); for (const m of meshes) m.userData.sway = lag.out;

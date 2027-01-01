@@ -16,13 +16,13 @@ export function keeperWorld(cat) {
     'game.brief': 'A keeper, a riddle and a gate. Where Claude is listening you must answer him; elsewhere he lets through anyone who speaks to him.', 'sound.music': 'village', 'sound.tune': 3, 'sound.air': 'meadow' })) ops.push({ op: 'set', id: 'world', path: 'settings.' + k, value: v });
 
   // -- the court: plaster walls on three sides and across the front, with a gap for the gate
-  const WALL = { color: [0.84, 0.80, 0.72], mat: 'plaster' }, H = 2.8;
+  const WALL = { color: [0.93, 0.90, 0.83], mat: 'plaster', style: 'tiled roof' }, H = 2.8;
   add('build:wall', 0, -12, { name: 'Back wall', p: { size: [14.3, H, 0.3], ...WALL } });
   add('build:wall', -7, -7, { name: 'West wall', rot: [0, 90, 0], p: { size: [10, H, 0.3], ...WALL } });
   add('build:wall', 7, -7, { name: 'East wall', rot: [0, 90, 0], p: { size: [10, H, 0.3], ...WALL } });
   add('build:wall', -4.325, -2, { name: 'Front wall, west', p: { size: [5.65, H, 0.3], ...WALL } });
   add('build:wall', 4.325, -2, { name: 'Front wall, east', p: { size: [5.65, H, 0.3], ...WALL } });
-  add('shape:box', 0, -2, { name: 'Gate', body: 'fixed', p: { size: [3, 2.5, 0.18], color: [0.30, 0.20, 0.13], mat: 'wood' } });
+  add('build:doors', 0, -2, { name: 'Gate', p: { size: [3, 2.5, 0.18] } });
   // -- what the court keeps
   add('hamlet:shrine', 0, -9.4, { name: 'Shrine', p: { season: 'spring', awake: true } });
   add('hamlet:toro', -2.6, -6.2, { p: { lit: true } }); add('hamlet:toro', 2.6, -6.2, { p: { lit: true } });

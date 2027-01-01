@@ -33,7 +33,7 @@ export async function codeOf(read, starts, leave = () => false) {
   return { files: [...seen].sort(), three: [...three].sort() };
 }
 // what a game by itself never opens, though the studio's code could: the server's side of the page, this very step, the hands that try a game
-export const STUDIO_ONLY = /^(studio\/(cloud|publish|ready|shipper|blocks|maths|haven|bring-worker)\.js|engine\/(blocks|field)\/guide\.js|tools\/|vendor\/three\/addons\/exporters\/)/;
+export const STUDIO_ONLY = /^(studio\/(cloud|publish|ready|shipper|blocks|maths|haven|hair-worker|bring-worker)\.js|engine\/(blocks|field)\/guide\.js|engine\/figure\/mane_make\.js|vendor\/mesh2hair\/|tools\/|vendor\/three\/addons\/exporters\/)/;
 // the list of worlds to start from is empty in a game: nobody starts another world there, so what makes the studio's own forty does not travel with it
 const LIST = 'games/index.js', NO_LIST = '// A game by itself has no list of worlds to start from.\nexport const TEMPLATES = [], SORTS = [], template = () => undefined;\n';
 export async function codeOfPage(html, read) {
@@ -90,7 +90,10 @@ export async function* shipment(kind, S, o = {}) {
   const page = [['index.html', gamePage(S.page, S, kind)], ['world.json', S.world], ['CREDITS.txt', credits(S)], ...(G.card ? [['card.jpg', G.card]] : [])], list = [];      // (list: what the page can ask to have at hand when the network is gone: [name, who asks for it, bytes])
   if (claude) { const P = await packs(S, o.most); man.packs = P.index; for (const [name, blob] of P.files) yield [name, blob]; for (const f of S.files) if (!f.pack && !fann(f.path)) yield [f.path, f.blob]; }
   else for (const f of S.files) { list.push([f.path, f.on, f.bytes]); yield [f.path, f.blob, f.sum]; }
-  for (const f of [...S.code, ...(claude ? [] : S.three)]) { if (claude && fann(f.path)) continue; list.push([f.path, f.on, f.bytes]); yield [f.path, f.blob, f.sum]; }
+  // (on claude.ai a page has a number of files it may not pass: there the style sheets, a file each in the source, are one, in the order the page asks for them. None of them asks for a file of its own)
+  const sheets = claude ? [...page[0][1].matchAll(/<link rel="stylesheet" href="([^":]+)">\n?/g)].map((m) => ({ m: m[0], f: S.code.find((f) => f.path === m[1]) })).filter((q) => q.f) : [], one = new Set(sheets.length > 3 ? sheets.map((q) => q.f.path) : []);
+  if (one.size) { const css = []; for (const q of sheets) css.push(await q.f.blob.text()); sheets.forEach((q, i) => { page[0][1] = page[0][1].replace(q.m, () => (i ? '' : '<link rel="stylesheet" href="studio/ui/all.css">\n')); }); yield ['studio/ui/all.css', css.join('\n')]; }
+  for (const f of [...S.code, ...(claude ? [] : S.three)]) { if ((claude && fann(f.path)) || one.has(f.path)) continue; list.push([f.path, f.on, f.bytes]); yield [f.path, f.blob, f.sum]; }
   for (const f of S.licences) yield [f.path, f.blob, f.sum]; yield ['assets/manifest.json', json(man)]; for (const p of page) yield p;
   if (claude) { yield ['game.json', json(about(S, kind))]; yield ['HOW-TO-PUBLISH.txt', forClaude(S)]; return; }
   // -- made to be installed, and to go on without a network: the page and its code are kept at the first visit, the rest as soon as the game stands
@@ -123,7 +126,9 @@ What it asks of the network
 - three.js ${S.rev} from cdn.jsdelivr.net, and typefaces from Google Fonts, which the page does without where it cannot have them. Nothing else from another host.
 ${asks.length ? `- Claude, only where the artifact has the capability "sample": then ${asks.join(', and ')}. That is the player's own Claude
   usage. Without the capability the game goes by its own rules, and is whole.
-` : ''}- Where a player is in the game is kept in that player's own browser.
+` : ''}- Others who play at the same time, only where the artifact has the capability "room": then whoever has the page open can open their game to the
+  others who have it open too, and they see each other in it, by the name each of them gives. Without the capability nothing of it is shown.
+- Where a player is in the game is kept in that player's own browser.
 
 The credits in CREDITS.txt are on the page as well, on its first card.
 `; };

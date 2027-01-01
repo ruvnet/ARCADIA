@@ -8,16 +8,17 @@
 //   L.ponds, L.shoals      by the id of what they are in the document
 import { KIT } from './kit.js';
 import { eulerQuat } from './math.js';
-import { RECIPES, ECHO, weatherLayers } from './parts/recipes.js';
+import { RECIPES, ECHO, GLINT_GOLD, GLINT_RED, SHED, weatherLayers } from './parts/recipes.js';
 import { landHome } from './creatures/home.js';
 import { BASIN } from './parts/kinds.js';
+import { WILD } from './creatures/wilds.js';
 
 const RAD = Math.PI / 180;
 
 export function createLife(E, S, store) {
   const L = { ponds: new Map(), basins: new Map(), flows: new Map(), shoals: new Map(), giving: new Map(), tier: E.tier, whitened: 0, drops: [] }, P = E.parts, may = (id) => E.tech.on(id), playing = () => S.mode === 'play'; let landDirty = false, ground = null, mods = null, wanted = 0;
   // what draws water and animals is fetched only when a world has some
-  const need = () => (mods ||= Promise.all([import('./render/pond.js'), import('./creatures/shoal.js'), import('./render/underwater.js'), import('./render/trough.js'), import('./render/tank.js'), import('./render/flow.js'), import('./creatures/company.js')]).then((all) => { mods.is = Object.assign({}, ...all); return mods.is; }));
+  const need = () => (mods ||= Promise.all([import('./render/pond.js'), import('./creatures/shoal.js'), import('./render/underwater.js'), import('./render/trough.js'), import('./render/tank.js'), import('./render/flow.js'), import('./creatures/company.js'), import('./creatures/wild.js'), import('./deep/life.js')]).then((all) => { mods.is = Object.assign({}, ...all); return mods.is; }));
   const recipeOf = (id) => store.doc.particles?.[id] || RECIPES[id] || null;
 
   // ------------------------------------------------------------------------------------------------ what a thing gives off
@@ -83,21 +84,31 @@ export function createLife(E, S, store) {
     for (const n of S.nodes.values()) { const H = n.hero; if (H && Math.hypot(H.x - T.at[0], H.z - T.at[2]) < T.reach + 0.4) out.push([H.x, H.y + 0.5, H.z, 0.24, H.vx, 0, H.vz]); } return out.slice(0, 6); }
   // the ground under every pond: cut out of the picture, and (where the land is level) out of the ground that things stand on
   function cutLand() { landDirty = false; const M = mods?.is, all = pondList(); P.ponds = all; if (M) M.cutGround(E, all); if (ground?.body && (!E.terrain || E.terrain.flat) && (all.length || ground.sunk)) { ground.sunk = all.length > 0; E.P.sink(ground.body, ground.half, all.map((p) => ({ x: p.home.x, z: p.home.z, yaw: p.yaw, y: p.ground, rim: p.home.rim, depth: Math.min(0.85, p.depth), reach: p.home.reach }))); P.cover?.forget(); } }
-  L.land = (g) => { ground = g ? { body: g.body, half: (store.doc.settings.ground.size || 240) / 2 + 60, sunk: false } : null; landDirty = L.ponds.size > 0; };
+  L.land = (g) => { ground = g ? { body: g.body, half: (store.doc.settings.ground.size || 240) / 2 + 60, sunk: false } : null; landDirty ||= L.ponds.size > 0; };
 
   // ------------------------------------------------------------------------------------------------ animals
+  const livesIn = (kind) => kind.startsWith('creature:') || (kind.startsWith('sea:') && !!KIT[kind]?.animal); let swimmers = [];
   function dropShoal(id) { const s = L.shoals.get(id); if (s) { s.dispose(); L.shoals.delete(id); } }
   async function animals(e) {
-    dropShoal(e.id); if (e.hidden) return; const M = mods?.is || await need(); if (store.get(e.id) !== e || !S.nodes.has(e.id) || L.shoals.has(e.id)) return; const [x, , z] = e.pos, all = pondList(); let near = null, d = 6; for (const p of all) { const m = -p.home.room(x, z); if (m < d) { d = m; near = p; } }
+    dropShoal(e.id); if (e.hidden) return; const M = mods?.is || await need(); if (store.get(e.id) !== e || !S.nodes.has(e.id) || L.shoals.has(e.id)) return; const [x, , z] = e.pos;
+    if (e.kind.startsWith('sea:')) { const T = E.terrain; if (T?.water == null || T.heightAt(x, z) > T.water - 1.5) return; const s = M.createSealife(E, e.kind, { x, y: e.pos[1], z, bed: (a, b) => S.heightAt(a, b), top: () => E.terrain?.water ?? 0, near: () => swimmers }, { ...e.p, seed: (e.p.seed | 0) + 1 }); s.id = e.id; L.shoals.set(e.id, s); return; }      // (what lives under the sea: deep/life.js)
+    const all = pondList(); let near = null, d = 6; for (const p of all) { const m = -p.home.room(x, z); if (m < d) { d = m; near = p; } }
     const T = E.terrain, wet = T && T.water != null && T.heightAt(x, z) < T.water - 0.25, home = near ? near.home : wet ? landHome(T, { x, z, range: 14, need: 0.4 }) : null, kind = e.kind.slice(9);
+    if (WILD[kind]) { const s = M.createWild(E, kind, { x, y: e.pos[1], z, ground: (a, b) => S.heightAt(a, b), surface: (a, b) => P.waterAt(a, b), night: () => E.night || 0, blocked: footprints(e) }, { ...e.p, seed: (e.p.seed | 0) + 1, base: E.base || '' }); if (s) { s.id = e.id; s.mind.caught = null; L.shoals.set(e.id, s); } return; }
     if (kind !== 'koi') { const s = M.createFlock(E, kind, { x, y: e.pos[1], z, home, pads: near?.pads || [], ground: (a, b) => (near && near.holds(a, b) ? near.home.bed(a, b) : S.heightAt(a, b)), surface: (a, b) => (near && near.holds(a, b) ? near.surface(a, b) : P.waterAt(a, b)), ripple: (a, b, k) => L.ripple(a, b, k), splash: (a, b, k) => { const w = P.waterAt(a, b); if (w > -1e8 && may('spray')) P.burst('splash', [a, w + 0.005, b], { k }); } }, { ...e.p, seed: (e.p.seed | 0) + 1, water: near ? near.water : null }); if (s) { s.pond = near; s.id = e.id; if (s.mind.caught !== undefined || kind === 'heron') s.mind.caught = (a, b) => L.scare(a, b, 0.4); L.shoals.set(e.id, s); } return; }
     if (!home) return;      // (no water here: nothing swims, and the mark stays to be seen)
     const water = near ? near.water : (L.landWater ||= M.createUnderwater(E, { level: T.water, clarity: 0.6 })), s = M.createShoal(E, home, { count: e.p.count, seed: (e.p.seed | 0) + 1, size: [e.p.length * 0.74, e.p.length * 1.16], variety: e.p.variety, tame: e.p.tame, water }); s.pond = near; s.id = e.id; s.mind.stir = (a, b, k) => L.ripple(a, b, k); L.shoals.set(e.id, s);
   }
 
   // ------------------------------------------------------------------------------------------------ told by the scene
-  L.build = (e, node) => { give(e, node); flow(e); if (e.kind === 'water:pond') pond(e); else if (e.kind === 'water:basin') basin(e); else if (e.kind.startsWith('creature:')) animals(e); mark(node); };
-  L.drop = (node) => { stopGiving(node.id); dropFlow(node.id); if (node.kind === 'water:pond') dropPond(node.id); else if (node.kind === 'water:basin') dropBasin(node.id); else if (node.kind.startsWith('creature:')) dropShoal(node.id); };
+  // what an animal walks round: the ground that what stands about takes up, near its own place. Looked at anew every few seconds, since a world is changed while it is made
+  function footprints(of) {
+    let list = null, at = -1e9; const reach = (of.p.range || 8) * 4 + 16;
+    const look = () => { list = []; for (const n of S.nodes.values()) { const e = store.get(n.id); if (!e || e.hidden || n.hero || n.fig || e.id === of.id || /^(creature|effect|mark|water|animal|nature|figure):/.test(e.kind) || e.kind === 'tree:wood') continue; const s = (n.ent?.def || n.def)?.size, k = e.scale || 1; if (!s || s[1] * k < 0.35 || Math.max(s[0], s[2]) * k > 40) continue; const dx = e.pos[0] - of.pos[0], dz = e.pos[2] - of.pos[2]; if (Math.hypot(dx, dz) > reach + Math.max(s[0], s[2]) * k) continue; const y = (e.rot?.[1] || 0) * RAD, tree = /^tree:/.test(e.kind); list.push([e.pos[0], e.pos[2], Math.cos(y), Math.sin(y), tree ? 0.3 : s[0] * k / 2, tree ? 0.3 : s[2] * k / 2]); } };
+    return (x, z, r = 0.35) => { const now = performance.now(); if (!list || now - at > 4000) { at = now; look(); } for (const [a, b, c, s, w, d] of list) { const dx = x - a, dz = z - b; if (Math.abs(dx * c - dz * s) < w + r && Math.abs(dx * s + dz * c) < d + r) return true; } return false; };
+  }
+  L.build = (e, node) => { give(e, node); flow(e); if (e.kind === 'water:pond') pond(e); else if (e.kind === 'water:basin') basin(e); else if (livesIn(e.kind)) animals(e); mark(node); };
+  L.drop = (node) => { stopGiving(node.id); dropFlow(node.id); if (node.kind === 'water:pond') dropPond(node.id); else if (node.kind === 'water:basin') dropBasin(node.id); else if (livesIn(node.kind)) dropShoal(node.id); };
   // a mark that only shows where something is put is not part of the picture in play
   const mark = (n) => { const k = KIT[n.kind]; if (n.ent && (k?.animal || k?.marks || ((k?.effect || k?.flows) && k.body === 'none') || (k?.group === 'Effects' && store.get(n.id)?.p?.rim === 'none'))) { n.ent.quiet = playing(); if (playing()) n.ent.hidden = true; } };
   L.clear = () => { for (const id of [...L.giving.keys()]) stopGiving(id); for (const id of [...L.ponds.keys()]) dropPond(id); for (const id of [...L.basins.keys()]) dropBasin(id); for (const id of [...L.flows.keys()]) dropFlow(id); for (const id of [...L.shoals.keys()]) dropShoal(id); L.landWater?.dispose(); L.landWater = null; P.clear(); L.air = L.expects = null; L.whitened = 0; if (E.weather) E.weather.white = E.weather.wet = 0; L.wet.clear(); L.breath.clear(); };
@@ -151,7 +162,11 @@ export function createLife(E, S, store) {
   }
 
   // ------------------------------------------------------------------------------------------------ what the game says
+  const calmEyes = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   L.fx = (name, T, data) => {
+    if (name === 'slow') { if (!calmEyes?.matches && !E.capturing) E.slow = { k: data.k, t: data.t }; return; }
+    if (name === 'wind' && T && may('particles')) { const q = S.game?.at?.(T); if (q) P.burst(data?.hard ? GLINT_RED : GLINT_GOLD, [q[0], q[1] + (T.size?.[1] || 1.7) * 0.92, q[2]]); return; }
+    if ((name === 'broken' || name === 'finisher') && T && may('particles')) { const q = S.game?.at?.(T); if (q) { P.burst(name === 'broken' ? GLINT_GOLD : 'sparks', [q[0], q[1] + (T.size?.[1] || 1.7) * 0.6, q[2]], { k: 1.6 }); if (name === 'finisher') P.burst(SHED, [q[0], q[1] + 0.9, q[2]]); } return; }
     if (!may('particles')) return; const p = T ? S.game?.at?.(T) : null, id = T?.id;
     if (name === 'pickup' && id) once(id, 'when taken', p); else if (name === 'defeat' && id) once(id, 'when broken', p);
     else if (name === 'struck' && id) { const at = data?.at || p; once(id, 'when struck', at); if (!L.giving.get(id) && at && !T.walker) { const m = made(T); if (m === 'metal') P.burst('sparks', at, { k: 0.8 }); else if (m === 'wood') P.burst('splinters', at, { k: 0.8 }); else if (m === 'stone') P.burst('chips', at, { k: 0.8 }); } }
@@ -174,7 +189,7 @@ export function createLife(E, S, store) {
     for (const p of L.ponds.values()) p.update(away(p.of) ? 0 : run); L.landWater?.update(); for (const [id, b] of L.basins) { if (b.fine !== drops()) { basin(store.get(id)); continue; } b.step(run, touching(b)); }
     for (const [id, f] of L.flows) { f.group.visible = may('flow'); if (!f.group.visible || (run > 0 && away(store.get(id)))) continue; f.step(run, movers(f)); if (f.look === 'ink' && run > 0) { f.trail(run); } }
     // who stands by the water: the koi come to them
-    if (L.shoals.size) { const by = []; for (const n of S.nodes.values()) { const H = n.hero || n.fig; if (H && !H.hidden) { const e = store.get(n.id); by.push([H.x ?? e.pos[0], H.z ?? e.pos[2], Math.hypot(H.vx || 0, H.vz || 0) < 0.6 ? 1 : 0]); } } for (const [id, s] of L.shoals) { if (!may('creatures') || away(store.get(id))) { s.hide(); continue; } s.mind.visitors = by; if (run > 0) for (let t = run; t > 1e-4; t -= 1 / 40) s.step(Math.min(t, 1 / 40)); s.draw(P.hurry); } }
+    if (L.shoals.size) { swimmers = []; for (const n of S.nodes.values()) { const H = n.hero || (n.fig?.x != null ? n.fig : null); if (H && !H.hidden && H.y < (E.waterY ?? -1e9)) swimmers.push([H.x, H.y + 0.7, H.z, 1.9]); } const by = []; for (const n of S.nodes.values()) { const H = n.hero || n.fig; if (H && !H.hidden) { const e = store.get(n.id); by.push([H.x ?? e.pos[0], H.z ?? e.pos[2], Math.hypot(H.vx || 0, H.vz || 0) < 0.6 ? 1 : 0]); } } for (const b of bodies()) { const s = b.def?.size; if (!s || s[0] * s[2] < 1) continue; const v = b.body.linvel(); if (v.x * v.x + v.z * v.z > 6) { const p = b.body.translation(); by.push([p.x, p.z, 0]); } } for (const [id, s] of L.shoals) { if (!may('creatures') || away(store.get(id))) { s.hide(); continue; } s.mind.visitors = by; if (run > 0) for (let t = run; t > 1e-4; t -= 1 / 40) s.step(Math.min(t, 1 / 40)); s.draw(P.hurry); } }
     if (run > 0 && playing()) { feedThem(run); landCrumbs(run); echoes(run); }
     if (run > 0) { touchWater(run); if (playing() && may('particles')) onFoot(run); breathe(run); }
     weathered(run);

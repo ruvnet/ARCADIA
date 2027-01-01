@@ -13,7 +13,7 @@ import { noiseBuffer } from './synth.js';
 
 export function createAudio(opts = {}) {
   const A = { ctx: null, muted: false, vol: { master: 0.85, music: 0.55, effects: 0.85, ambience: 0.6 }, stats: { played: 0, dropped: 0, motors: 0 }, music: null, ambience: null, failed: null, mine: { sound: 1, music: 1 } };      // (vol: as the world has it; mine: as whoever listens has set it, over that)
-  let master = null, bus = {}, ear = [0, 0, 0], right = [1, 0, 0], recent = new Map(), track = null, wantTrack = 0; const motors = new Map();
+  let master = null, bus = {}, ear = [0, 0, 0], right = [1, 0, 0], recent = new Map(), track = null, wantTrack = 0; const muff = {}, MUFFLED = { music: 1900, effects: 900, ambience: 420 }; const motors = new Map();
   const Ctx = opts.Context || globalThis.AudioContext || globalThis.webkitAudioContext;
   A.supported = !!Ctx;
   // (an iPhone's silent switch mutes a page's sound, though not a film's, unless the page says that sound is what it is for)
@@ -21,7 +21,7 @@ export function createAudio(opts = {}) {
     try { if (globalThis.navigator?.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     const c = A.ctx = new Ctx({ latencyHint: 'interactive' }); master = c.createGain(); c.onstatechange = () => { if (c.state === 'running') A.onReady?.(); };      // (a context made before the page was touched wakes later: whoever was waiting is told)
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 10; lim.ratio.value = 6; lim.attack.value = 0.004; lim.release.value = 0.2; master.connect(lim); lim.connect(c.destination);
-    for (const k of ['music', 'effects', 'ambience']) { bus[k] = c.createGain(); bus[k].connect(master); }
+    for (const k of ['music', 'effects', 'ambience']) { bus[k] = c.createGain(); const f = muff[k] = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.value = A.deep ? MUFFLED[k] : 20000; bus[k].connect(f); f.connect(master); }
     A.music = createMusic(c, bus.music, { reverb: opts.reverb }); A.ambience = createAmbience(c, bus.ambience); levels(0);
   };
   const levels = (ramp = 0.08) => { if (!A.ctx) return; const t = A.ctx.currentTime, set = (g, v) => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(Math.max(0, v), t, Math.max(0.005, ramp)); };
@@ -73,6 +73,12 @@ export function createAudio(opts = {}) {
       // (tyres that slide: a narrow band of the same noise, twice over so that it sings; and the rumble of rough ground)
       const sf = c.createBiquadFilter(), sf2 = c.createBiquadFilter(), sg = c.createGain(), rf = c.createBiquadFilter(), rg = c.createGain(); sf.type = sf2.type = 'bandpass'; sf.Q.value = 7; sf2.Q.value = 9; sg.gain.value = rg.gain.value = 0; rf.type = 'lowpass'; rf.frequency.value = 170; ws.connect(sf); sf.connect(sf2); sf2.connect(sg); sg.connect(bus.effects); ws.connect(rf); rf.connect(rg); rg.connect(bus.effects);
       motors.set(key, m = { o1, o2, lp, g, ws, wf, wg, sf, sf2, sg, rg }); A.stats.motors = motors.size; }
+    // a board on snow: no engine; it hisses the higher the faster it goes, tears when it skids, and in the air there is only the wind. rumble (0..1): what comes down the mountain behind
+    if (p.kind === 'board') {
+      const v = Math.abs(p.speed || 0), [by] = heard(p.pos), s = Math.max(0, Math.min(1, p.skid || 0)), z = by * (p.gain ?? 1); m.g.gain.value = 0; m.wf.Q.value = 0.5; m.sf.Q.value = m.sf2.Q.value = 0.6;
+      m.wf.frequency.setTargetAtTime(p.air ? 420 + v * 14 : 1300 + v * 75, t, 0.12); m.wg.gain.setTargetAtTime((p.air ? Math.min(0.10, v * 0.0042) : Math.min(0.20, 0.006 + v * 0.0068)) * z, t, 0.07); m.sf.frequency.setTargetAtTime(2100 + 900 * s, t, 0.05); m.sf2.frequency.setTargetAtTime(3000 + 700 * s, t, 0.05);
+      m.sg.gain.setTargetAtTime(p.air ? 0 : 0.75 * s * Math.min(1, v / 12) * z, t, 0.06); m.rg.gain.setTargetAtTime(1.5 * Math.max(0, Math.min(1, p.rumble || 0)) ** 1.4, t, 0.3); return;
+    }
     const sp = Math.abs(p.speed || 0), th = Math.max(0, Math.min(1, p.throttle ?? 0.3)), plane = p.kind === 'plane', [near] = heard(p.pos), k = 0.08;
     // (voice: a car's own, [how low it idles, how far it goes up with its revs, how bright]; an electric one sings with its speed: race/cars.js)
     const own = p.voice, sings = p.kind === 'electric'; if (sings && m.o1.type !== 'sine') { m.o1.type = 'triangle'; m.o2.type = 'sine'; }
@@ -86,6 +92,8 @@ export function createAudio(opts = {}) {
   let probe = null, grab = null;
   A.level = () => { if (!A.ctx) return 0; if (!probe) { probe = A.ctx.createAnalyser(); probe.fftSize = 2048; master.connect(probe); grab = new Float32Array(probe.fftSize); } probe.getFloatTimeDomainData(grab); let q = 0; for (let i = 0; i < grab.length; i++) q += grab[i] * grab[i]; return Math.sqrt(q / grab.length); };
   A.quiet = (fade = 0.5) => { if (!A.ctx) return; A.stopMusic(fade); A.setAmbience('none', fade); A.motorStop(); };
+  // under water everything is dull (deep/divers.js says when)
+  A.deep = false; A.dive = (on) => { if (A.deep === !!on) return; A.deep = !!on; for (const k in muff) muff[k].frequency.setTargetAtTime(on ? MUFFLED[k] : 20000, A.ctx.currentTime, on ? 0.05 : 0.09); };
   A.suspend = () => { if (A.ctx && A.ctx.state === 'running') A.ctx.suspend().catch(() => {}); };
   A.resume = () => { if (A.ctx && asleep()) A.ctx.resume().catch(() => {}); };
   // a page that is not being looked at makes no sound

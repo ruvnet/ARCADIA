@@ -34,7 +34,7 @@ for (const e of fs.readdirSync(path.join(ROOT, 'assets'), { withFileTypes: true 
 const BINARY = /\.(glb|ktx2|hdr)$/i, TEXTFORM = /(\.glb\.txt|\/tex\/[^/]+\.jpg|\/lm_[a-z]+\.jpg|\/sky\.jpg)$/i;
 const form = (r) => (/\.json$/i.test(r) ? true : TEXT ? !BINARY.test(r) : !TEXTFORM.test(r));
 // what things are made of, what stands in a world until its trees have grown, the wide pictures; the places, the heroes, people and animals
-walk('assets/materials'); walk('assets/blocks'); walk('assets/trees'); walk('assets/wide'); for (const dir of ['assets/sets', 'assets/heroes']) walk(dir, form); walk('assets/people'); walk('assets/animals');
+walk('assets/materials'); walk('assets/blocks'); walk('assets/trees'); walk('assets/wide'); for (const dir of ['assets/sets', 'assets/heroes']) walk(dir, form); walk('assets/people'); walk('assets/animals'); walk('assets/critters'); walk('assets/light');
 for (const lib of ['three', 'rapier', 'meshopt', 'jolt', 'ruv-fann', 'ez-tree']) walk('vendor/' + lib); walk('platform/web/icons');      // (whole: each library travels with its licence)
 files.set('platform/web/sw.template.js', path.join(ROOT, 'platform/web/sw.template.js')); for (const shell of ['electron', 'tauri', 'capacitor']) walk('platform/' + shell, (r) => !/node_modules|\/target\/|\/\.gitignore$/.test(r));      // (what the Publish step makes a game with: studio/publish.js)
 files.delete('index.html'); files.delete('studio.html');

@@ -13,7 +13,7 @@ export function hamletWorld(cat) {
   const quest = ['talk Elder Sato | Speak with Elder Sato at the bell house', 'collect 8 | Gather eight coins about the hamlet', 'reach Bridge | Cross the river by the bridge',
     'clear | Break the hush thorns at the standing stones', 'reach Shrine | Bring word to the shrine'].join('\n');
   for (const [k, v] of Object.entries({ ...Object.fromEntries(Object.entries(ground).map(([k, v]) => ['ground.' + k, v])), hour: 16.2, 'look.dof': 0.18, 'look.bloom': 0.55,
-    'camera.mode': 'follow', 'camera.dist': 9.5, 'camera.pitch': 22, 'camera.card': '1.7 2.3 31, -0.7 2.5 6, 50', 'game.goal': 'quest', 'game.quest': quest, 'game.lives': 0, 'game.title': 'Kawabe hamlet',
+    'camera.mode': 'follow', 'camera.dist': 9.5, 'camera.pitch': 22, 'camera.card': '1.7 2.3 31, -0.7 2.5 6, 50', 'game.goal': 'quest', 'game.balance': true, 'game.quest': quest, 'game.lives': 0, 'game.title': 'Kawabe hamlet',
     'game.brief': 'The hush has taken the standing stones. Find the elder, then do as you are asked.', 'sound.music': 'village', 'sound.tune': 7, 'sound.air': 'meadow' })) ops.push({ op: 'set', id: 'world', path: 'settings.' + k, value: v });
   const T = createTerrain(ground), h = (x, z) => Math.max(T.heightAt(x, z), T.water ?? -1e9);
   // the river runs north to south on the east side: where its bed is at a given z
@@ -81,7 +81,7 @@ export function hamletWorld(cat) {
   add('tree:blackpine', xs - 4.2, zb - 8.4, { p: { seed: 4, age: 88, size: 1.05 } }); add('tree:bamboo', xs + 5.6, zb + 7.6, { p: { seed: 2, size: 0.85 } }); add('tree:bamboo', xs + 7.4, zb + 3.4, { p: { seed: 5, size: 0.8 } });
   // -- the country round it: the ways people walk, trodden into the grass, woods in layers, hills behind them, soft air (engine/surround.js)
   const ways = [[[0, 40], [0.5, 26], [-1.5, 12], [-3.5, 1], [-3, -10], [0, -24], [0, -33]], [[-3.5, 1], [-10, 3.5]], [[-1.5, 12], [-14, 10], [-23, 18]], [[-3, -6], [6, -5], [16, -3], [xb - 6, zb]], [[0, 19], [10, 13], [xm - 7, 12]], [[0.5, 26], [12, 27], [xp - 8, 26]], [[xb + 6, zb], [xs - 6, zb - 1]], [[xb + 10, zb - 1], [sx - 3, sz + 8]], [[-3, -10], [9, -18], [16, -18]]];
-  ops.push(...country({ season: 'spring', ways, open: 50, wide: 158, seed: 9 }));
+  ops.push(...country({ season: 'spring', ways, open: 50, wide: 158, seed: 9, life: 0 }));
   for (const [x, z, t] of [[-3.4, 30.5, 90], [-3.4, 33.6, 90], [3.6, 36.4, 90]]) add('road:fence', x, z, { rot: [0, t, 0], body: 'fixed' });
   add('nature:belt', 0, 0, { name: 'Woods', locked: true, p: { inner: 46, outer: 150, far: 158, trees: 0, boulders: 40, shrubs: 220, flowers: 420, farTrees: 60, seed: 9 } });
   store.apply(ops, { label: 'Raise the hamlet' });

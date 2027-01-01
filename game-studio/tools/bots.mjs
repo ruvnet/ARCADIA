@@ -293,6 +293,27 @@ export function surferBot(o = {}) {
   return (G, t) => { const R = G.player?.surf, out = { move: [0, 0], a: false, b: false, camYaw: 0 }; if (!R) return out; if (R.jet) { ski ||= createJetPilot({ bold: o.bold ?? 0.9, sea: G.surf.sea.waves }); const j = ski(R, G.surf.sea.now()); return { move: [j.steer, R.state === 'air' ? j.pitch : Math.max(-1, Math.min(1, (j.gas - 0.75) * 2))], a: j.a, b: j.b, camYaw: 0 }; } const i = hands(R, t), b = R.wave?.b || R.spot.b, on = i.along * (b.both ? R.side : 1), dx = b.Sx * on - b.Fx * i.up, dz = b.Sz * on - b.Fz * i.up, y = Math.atan2(b.Fx, b.Fz), c = Math.cos(y), s = Math.sin(y); return { move: [dx * c - dz * s, -(dx * s + dz * c)], a: i.a, b: i.b, camYaw: 0 }; };
 }
 
+// Somebody who rides down snow on a board (engine/play/slope.js): where to go and what to do comes from the same head as the riders nobody plays; here it goes through the stick and the two buttons
+export function snowboarderBot() { return (G) => { const T = G.player, out = { move: [0, 0], a: false, b: false, camYaw: 0 }; if (!T?.slope) return out; const i = G.slope.pilot(T); return { move: [-i.steer, i.brake ? -1 : i.pitch || 0], a: !!i.a, b: !!i.b, camYaw: 0 }; }; }
+
+// Somebody who flies under a wing (engine/play/air.js): off the edge at a run, from one thing that hangs in the air to the nearest next, by way of warm air where that is too high, and down where the quest ends
+export function gliderBot() {
+  const walks = questerBot(); let jumped = 0, want = null; return (G, t) => {
+    const T = G.player, out = { move: [0, 0], a: false, b: false, camYaw: 0 }; if (!T || !G.air) return out; const H = T.walker, W = T.wing, left = [...G.things.values()].filter((q) => q.c.pickup && !q.gone && q.e.pos[1] > (H.y - 400)), end = [...G.things.values()].find((q) => /field|landing/i.test(q.e.name || ''));
+    G.air.aim = () => { if (!want || want.gone) want = left.sort((a, b) => Math.hypot(a.e.pos[0] - H.x, a.e.pos[2] - H.z) - Math.hypot(b.e.pos[0] - H.x, b.e.pos[2] - H.z))[0] || null; const c = want; return c ? c.e.pos : end ? end.e.pos : null; };
+    if (W) { const i = G.air.pilot(T); return { ...out, move: [-i.steer, i.pitch] }; }
+    if (!left.length || (G.air.flights > 12)) return walks(G, t); const go = G.air.aim(), a = G.air.flights ? Math.atan2(go[0] - H.x, go[2] - H.z) : (T.e.rot?.[1] || 0) * Math.PI / 180, up = !H.grounded;      // (the first time straight off the edge they stand before; after that down the hill as they come)
+    jumped = jumped ? 0 : 1; return { move: [Math.sin(a), -Math.cos(a)], a: false, b: up || Math.floor(t * 3) % 2 === 0 ? !!jumped : false, camYaw: 0 }; };
+}
+
+// Somebody who swims (engine/play/swim.js): into the water, to the nearest thing that lies under it and can be taken without running out of breath, up for air in good time, and to the quest's last place
+export function diverBot() {
+  const walks = questerBot(); let want = null, wet = false; return (G, t) => {
+    const T = G.player, D = G.deep; if (!T || !D) return walks(G, t); const H = T.walker, W = T.swim, left = [...G.things.values()].filter((q) => q.c.pickup && !q.gone && q.e.pos[1] < D.level - 1), end = [...G.things.values()].find((q) => /chest|wreck/i.test(q.e.name || '') && q.e.pos[1] < D.level - 1), far = (q) => Math.hypot(q.e.pos[0] - H.x, q.e.pos[2] - H.z) + Math.max(0, D.level - q.e.pos[1]) * 4; if (W) wet = true;
+    D.aim = () => { if (!want || want.gone) want = left.sort((a, b) => far(a) - far(b))[0] || (end && { e: end.e, gone: false }) || null; return want ? [want.e.pos[0], want.e.pos[1] + 0.1, want.e.pos[2]] : null; };
+    if (W) { const i = D.pilot(T); return { move: [Math.sin(i.way) * i.go, -Math.cos(i.way) * i.go], a: i.down, b: i.up, camYaw: 0 }; } const to = D.aim(); if (!to) return walks(G, t); const a = Math.atan2(to[0] - H.x, to[2] - H.z); return { move: [Math.sin(a), -Math.cos(a)], a: false, b: false, camYaw: 0 }; };
+}
+
 // Somebody with two hands and a sense of time, for a song to tap along with (engine/play/taps.js): the button of each note as it is due, a few hundredths of a second early or late (o.loose), and
 // one note in so many let go by (o.miss). A button is down for one step and up the next, so that every press is a new one.
 export function drummerBot(o = {}) {
@@ -322,9 +343,12 @@ export function finderBot(o = {}) {
   };
 }
 
-export const BOTS = { finder: () => finderBot(), quester: questerBot, slinger: slingerBot, runner: runnerBot, fighter: fighterBot, settler: settlerBot, driver: driverBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), rider: riderBot, carrier: () => carrierBot(), climber: () => climberBot(), wayfarer: () => wayfarerBot(), surfer: () => surferBot(), drummer: () => drummerBot() };
+export const BOTS = { diver: diverBot, finder: () => finderBot(), quester: questerBot, slinger: slingerBot, runner: runnerBot, fighter: fighterBot, settler: settlerBot, driver: driverBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), rider: riderBot, carrier: () => carrierBot(), climber: () => climberBot(), wayfarer: () => wayfarerBot(), surfer: () => surferBot(), snowboarder: () => snowboarderBot(), glider: () => gliderBot(), drummer: () => drummerBot() };
 export function handsFor(doc, named = null) {
   const hands = (id, why) => ({ id, why, make: BOTS[id] || (() => () => ({})) }), k = controls(doc).kind, g = doc.settings.game, all = doc.order.map((id) => doc.entities[id]); if (named && BOTS[named]) return hands(named, 'the bot this game came with');
+  if (all.some((e) => e.c?.player && e.c.swim) && all.some((e) => e.kind === 'item:pearl')) return hands('diver', 'the player swims, and pearls lie on the bed');
+  if (all.some((e) => e.c?.player && e.c.wing)) return hands('glider', 'the player has a wing');
+  if (all.some((e) => e.c?.player && e.c.snowboard)) return hands('snowboarder', 'the player rides a snowboard');
   if (g.goal === 'song') return hands('drummer', 'the goal is a song to tap along with');
   if (g.goal === 'grow') return hands('settler', 'the goal is to grow a settlement'); if (k === 'sling') return hands('slinger', 'the player throws'); if (k === 'drive' || k === 'fly') return hands(g.goal === 'quest' ? 'carrier' : 'driver', 'the player drives or flies');
   if (k === 'walk' && all.some((e) => e.c?.zone) && all.some((e) => e.c?.player && e.c.shoot)) return hands('fighter', 'there is a ring, and the player shoots'); if (k === 'walk' && doc.settings.camera.mode === 'side') return hands('runner', 'the game is seen from the side');

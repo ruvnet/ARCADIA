@@ -7,10 +7,10 @@ import { catalog, repair } from '../engine/world.js';
 import { settle } from '../engine/sim.js';
 import { playHeadless } from '../engine/play/headless.js';
 import { TEMPLATES } from '../games/index.js';
-import { wayfarerBot, climberBot, runnerBot, questerBot, slingerBot, fighterBot, settlerBot, boxerBot, turnerBot, carrierBot, surferBot, riderBot } from '../tools/playtest.mjs'; import { drummerBot, finderBot } from '../tools/bots.mjs';
+import { wayfarerBot, climberBot, runnerBot, questerBot, slingerBot, fighterBot, settlerBot, boxerBot, turnerBot, carrierBot, surferBot, riderBot } from '../tools/playtest.mjs'; import { drummerBot, finderBot, snowboarderBot, gliderBot, diverBot } from '../tools/bots.mjs';
 
 const manifest = JSON.parse(fs.readFileSync(new URL('../assets/manifest.json', import.meta.url), 'utf8')), cat = catalog(manifest);
-const BOTS = { finder: () => finderBot(), runner: runnerBot, quester: questerBot, climber: climberBot, slinger: slingerBot, fighter: fighterBot, settler: settlerBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), carrier: carrierBot, rider: riderBot, wayfarer: wayfarerBot, surfer: surferBot, drummer: drummerBot, driver: () => (G) => G.pilot() || {} }; let passed = 0, failed = 0;
+const BOTS = { diver: diverBot, finder: () => finderBot(), runner: runnerBot, quester: questerBot, climber: climberBot, slinger: slingerBot, fighter: fighterBot, settler: settlerBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), carrier: carrierBot, rider: riderBot, wayfarer: wayfarerBot, surfer: surferBot, snowboarder: snowboarderBot, glider: gliderBot, drummer: drummerBot, driver: () => (G) => G.pilot() || {} }; let passed = 0, failed = 0;
 const engine = process.env.ENGINE || undefined, only = (process.env.ONLY || '').split(',').filter(Boolean), LIST = only.length ? TEMPLATES.filter((t) => only.includes(t.id)) : TEMPLATES;
 for (const t of LIST) {
   try {

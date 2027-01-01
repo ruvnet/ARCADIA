@@ -10,6 +10,7 @@
 import { THREE, TSL } from './lib.js';
 import { depthBehind, pictureBehind, bentTo } from './behind.js';
 import { hairOn, swayed } from './hair.js';
+import { lidded } from './eyes.js';
 import { living } from './alive.js';
 import { SNOW, lying, thaw, crusted, glitter } from './snow.js';
 const { Fn, If, float, vec2, vec3, vec4, attribute, uniform, mix, smoothstep, clamp, fract, floor, sin, cos, dot, round, max, pow, select, positionLocal, positionGeometry, positionWorld, normalWorld,
@@ -129,7 +130,8 @@ export function createMaterials(U, o = {}) {
   // the land and what lies on it: broad patches, mottling, and fine grain, so a floor is a surface and not a flat colour
   const grain = Fn(() => { const w = positionWorld; return vnoise(w.xz.mul(0.31)).mul(0.5).add(vnoise(w.xz.mul(2.9).add(13)).mul(0.3)).add(vnoise(w.xz.mul(23).add(5)).mul(0.2)); });
   // (what a world has none of, water or snow, is not worked out in it; nor are the layers of a slope on the level)
-  const wetness = Fn(() => { const k = float(0).toVar(); If(U.waterY.greaterThan(-900), () => { k.assign(float(1).sub(smoothstep(U.waterY.add(0.06), U.waterY.add(0.5), positionWorld.y.add(vnoise(positionWorld.xz.mul(1.3)).mul(0.14))))); }); return k; });
+  const wetness = Fn(() => { const k = float(0).toVar(); If(U.waterY.greaterThan(-900), () => { k.assign(float(1).sub(smoothstep(U.waterY.add(0.06), U.waterY.add(0.5), positionWorld.y.add(vnoise(positionWorld.xz.mul(1.3)).mul(0.14)))).mul(smoothstep(U.waterY.sub(1.5), U.waterY.sub(0.25), positionWorld.y))); });      // (what lies deeper does not shine: there is water on it, not a wet skin)
+ return k; });
   const snowy = Fn(() => lying(U, positionWorld.xz).mul(0.92).mul(smoothstep(0.5, 0.85, normalWorld.y.add(vnoise(positionWorld.xz.mul(0.6)).mul(0.15)))));      // how much of the land is white at a pixel
   const landColor = Fn(() => {
     const w = positionWorld, n = normalWorld, g = grain(), c = vec3(vcol).mul(pow(mix(float(1), g.mul(0.36).add(0.82), U.detail), G)).toVar();
@@ -147,7 +149,7 @@ export function createMaterials(U, o = {}) {
   const plain = (colorNode, glowNode, o = {}) => { const m = new THREE.MeshLambertNodeMaterial(); m.colorNode = mix(colorNode, CLAY, U.clay); if (glowNode) m.emissiveNode = glowNode; m.setupEnvironment = () => null; m.side = o.side ?? THREE.FrontSide; m.name = o.name || 'plain'; return m; };
   // What stands in water is wet as high as the water runs up it: darker, the more the rougher it is, and shining (ADR-027). U.reach says how far
   // above the water's rest that is: a hand's breadth by a pond, a wave's height in a sea. Its edge is uneven.
-  const soaked = Fn(() => { const k = float(0).toVar(); If(U.waterY.greaterThan(-900).and(U.reach.greaterThan(0)), () => { const w = positionWorld, edge = U.reach.mul(0.5).add(0.03), top = U.waterY.add(U.reach), y = w.y.add(vnoise(w.xz.mul(2.1).add(w.y.mul(1.3))).sub(0.5).mul(edge)); k.assign(smoothstep(top, top.sub(edge), y)); }); return k; });
+  const soaked = Fn(() => { const k = float(0).toVar(); If(U.waterY.greaterThan(-900).and(U.reach.greaterThan(0)), () => { const w = positionWorld, edge = U.reach.mul(0.5).add(0.03), top = U.waterY.add(U.reach), y = w.y.add(vnoise(w.xz.mul(2.1).add(w.y.mul(1.3))).sub(0.5).mul(edge)); k.assign(smoothstep(top, top.sub(edge), y).mul(smoothstep(U.waterY.sub(1.5), U.waterY.sub(0.25), w.y))); }); return k; });
   const made = (o = {}) => {
     if (cheap) { const tint = tintOf(), m = plain(withTint(plainColor(), tint), madeGlow().add(tint.rgb.mul(tint.a).mul(0.5)), o); if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -o.offset; m.polygonOffsetUnits = -o.offset * 2; } if (o.soft) m.normalNode = normalViewGeometry; return m; }
     const m = new THREE.MeshStandardNodeMaterial(), tint = tintOf();
@@ -219,11 +221,11 @@ export function createMaterials(U, o = {}) {
     // a corner faces.) turns, moves: for each bone its turn, as a quaternion, and where it puts the origin, in the surface's own frame: whoever poses the bones keeps them up (figure/body.js)
     centred(m, turns, moves, swing = false) {
       const Q = uniformArray(turns, 'vec4'), T = uniformArray(moves, 'vec4'), j = attribute('skinIndex', 'uvec4'), w = attribute('skinWeight', 'vec4'), c = attribute('centre', 'vec3');
-      const rot = (q, v) => { const t = cross(q.xyz, v).mul(2); return v.add(t.mul(q.w)).add(cross(q.xyz, t)); };
+      const at0 = swing && !cheap ? lidded() : positionGeometry, rot = (q, v) => { const t = cross(q.xyz, v).mul(2); return v.add(t.mul(q.w)).add(cross(q.xyz, t)); };
       m.positionNode = Fn(() => {
         const q0 = Q.element(j.x).toVar(), q = q0.mul(w.x).toVar(), at = rot(q0, c).add(T.element(j.x).xyz).mul(w.x).toVar();
         for (const [b, s] of [[j.y, w.y], [j.z, w.z], [j.w, w.w]]) { const k = Q.element(b).toVar(); q.addAssign(k.mul(select(dot(q0, k).greaterThanEqual(0), s, s.negate()))); at.addAssign(rot(k, c).add(T.element(b).xyz).mul(s)); }
-        q.assign(normalize(q)); const p = rot(q, positionGeometry.sub(c)).add(at); return swing ? swayed(p, q, rot, U) : p;
+        q.assign(normalize(q)); const p = rot(q, at0.sub(c)).add(at); return swing ? swayed(p, q, rot, U) : p;
       })();
       return m;
     },

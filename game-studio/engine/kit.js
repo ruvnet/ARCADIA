@@ -18,6 +18,9 @@ import { SOFT } from './soft/kinds.js';
 import { piecesOf, settle, sheet } from './drape.js';
 import { BUILDINGS } from './build/kinds.js';
 import { BREAKS } from './surf/kinds.js';
+import { SLOPES } from './slope/kit.js';
+import { AIRS } from './air/kit.js';
+import { DEEPS } from './deep/kit.js';
 import { MATHS } from './field/kit.js';
 import { RACING } from './race/kit.js';
 import { drawnAt } from './build/town.js';
@@ -40,6 +43,14 @@ const f = { size3: (d, min = 0.05, max = 200) => ({ t: 'vec3', d, min, max, step
   num: (d, min, max, step = 0.1, unit = '') => ({ t: 'num', d, min, max, step, unit }), int: (d, min, max) => ({ t: 'int', d, min, max }), bool: (d) => ({ t: 'bool', d }) };
 const phys = (label, size, volume, mat, collider) => { const m = MATERIALS[mat] || MATERIALS.plain; return { label, size, mass: Math.max(0.01, volume * m.density), friction: m.friction, restitution: m.bounce, collider }; };
 const begin = (mat) => { const mb = new MB(); mb.sw = -(MATERIALS[mat]?.id || 0); return mb; };
+// a wall round a court: a foot of stone, plaster between timber posts, and a little roof of tiles along the top
+function tiledWall(mb, w, h, d, p) {
+  const own = mb.sw, wood = [0.20, 0.14, 0.10], foot = Math.min(0.4, h * 0.2), n = Math.max(1, Math.round(w / 1.9)), gap = w / n; mb.box(0, h / 2 + foot / 2, 0, w, h - foot, d * 0.8, p.color);
+  mb.sw = -MATERIALS.stone.id; const stones = Math.max(2, Math.round(w / 0.8)); for (let i = 0; i < stones; i++) { const k = 0.8 + 0.35 * ((i * 7919 % 11) / 11), q = w / stones; mb.box(-w / 2 + q * (i + 0.5), foot / 2, 0, q - 0.015, foot, d + 0.1, [0.42 * k, 0.41 * k, 0.39 * k]); }
+  mb.sw = -MATERIALS.wood.id; for (let i = 0; i <= n; i++) mb.box(Math.max(-w / 2 + 0.06, Math.min(w / 2 - 0.06, -w / 2 + gap * i)), (h + foot) / 2, 0, 0.13, h - foot, d, wood); for (const y of [foot + 0.05, h - 0.06]) mb.box(0, y, 0, w, 0.11, d * 0.96, wood);
+  mb.sw = -MATERIALS.tile.id; const tile = [0.20, 0.22, 0.25]; mb.gable(-w / 2 - 0.02, w / 2 + 0.02, h, d + 0.62, 0.26, 0.06, tile, wood); mb.box(0, h + 0.3, 0, w + 0.04, 0.1, 0.16, tile); const ribs = Math.round(w / 0.3), a = Math.atan2(0.26, (d + 0.62) / 2);
+  for (let i = 0; i <= ribs; i++) for (const s of [-1, 1]) for (const t of [0.25, 0.75]) mb.box(-w / 2 + w * i / ribs, h + 0.075 + 0.26 * (1 - t), s * (d + 0.62) / 2 * t, 0.05, 0.05, (d + 0.62) / 4 + 0.03, tile); void a; mb.sw = own;
+}
 const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
 export const KIT = {
@@ -86,9 +97,16 @@ export const KIT = {
       for (let i = 0; i < 30; i++) { const x = -L / 2 + 0.2 + i * (L - 0.4) / 29; for (const s of [-1, 1]) mb.box(x, H / 2, s * (W / 2 + 0.012), 0.09, H - 0.34, 0.03, dark); }      // corrugation
       for (const sx of [-1, 1]) { mb.box(sx * (L / 2 + 0.012), H / 2, 0, 0.03, H - 0.3, W - 0.3, dark); for (const sz of [-1, 1]) mb.box(sx * (L / 2 - 0.08), H / 2, sz * (W / 2 - 0.08), 0.18, H + 0.02, 0.18, dark); }
       return { mesh: mb.finish(), def: { label: 'Shipping container', size: [L, H, W], mass: 2200, friction: 0.6, restitution: 0.1, collider: { type: 'box', half: [L / 2, H / 2, W / 2], center: [0, H / 2, 0] } } }; } },
-  'build:wall': { label: 'Wall', group: 'Built', body: 'fixed', foot: (p) => [p.size[0], p.size[2]], params: { size: f.size3([4, 2.4, 0.25]), color: f.color([0.86, 0.83, 0.76]), mat: f.mat('plaster') },
-    make(p) { const [w, h, d] = p.size, mb = begin(p.mat); mb.ao = 0.2; mb.box(0, h / 2, 0, w, h, d, p.color);
+  'build:wall': { label: 'Wall', group: 'Built', body: 'fixed', foot: (p) => [p.size[0], p.size[2]], params: { size: f.size3([4, 2.4, 0.25]), color: f.color([0.86, 0.83, 0.76]), mat: f.mat('plaster'), style: { t: 'pick', d: 'plain', options: ['plain', 'tiled roof'] } },
+    make(p) { const [w, h, d] = p.size, mb = begin(p.mat); mb.ao = 0.2; if (p.style === 'tiled roof') tiledWall(mb, w, h, d, p); else mb.box(0, h / 2, 0, w, h, d, p.color);
       return { mesh: mb.finish(), def: phys('Wall', [w, h, d], w * h * d, p.mat, { type: 'box', half: [w / 2, h / 2, d / 2], center: [0, h / 2, 0] }) }; } },
+
+  'build:doors': { label: 'Gate doors', group: 'Built', body: 'fixed', foot: (p) => [p.size[0], p.size[2]], params: { size: f.size3([3, 2.5, 0.18]), color: f.color([0.34, 0.22, 0.13]) },
+    make(p) { const [w, h, d] = p.size, mb = begin('wood'), dark = p.color.map((c) => c * 0.62), iron = [0.09, 0.09, 0.10]; mb.ao = 0.2; const n = Math.max(4, Math.round(w / 0.24)), b = w / n, tone = (i) => { const k = 0.88 + 0.24 * ((i * 7919 % 13) / 13); return p.color.map((c) => c * k); };
+      for (let i = 0; i < n; i++) mb.box(-w / 2 + b * (i + 0.5), h / 2, 0, b - 0.012, h, d * 0.55, tone(i)); mb.box(0, h / 2, 0, w - 0.02, h - 0.02, d * 0.4, dark);
+      for (const y of [0.14, 0.5, 0.86]) for (const s of [-1, 1]) for (const e of [-1, 1]) mb.box(e * w / 4, h * y, s * d * 0.34, w / 2 - 0.05, 0.15, d * 0.24, dark);
+      mb.sw = -MATERIALS.metal.id; for (const s of [-1, 1]) { for (const y of [0.14, 0.5, 0.86]) for (const e of [-1, 1]) for (const x of [0.07, 0.17, 0.27, 0.37]) mb.ball(e * w * (0.03 + x), h * y, s * d * 0.47, 0.026, 0.026, 0.014, iron, 0, 4, 8); for (const e of [-1, 1]) mb.box(e * 0.1, h * 0.5, s * d * 0.48, 0.05, 0.3, 0.02, iron); }
+      return { mesh: mb.finish(), def: phys('Gate doors', [w, h, d], w * h * d, 'wood', { type: 'box', half: [w / 2, h / 2, d / 2], center: [0, h / 2, 0] }) }; } },
 
   // ------------------------------------------------------------------------------------------------ paint on the ground
   'mark:line': { label: 'Painted line', group: 'Markings', body: 'none', mode: 3, foot: (p) => [p.width, p.length], params: { length: f.num(4, 0.2, 400, 0.1, 'm'), width: f.num(0.1, 0.02, 5, 0.01, 'm'), color: f.color([0.84, 0.84, 0.80]) },
@@ -245,6 +263,7 @@ Object.assign(KIT, YARD);
 Object.assign(KIT, SOFT);
 Object.assign(KIT, MATHS);      // shapes written as maths (field/kit.js)
 Object.assign(KIT, RACING); KIT['race:course'].params.mat = f.mat('asphalt'); KIT['race:gravel'].params.mat = f.mat('gravel');      // circuits, what stands beside them, and the cars of the garage (race/kit.js)
+Object.assign(KIT, SLOPES, AIRS, DEEPS);      // kickers, rails, a finish, loose snow (slope/kit.js)
 Object.assign(KIT, BREAKS);      // lines in the sea along which waves break (surf/kinds.js)
 // ------------------------------------------------------------------------------------------------ buildings by rules, and their parts (build/kinds.js)
 Object.assign(KIT, BUILDINGS);

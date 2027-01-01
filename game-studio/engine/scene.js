@@ -19,6 +19,10 @@ import { drivenDef, beastDef, steedOf } from './sim.js';
 import { styleLook } from './render/styles.js';
 import { amounts, plain, bake, unpackLut } from './render/grade.js';
 import { hasWaves } from './land/waves.js';
+import { createFlyers } from './air/flyers.js';
+import { createDivers } from './deep/divers.js';
+import { createOthers } from './together/others.js';
+import { createSnowriders } from './slope/riders.js';
 import { surf, hasBreaks, hasSurfers, breaksFor, KIND, isBreak } from './surf/bring.js';
 import { createRig } from './land/rigging.js';
 import { createPhotoSky } from './render/photosky.js';
@@ -50,6 +54,9 @@ import { drawnStream, centresOf } from './country.js';
 import { createQuilt } from './render/quilt.js';
 import { createGrove } from './render/grove.js';
 import { createLawn } from './render/lawn.js';
+import { toLinear } from './render/geometry.js';
+import { patient } from './net.js'; import { learn, pack as packLight, unpack as unpackLight, isFile as lightOnFile, lightFile } from './light/learn.js'; import { capture } from './light/capture.js'; import { SPECIES } from './grow/species.js'; import { clock as growthOf } from './grow/shape.js';
+const LEAFY = { summer: [0.07, 0.13, 0.03], spring: [0.09, 0.16, 0.04], autumn: [0.34, 0.14, 0.03], winter: [0.5, 0.52, 0.55], cherry: [0.6, 0.36, 0.42] };      // (the colour a crown throws back)
 import { TREE, treeOf, treeDef, standOf, woodDef } from './grow/kinds.js';
 import { PLANTED, insteadOf } from './grow/instead.js';
 import { physicsOf } from './physics-choice.js';
@@ -148,7 +155,7 @@ export function createScene(E, store) {
   // who is on foot, on wheels, or lying in it
   const treading = () => { tread.begin(); const at = S.heightAt; for (const n of S.nodes.values()) { const H = n.hero || n.fig; if (H) { if (!H.hidden && !H.steed && !H.riding) tread.walker(H, at); continue; } const ent = n.ent; if (!ent) continue; if (S.mode === 'edit') { if (store.get(n.id)?.body === 'dynamic') tread.thing(ent, at, true); } else { const car = S.game?.things.get(n.id)?.car; if (car?.wheels && !car.boat) ent.wheels ||= car.wheels.map((q) => q.at); tread.thing(ent, at); } } for (const e of shots) if (!e.fixed) tread.thing(e, at); };
   // ground that gives way (render/softly.js): the same who tread the grass down leave their marks in it
-  const sinking = (dt) => { const F = E.softly, at = S.heightAt; for (const n of S.nodes.values()) { const H = n.hero || n.fig; if (H) { if (!H.hidden && !H.riding && H.x != null) F.walker(n.id, H); continue; } const ent = n.ent; if (!ent || ent.fixed) continue; const car = S.game?.things.get(n.id)?.car; if (car?.wheels && !car.boat) ent.wheels ||= car.wheels.map((q) => q.at); F.thing(n.id, ent, at); } const l = doc().settings.look; F.tick(dt, cam.tx, cam.tz, l.weather === 'snow' ? 1 : 0); };
+  const sinking = (dt) => { const F = E.softly, at = S.heightAt; for (const n of S.nodes.values()) { const H = n.hero || n.fig; if (H) { if (!H.hidden && !H.riding && H.x != null) { const B = H.surf && S.game?.slope ? S.game.slope.riders.find((T) => T.walker === H)?.slope : null; if (B) { if (B.state === 'ride' || B.state === 'lost') F.board(n.id, H, B.lean, B.skid); } else F.walker(n.id, H); } continue; } const ent = n.ent; if (!ent || ent.fixed) continue; const car = S.game?.things.get(n.id)?.car; if (car?.wheels && !car.boat) ent.wheels ||= car.wheels.map((q) => q.at); F.thing(n.id, ent, at); } const l = doc().settings.look; F.tick(dt, cam.tx, cam.tz, l.weather === 'snow' ? 1 : 0); };
   // what a cloth laid over things comes to lie on: whatever stands within its reach, and is not cloth itself
   const underIt = (c) => store.list().filter((e) => e !== c && e.id !== c.id && !e.hidden && e.kind !== 'shape:throw' && !/^(figure|animal|creature|effect|water|mark|tree|nature|set):/.test(e.kind) && Math.hypot(e.pos[0] - c.pos[0], e.pos[2] - c.pos[2]) < 14).map((e) => ({ def: S.nodes.get(e.id)?.ent?.def || (KIT[e.kind] && e.kind !== 'math:shape' ? KIT[e.kind].make(worn(e.p, E.assets.manifest.materials, doc().materials).p, {}).def : E.assets.def(e.kind.replace(/^asset:/, ''))), pos: e.pos, quat: eulerQuat(e.rot), scale: e.scale || 1 })).filter((q) => q.def?.collider);
   // the dark under people and things, where the picture has no ambient occlusion of its own (render/underfoot.js): under what stands still (paving and kerbs do not count), laid once; under the rest, every frame
@@ -194,6 +201,7 @@ export function createScene(E, store) {
     }
     else if (e.kind.startsWith(TREE)) {      // a tree that is grown, or a wood of them (render/grove.js). In the editor its crown can be picked too, not the trunk alone
       const wood = e.kind === TREE + 'wood' ? standOf(e.p, { ...spreadCtx(e, S.rects || [], S.terrain), ...troddenOf(e, doc().groom) }) : null, t = wood ? null : treeOf(e.kind, e.p, doc().trees), o = { pos: e.pos, quat, body, kind: e.kind, name: e.name, sleeping: true };
+      node.trees = wood || (t ? [{ doc: t.doc, pos: [0, 0, 0], scale: t.scale }] : null);
       if (wood) node.ent = E.grow(wood.map((w, i) => ({ ...w, shed: i % 3 ? 0 : e.p.shed })), { ...o, def: woodDef(e.p, wood) }); else if (t) node.ent = E.grow([t], { ...o, def: treeDef(t.doc, t.scale, S.mode === 'edit') });
     }
     else if (e.kind.startsWith(THING)) { const id = e.kind.slice(THING.length), t = doc().things?.[id]; if (t) { E.assets.give(thingFile(id, t), () => unpackThing(t)); node.ent = E.spawn(e.kind, { def: thingDef(id, t), pos: e.pos, quat, scale: e.scale, body, sleeping: true, name: e.name }); } }      // a model from a file, which the world carries (haven/thing.js)
@@ -248,7 +256,7 @@ export function createScene(E, store) {
     const above = live.sky(skyLook(s)); Object.assign(E.look, above);      // (the world's own air, and clouds with depth, or none; and what rain or snow brings with it)
     if (S.mode === 'edit' || all) E.setHour(s.hour, true);
     const k = s.look, st = styleLook(k.style, k.styleAmount);      // (the world's creative style, as amounts the engine understands)
-    Object.assign(E.look, { fog: k.fog, dof: S.mode === 'edit' ? 0 : k.dof, bloom: k.bloom, autumn: k.autumn, snow: k.snow, living: k.living || 0, blossom: k.blossom, turning: live.on(), mist: live.mist(k.mist), mistTop: k.mistTop, mistBase: k.mistBase || 0, mistWide: k.mistWide || 5.3, mistDrift: k.mistDrift, reach: k.reach || 0, most: k.phone || 0, sway: k.wind ?? 1, clouds: k.clouds ?? 0.38, ranges: k.ranges || 0, sunHaze: k.sunHaze || 0, hazeLight: k.hazeLight ?? 1, hazeHigh: k.hazeHigh || 0, canopy: k.canopy || 0, shadowReach: k.shadowFar || null, ink: st.ink, line: st.line, band: st.band, bands: st.bands, paint: st.paint, halftone: st.halftone, paper: st.paper, twos: st.twos, shafts: k.shafts || 0, tone: k.tone, exposure: k.exposure, envGain: k.skyLight, keyGain: k.keyLight, lampGain: k.lampLight, nights: k.nights || 0,
+    Object.assign(E.look, { fog: k.fog, dof: S.mode === 'edit' ? 0 : k.dof, bloom: k.bloom, autumn: k.autumn, snow: k.snow, living: k.living || 0, blossom: k.blossom, turning: live.on(), mist: live.mist(k.mist), mistTop: k.mistTop, mistBase: k.mistBase || 0, mistWide: k.mistWide || 5.3, mistDrift: k.mistDrift, reach: k.reach || 0, most: k.phone || 0, sway: k.wind ?? 1, clouds: k.clouds ?? 0.38, ranges: k.ranges || 0, sunHaze: k.sunHaze || 0, hazeLight: k.hazeLight ?? 1, hazeHigh: k.hazeHigh || 0, canopy: k.canopy || 0, shadowReach: k.shadowFar || null, ink: st.ink, line: st.line, band: st.band, bands: st.bands, paint: st.paint, halftone: st.halftone, paper: st.paper, twos: st.twos, shafts: k.shafts || 0, tone: k.tone, exposure: k.exposure, envGain: k.skyLight, keyGain: k.keyLight, lampGain: k.lampLight, learned: k.learned ?? 1, nights: k.nights || 0,
       petals: k.petals ?? 1, motion: k.motion || 0, lens: k.lens || 0, halation: k.halation || 0, hand: less ? 0 : k.hand || 0, shutter: S.mode !== 'edit', ...gradeOf(k, st), ...(above.fog != null ? { fog: above.fog } : {}) });
     if (E.LOW && !!k.phone !== !!thrifty) { thrifty = !!k.phone; E.crowd.cut = thrifty ? 96 : null; E.crowd.shadeCut = thrifty ? 32 : null; }      // (what stands still is laid together in squares of that size, so that on a phone what is behind one's back is not drawn, nor what the shadows' map does not reach: render/purse.js)
     if (E.meadow?.on) regrass(all);
@@ -267,6 +275,7 @@ export function createScene(E, store) {
     let rig = null, set = null; if (doc().settings.look.sky === 'set') for (const n of S.nodes.values()) if (n.set && n.ent?.set?.rig) { rig = n.ent.set.rig; set = n.ent.set; break; }
     { const d = doc(), on = d.settings.look.sky === 'photo' && d.sky; if (on) rig = (S.photo ||= createPhotoSky(E)).rig(d.sky, d.settings.look.skyTurn); else if (S.photo) S.photo.rig(null); }
     E.rig = rig; S.set = set; E.place = set;
+    { const d = doc(), w = d.settings.water || {}, c = w.colour || [0.07, 0.25, 0.27], lin = (v) => Math.pow(Math.max(0, v), 2.2); E.swimmable(!!d.settings.ground?.water && d.order.some((id) => d.entities[id].c?.swim)); E.waterLook = { colour: { x: lin(c[0]), y: lin(c[1]), z: lin(c[2]) }, clear: w.clear ?? 6 }; }      // (what an eye under water sees: deep/below.js)
   }
 
   // Make the document real. Everything of the last load is taken down first.
@@ -299,7 +308,7 @@ export function createScene(E, store) {
     const g = doc().settings.ground; if (!isCarved(g) || sourceOf(doc().settings) || (ground && ground.key === keyOf(footprints(store.list())))) return; const L = createTerrain(g, doc().settings.water).eroded; if (L?.slowly) yield* L.slowly(skinSize(E));
   }
   function* laying(mode) { due = false; E.compiled?.keep(); E.buildings?.hold(true); E.quality?.fresh?.(); E.see?.forget();      // (another world, or this one begun again: the governor lets go of what it learned about the last)
-    S.game?.hush?.(); live.end(); moved.clear(); stopStream(); S.surfers?.dispose(); S.surfers = null; S.racing?.dispose(); S.racing = null; E.sea?.waves?.breaks?.day?.(null); E.surfaces.know(E.assets.manifest.materials, doc().materials);
+    S.game?.hush?.(); live.end(); moved.clear(); stopStream(); S.surfers?.dispose(); S.surfers = null; S.riders?.dispose(); S.riders = null; S.flyers?.dispose(); S.flyers = null; S.divers?.dispose(); S.divers = null; E.dived = false; S.others?.dispose(); S.others = null; S.racing?.dispose(); S.racing = null; E.sea?.waves?.breaks?.day?.(null); E.surfaces.know(E.assets.manifest.materials, doc().materials);
     { let n = 0; for (const node of [...S.nodes.values()]) { destroy(node); if (!(++n % 16)) yield ['ground', 0, 1]; } } for (const e of shots) E.remove(e); shots.length = 0; S.wantPlay = false; life.clear();
     // (the physics may change only while nothing is in it. Jolt gives each world a fresh one of its own; as long as it is Rapier before and after, the ground may stay where it is: buildGround)
     if (ground && (E.physics.now === 'jolt' || (engineOf() === 'jolt' && E.physics.here('jolt')))) { E.surfaces.leave(ground.mesh); E.removeMesh(ground); ground = null; } E.physics.fetch(engineOf()).then(arrived); E.physics.use(engineOf(), { gravity: doc().settings.gravity });
@@ -309,7 +318,7 @@ export function createScene(E, store) {
     E.softs.watched = () => (S.mode === 'play' && !E.fixedCam && S.game?.player && !S.game.player.gone ? S.game.at(S.game.player) : null);
     if (mode === 'play') {
       { const at = pointedAt(doc()); for (const n of S.nodes.values()) if (n.ent && at.has(n.id)) n.ent.node.userData.keep = true; }      // (drawn however far off they are: render/see.js)
-      yield ['game', 0, 1]; startGame(); S.surfers = S.game.surf && surf.shows ? surf.shows.createSurfers(E, S.game) : null; S.racing = S.game.race ? createRacing(E, S.game, { paint: S.mine?.paint || null }) : null; if (S.racing) { S.racing.guide = S.mine?.guide || 'brakes'; S.racing.look(S.mine?.view || 'behind'); }
+      yield ['game', 0, 1]; startGame(); S.surfers = S.game.surf && surf.shows ? surf.shows.createSurfers(E, S.game) : null; S.riders = S.game.slope ? createSnowriders(E, S.game) : null; S.flyers = S.game.air ? createFlyers(E, S.game) : null; S.divers = S.game.deep ? createDivers(E, S.game) : null; S.racing = S.game.race ? createRacing(E, S.game, { paint: S.mine?.paint || null }) : null; if (S.racing) { S.racing.guide = S.mine?.guide || 'brakes'; S.racing.look(S.mine?.view || 'behind'); }
       const c = doc().settings.camera, top = c.mode === 'top', side = c.mode === 'side'; arm.v = [0, 0, 0]; cam.yaw = side ? 0 : c.yaw * RAD; cam.pitch = (top ? Math.max(c.pitch, 58) : c.pitch) * RAD; cam.dist = portrait() ? c.dist * 1.34 : c.dist; cam.fov = Math.min(78, (c.fov || 34) * (portrait() ? 46 / 34 : 1)) * RAD; wish.dist = cam.dist; boom.start();
       const f = S.game.focus(); if (f) { const p = f.walker ? [f.walker.x, f.walker.y, f.walker.z] : f.pos; cam.tx = p[0]; cam.tz = p[2]; cam.ty = p[1] + 1; if (c.mode === 'chase' || c.mode === 'shoulder') cam.yaw = (f.walker ? f.walker.yaw : f.yaw ?? 0) + Math.PI; if (c.mode === 'shoulder') { cam.pitch = 0.02 + Math.max(0, c.pitch - 26) * RAD; cam.dist = c.dist;      // (at the shoulder the view starts level; a world whose camera pitch is more than the usual 26 looks down by the difference)
         const r = shoulder(p, cam.yaw); cam.tx = r[0]; cam.ty = r[1]; cam.tz = r[2]; } }      // chasing starts from behind
@@ -357,7 +366,7 @@ export function createScene(E, store) {
       forgets: 3000,      // (a game that goes on for hours does not hold on to everything that ever happened in it)
       dice: S.dice?.(),      // (given by the page: what falls by chance falls otherwise each time a person plays; a check always has the same luck)
       mine: S.mine ? { ...S.mine } : null,      // (what whoever plays has chosen for themselves, given by the page: { sea, board, eyes }, play/surf.js)
-      P: E.P, doc: doc(), things, terrain: S.terrain, source: sourceOf(doc().settings), weather: () => E.weather, clock: () => S.sound?.clock?.() || null, late: () => E.soundLate || 0, sea: E.sea ? { waves: E.sea.waves, now: () => E.sea.clock } : null, defOf: (T) => T.node?.ent?.def, fx: (name, T, data) => { life.fx(name, T, data); if (name === 'struck') return; landed(name, T); S.sound?.event(name, T, data); S.on.fx?.(name, T, data); },
+      P: E.P, doc: doc(), things, terrain: S.terrain, source: sourceOf(doc().settings), weather: () => E.weather, clock: () => S.sound?.clock?.() || null, late: () => E.soundLate || 0, sea: E.sea ? { waves: E.sea.waves, now: () => E.sea.clock } : null, defOf: (T) => T.node?.ent?.def, fx: (name, T, data) => { life.fx(name, T, data); if (S.divers && T?.swim && (name === 'bubbles' || name === 'dive' || name === 'kick')) S.divers.breathes(T, name === 'bubbles' ? 1 : 2); if (name === 'struck') return; landed(name, T); S.sound?.event(name, T, data); S.on.fx?.(name, T, data); },
       input: () => S.hands || { move: I.move(), a: I.held.a, b: I.held.b, camYaw: cam.yaw, go: I.pad?.go || 0, stop: I.pad?.stop || 0 },      // (S.hands: somebody else plays, as the test player does: { move, a, b, camYaw })
       // someone to answer for the people in it (play/voice.js): S.voice({ messages, signal, who }) -> text, given by whoever made the scene
       voice: (req) => (S.voice ? S.voice(req) : null), canVoice: () => !!S.voice && (S.canVoice ? !!S.canVoice() : true),
@@ -433,6 +442,7 @@ export function createScene(E, store) {
         if (String(op.path).startsWith('settings.world')) { put(S.mode, 'land'); return; }      // (another country, or another reach: everything is laid out anew)
         if (String(op.path).startsWith('things.')) { const kind = THING + String(op.path).slice(7); for (const n of [...S.nodes.values()]) if (n.kind === kind) rebuild(n.id); continue; }
         if (String(op.path).startsWith('trees.')) { const kind = TREE + String(op.path).slice(6); if (held) stale.add(kind); else for (const n of [...S.nodes.values()]) if (n.kind === kind) rebuild(n.id); continue; }      // a tree of the world's own was grown otherwise
+        if (op.path === 'learned') continue;      // (worn at the next frame: S.wearLight)
         if (op.path === 'groom') { if (E.meadow?.on) E.meadow.groom(doc().groom); continue; }      // the grass was mown, trodden or sown
         if (op.path === 'settings.look.trees' || op.path === 'settings.look.grass' || (grownOnes() && /^settings\.look\.(blossom|autumn|snow)$/.test(op.path))) for (const n of [...S.nodes.values()]) if (PLANTED.test(n.kind)) rebuild(n.id);      // (the trees of the Plants shelf, grown or simple, in the season the world is in)
         if (op.path === 'settings.look.grass') groundDirty = true; if (GRASSY.test(op.path) && E.meadow?.on && bladed()) { regrass(); continue; }
@@ -482,6 +492,18 @@ export function createScene(E, store) {
 
   // How a world is first seen when it is opened: as its game begins, from half as far off again, so that whoever is played is there, and the grass at their feet. (Laid out from high above,
   // a large world is a map: no blade of it is to be seen, and nothing says where one starts.) One that is seen from above in play, or has nobody in it, is laid out whole
+  // ---- the light a world has learnt (light/learn.js)
+  let lightWorn; S.wearLight = () => { const q = doc().learned || null; if (q === lightWorn) return; lightWorn = q; if (!lightOnFile(q)) { E.learned.wear(q ? unpackLight(q) : null); return; } E.learned.wear(null); S.lightComes = patient((E.base || '') + lightFile(q.file), { name: q.file }).then((r) => r.text()).then((t) => { if (lightWorn === q) { E.learned.wear(unpackLight(JSON.parse(t))); E.wake?.(); } }).catch((err) => console.error('could not bring the light of', q.file, err)); };
+  // where trees stand near a place, as what they take from the light: { x, z, tall, wide, color }
+  S.treesNear = (x, z, far) => { const out = []; for (const n of S.nodes.values()) { const e = n.trees && store.get(n.id); if (!e || e.hidden) continue; const a = (e.rot?.[1] || 0) * RAD, c = Math.cos(a), s = Math.sin(a); for (const t of n.trees) { const X = e.pos[0] + t.pos[0] * c + t.pos[2] * s, Z = e.pos[2] - t.pos[0] * s + t.pos[2] * c; if (Math.hypot(X - x, Z - z) > far) continue; const K = SPECIES[t.doc.species]; if (!K) continue; const g = growthOf(t.doc.age), k = t.scale || 1; out.push({ x: X, z: Z, tall: K.tall * g.high * k, wide: K.wide * 2 * g.high * k, color: LEAFY[t.doc.species === 'cherry' ? 'cherry' : t.doc.season] || LEAFY.summer }); } } return out; };
+  // the lamps that stand still near there, all that burn together: at dusk, or always (the larger group)
+  const stillLamps = (mid, reach) => { const all = lightList().filter((a) => a.still).map((a) => ({ a, at: [...(a.at() || [0, -1e4, 0])] })).filter(({ at }) => Math.hypot(at[0] - mid[0], at[2] - mid[1]) < reach * 1.15 && at[1] > -1e3), dusk = all.filter(({ a }) => a.dusk), rest = all.filter(({ a }) => !a.dusk), take = dusk.length >= rest.length ? dusk : rest; return { lamps: take.map(({ a, at }) => ({ at, range: a.range, color: (a.linear || a.color.map(toLinear)).map((c) => c * a.strength) })), when: take === dusk ? 'dusk' : 'always' }; };
+  // learn it anew: on(part 0..1, doing) is called as it goes. In slices between frames, so that the page stays alive. -> what goes into the world as `learned`
+  S.learnLight = async (o = {}, on = () => {}) => {
+    const all = store.list().filter((e) => !e.hidden && !/^(tree|nature|creature|mark|effect|water):/.test(e.kind)), who = all.find((e) => e.c?.player), near = who ? all.filter((e) => Math.hypot(e.pos[0] - who.pos[0], e.pos[2] - who.pos[2]) < 60) : all, mid = o.middle || (near.length ? [0, 2].map((k) => near.reduce((q, e) => q + e.pos[k], 0) / near.length) : [0, 0]);
+    const reach = o.reach || Math.max(14, Math.min(48, near.map((e) => Math.hypot(e.pos[0] - mid[0], e.pos[2] - mid[1])).sort((a, b) => a - b)[Math.floor(near.length * 0.85)] + 8 || 24)), w = capture(E, S, { middle: mid, reach }), g = learn(Object.assign(w, stillLamps(mid, reach)), o); let r, t0 = performance.now(); for (;;) { const t = performance.now(); do r = g.next(); while (!r.done && performance.now() - t < (o.slice ?? 12)); if (r.done) break; if (o.stop?.()) return null; on(r.value.part, r.value.doing); await new Promise((f) => setTimeout(f, 0)); }
+    S.learnt = { seconds: (performance.now() - t0) / 1000, lamps: r.value.lamps || 0, lamp: r.value.lamp, sky: r.value.sky, bounce: r.value.bounce, tris: r.value.tris, reach, middle: mid }; return packLight(r.value);
+  };
   S.open = () => {
     const view = doc().settings.camera, who = store.list().find((x) => !x.hidden && x.c && x.c.player); cam.yaw = view.yaw * RAD; cam.pitch = clamp(view.pitch, 9, view.mode === 'top' || view.mode === 'iso' ? 46 : 21) * RAD;
     if (!who || view.mode === 'top' || view.mode === 'iso' || view.mode === 'shoulder') return S.frame(null);
@@ -576,9 +598,9 @@ export function createScene(E, store) {
   function lightList() {
     const out = [];
     for (const n of S.nodes.values()) {
-      const e = store.get(n.id), c = e?.c?.light; if (!c) { if (e && !e.hidden && n.ent?.node && !n.ent.set) for (const q of glowsOf(n.ent.node)) { const v = [0, 0, 0], k = Math.min(1, q.area / 0.6); out.push({ cheap: true, color: null, linear: q.color, strength: 1.5 + 4.5 * k, range: 5 + 3.5 * k, flicker: 0, dusk: true, at() { const m = n.ent.node.matrixWorld.elements, [x, y, z] = q.at; for (let i = 0; i < 3; i++) v[i] = m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12]; return v; }, on: () => { const t = S.game?.things.get(n.id); return !t || !t.gone; } }); } continue; } const own = n.ent?.def?.light, size = S.sizeOf(n.id), up = c.up || 0, T = () => S.game?.things.get(n.id);
+      const e = store.get(n.id), c = e?.c?.light; if (!c) { if (e && !e.hidden && n.ent?.node && !n.ent.set) for (const q of glowsOf(n.ent.node)) { const v = [0, 0, 0], k = Math.min(1, q.area / 0.6); out.push({ cheap: true, still: !n.ent.body?.isDynamic?.() && !e.c?.mover, color: null, linear: q.color, strength: 1.5 + 4.5 * k, range: 5 + 3.5 * k, flicker: 0, dusk: true, at() { const m = n.ent.node.matrixWorld.elements, [x, y, z] = q.at; for (let i = 0; i < 3; i++) v[i] = m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12]; return v; }, on: () => { const t = S.game?.things.get(n.id); return !t || !t.gone; } }); } continue; } const own = n.ent?.def?.light, size = S.sizeOf(n.id), up = c.up || 0, T = () => S.game?.things.get(n.id);
       const local = own ? [own.at[0], own.at[1] + up, own.at[2]] : [0, (n.fig || n.hero ? size[1] : size[1] * 0.75) + up, 0], v = [0, 0, 0];
-      const f = { color: c.color, strength: c.strength, range: c.range, flicker: c.flicker, dusk: c.when === 'at dusk',
+      const f = { color: c.color, strength: c.strength, range: c.range, flicker: c.flicker, dusk: c.when === 'at dusk', still: !(n.hero || n.fig) && c.when !== 'once set going' && !e.c.beat && !e.c.mover && !e.c.talk && e.body !== 'dynamic' && !n.ent?.body?.isDynamic?.(),
         at() {
           const ent = n.ent, H = n.hero || n.fig; if (ent) { const k = ent.scale || 1, q = ent.quat, x = local[0] * k, y = local[1] * k, z = local[2] * k, ix = q.w * x + q.y * z - q.z * y, iy = q.w * y + q.z * x - q.x * z, iz = q.w * z + q.x * y - q.y * x, iw = -q.x * x - q.y * y - q.z * z; v[0] = ent.pos.x + ix * q.w - iw * q.x - iy * q.z + iz * q.y; v[1] = ent.pos.y + iy * q.w - iw * q.y - iz * q.x + ix * q.z; v[2] = ent.pos.z + iz * q.w - iw * q.z - ix * q.y + iy * q.x; return v; }
           const crown = H?.body3?.head?.(), p = crown || (H?.x != null ? [H.x, H.y, H.z] : e.pos); v[0] = p[0]; v[1] = crown ? p[1] + 0.12 + up : p[1] + local[1]; v[2] = p[2]; return v; },
@@ -605,14 +627,14 @@ export function createScene(E, store) {
     for (const n of S.nodes.values()) { const ent = n.ent, e = ent && store.get(n.id); if (!e || (e.body !== 'dynamic' && !e.c?.sail) || (!w.float && !hasWaves(w) && !e.c?.sail) || Math.abs(e.pos[1] - W.level) > 1.6 || S.terrain.heightAt(e.pos[0], e.pos[2]) > W.level - 0.15) continue;
       const s = W.at(e.pos[0], e.pos[2], E.sea.now(), bob.s), k = n.selected || S.selected === n.id ? 0.5 : 1, sc = ent.scale, o = ent.node; o.position.set(ent.pos.x, ent.pos.y + (s.y - W.level), ent.pos.z); const ax = s.n[2] * 0.5 * k, az = -s.n[0] * 0.5 * k, l = Math.hypot(ax, az, 1), t = { x: ax / l, y: 0, z: az / l, w: 1 / l }, b = ent.quat; o.quaternion.set(t.w * b.x + t.x * b.w + t.y * b.z - t.z * b.y, t.w * b.y - t.x * b.z + t.y * b.w + t.z * b.x, t.w * b.z + t.x * b.y - t.y * b.x + t.z * b.w, t.w * b.w - t.x * b.x - t.y * b.y - t.z * b.z); o.scale.setScalar(sc); o.updateMatrix(); n.adrift = true; }
   }
-  E.onUpdate((dt) => {
+  E.onUpdate((dt) => { S.wearLight();
     if (S.mode === 'play' && S.surfers?.film?.on) { const lk = I.look(); I.zoom(); S.surfers.film.frame(dt, cam, { dx: lk.dx, dy: lk.dy, turn: 0, zoom: 1, tall: portrait() }); S.surfers.frame(S.surfers.film.dt); E.hero = null; E.lamp = null; return; }      // (a ride is looked at again: surf/film.js)
     if (S.mode === 'play' && S.racing?.film.on) { const lk = I.look(); I.zoom(); S.racing.film.frame(dt, cam, { dx: lk.dx, dy: lk.dy, tall: portrait() }); S.racing.frame(dt); E.hero = null; E.lamp = null; return; }      // (a race is looked at again: race/film.js)
-    if (!E.paused || S.mode === 'edit') boats(dt); I.poll?.(dt); if (S.mode === 'play') { turnParts(dt); S.surfers?.frame(dt); S.racing?.frame(dt); } if (lampsDirty) { lampsDirty = false; E.lamps.set(lightList()); } thawing(E.paused && S.mode !== 'edit' ? 0 : dt);
+    if (!E.paused || S.mode === 'edit') boats(dt); I.poll?.(dt); if (S.mode === 'play') { turnParts(dt); S.surfers?.frame(dt); S.riders?.frame(dt); S.flyers?.frame(dt); S.divers?.frame(dt); S.racing?.frame(dt); } if (lampsDirty) { lampsDirty = false; E.lamps.set(lightList()); } thawing(E.paused && S.mode !== 'edit' ? 0 : dt);
     const lk = I.look(), pan = I.pan(), zoom = I.zoom();
     if (S.mode === 'play') {
       if (S.racing?.camera(dt, cam)) { E.hero = null; E.lamp = null; return; }      // (from the driver's seat, or over the bonnet)
-      const mode = doc().settings.camera.mode, f = S.game?.focus(), h = f?.walker || null; if (f?.surf && S.surfers) { S.surfers.view(dt, f.surf, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait(), eyes: S.mine?.eyes !== 'behind' }); E.hero = null; E.lamp = null; return; }      // (whoever surfs is filmed: surf/view.js)
+      const mode = doc().settings.camera.mode, f = S.game?.focus(), h = f?.walker || null; if (f?.wing && S.flyers) { S.flyers.view(dt, f.wing, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait() }); E.hero = null; E.lamp = null; return; } if (f?.swim && S.divers) { S.divers.view(dt, f.swim, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait() }, E.waterY ?? 0); E.dived = S.divers.eye; E.hero = null; E.lamp = null; return; } E.dived = false; if (f?.slope && S.riders) { S.riders.view(dt, f.slope, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait() }); E.hero = null; E.lamp = null; return; } if (f?.surf && S.surfers) { S.surfers.view(dt, f.surf, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait(), eyes: S.mine?.eyes !== 'behind' }); E.hero = null; E.lamp = null; return; }      // (whoever surfs is filmed: surf/view.js)
       // (iso: a place cut open to be seen from one side keeps that side to the camera. The view neither turns nor tilts; it comes nearer and goes back.)
       const iso = mode === 'iso', view = doc().settings.camera;
       if (iso) { /* the yaw is the world's */ } else if (mode !== 'side') cam.yaw -= lk.dx * 0.0065 - I.turn() * dt * 1.9; else cam.yaw += (0 - cam.yaw) * Math.min(1, dt * 6);
@@ -671,7 +693,7 @@ export function createScene(E, store) {
       m.visible = true; m.position.set(b.pos[0], b.pos[1], b.pos[2]); const t = look === 'bolt' ? 0 : (b.flown = (b.flown || 0) + 1 / 60); m.rotation.set(-Math.atan2(b.vel[1], Math.hypot(b.vel[0], b.vel[2])) + (look === 'plate' ? 0 : t * 13), Math.atan2(b.vel[0], b.vel[2]) + (look === 'plate' ? t * 22 : t * 3), look === 'plate' ? 0.16 : 0, 'YXZ'); } else flying[i].visible = false; }
     wall.show(R, S.heightAt); plot.show(G?.raising?.ghost || null);
     // whoever draws a stick back to strike warms as they do (play/spar.js), so that the blow is seen coming on a small screen as well
-    for (const T of G?.spar?.folk || []) { const H = T.node?.hero, w = T.spar.wound || 0; if (!H || !(w > 0 || T.spar.lit)) continue; H.tint = w > 0 ? [1, 0.52, 0.14, 0.1 + 0.42 * w] : null; T.spar.lit = w > 0; }
+    for (const T of G?.spar?.folk || []) { const H = T.node?.hero, w = T.spar.wound || 0; if (!H || !(w > 0 || T.spar.lit)) continue; H.tint = w > 0 ? [1, T.spar.hard ? 0.12 : 0.52, T.spar.hard ? 0.08 : 0.14, 0.1 + 0.42 * w] : null; T.spar.lit = w > 0; }
     markDot.visible = !!M; if (M) { const p = G.at(M); markDot.position.set(p[0], p[1] + M.size[1] + 0.42, p[2]); markDot.scale.set(0.2, 0.2, 0.2); }
   }
   // A fight played in turns (play/turns.js), on the ground: a line of light round everywhere the player can still get to, the way they
@@ -696,11 +718,15 @@ export function createScene(E, store) {
       const W = T.walker, a = E.alpha ?? 1; m.visible = true; m.position.set(lerp(W.px, W.x, a), lerp(W.py, W.y, a) + LIFT - 0.02, lerp(W.pz, W.z, a)); }
   }
   S.marks = () => ({ bolts: flying.filter((m) => m.visible).length, ring: wall.on, mark: markDot.visible, turn: { ground: !!onGround.mesh, up: !!onGround.rings.up?.visible, meant: !!onGround.rings.meant?.visible } });      // what of a fight is being drawn just now (for whoever checks it)
+  // the others who play here from pages of their own (together/others.js). S.company: who they are just now, as their pages say: () => [{ id, data, at }], given by whoever made the scene; null: nobody
+  S.kinds = () => store.cat.kinds; S.company = null; const company = (dt) => {
+    if (S.mode !== 'play' || !S.company || !S.game) { if (S.others) { S.others.dispose(); S.others = null; } return; }
+    S.others ||= createOthers(E, { me: () => { const p = S.game?.player; return !p || p.gone || p.car ? null : p.walker || null; }, kinds: () => store.cat.kinds, dress: (H, kind) => dress(E, H, { who: kind.slice(7) }), riders: () => S.riders, flyers: () => S.flyers, divers: () => S.divers, car: (u) => { const K = KIT[u.carKind]; if (!K || !E.cars) return null; try { return E.cars.ghost(K.make(Object.fromEntries(Object.entries(K.params).map(([n, f]) => [n, structuredClone(f.d)])))); } catch { return null; } } }); S.others.sync(S.company()); S.others.draw(dt); };
   E.onDraw((dt) => {
     if (relay && performance.now() > relay && S.mode === 'edit') { relay = 0; for (const n of [...S.nodes.values()]) if (n.kind === 'shape:throw') rebuild(n.id); }
     if (doc().settings.look.sky === 'photo' || S.photo) applyRig();
-    for (const n of S.nodes.values()) { n.fig?.draw(dt); n.hero?.draw(dt); n.rig?.rigUp(); n.driver?.draw(dt); } afloat(); if (E.meadow?.on && !E.paused && E.tech.on('trodden')) treading(); if (E.softly.on) sinking(E.paused ? 0 : dt); underMoving();
-    aimDots(S.mode === 'play' && S.game ? S.game.aim() : null); fightMarks(); turnMarks(); if (S.mode === 'play') { S.sound?.frame(dt); E.stir(); }      // (a game being played is something happening: engine.js, 'a still picture sharpens')
+    for (const n of S.nodes.values()) { n.fig?.draw(dt); n.hero?.draw(dt); n.rig?.rigUp(); n.driver?.draw(dt); } company(dt); afloat(); if (E.meadow?.on && !E.paused && E.tech.on('trodden')) treading(); if (E.softly.on) sinking(E.paused ? 0 : dt); underMoving();
+    aimDots(S.mode === 'play' && S.game ? S.game.aim() : null); fightMarks(); turnMarks(); if (S.mode === 'play') { S.sound?.under?.(!!E.dived && !!E.below?.on); S.sound?.frame(dt); E.stir(); } else S.sound?.under?.(false);      // (a game being played is something happening: engine.js, 'a still picture sharpens')
     const h = S.handles(); for (const k in G) G[k].visible = false; if (!h) return;
     G.ring.visible = true; G.ring.position.set(h.center[0], h.center[1] + 0.014, h.center[2]); G.ring.scale.set(h.r, 1, h.r);
     for (const name of ['turn', 'lift', 'size']) { const p = h[name]; if (!p) continue; const m = G[name]; m.visible = true; m.position.set(p[0], p[1], p[2]); m.scale.setScalar(h.k * (name === 'lift' ? 1.15 : 1)); }

@@ -46,4 +46,4 @@ export const SECTIONS = [
   { id: 'physics', legend: 'Physics', keys: ['physics.engine'], hint: (s) => (s.physics?.engine === 'jolt' ? 'Jolt moves this world: people with Goes limp fall as bodies fall, Cloth hangs and blows, soft balls squash. It is fetched when the world is played (0.9 MB).' : 'Rapier moves this world. Jolt adds people who go limp when they are knocked down, and cloth and balls that give way.') },
 ];
 // the air a world is lit through, and its clouds (sky.js)
-import { countrySection, airSection, cloudSection, photoSection } from './sky.js'; SECTIONS.unshift(countrySection, photoSection, airSection, cloudSection);
+import { learnedSection, countrySection, airSection, cloudSection, photoSection } from './sky.js'; SECTIONS.unshift(countrySection, learnedSection, photoSection, airSection, cloudSection);

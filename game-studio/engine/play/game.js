@@ -22,7 +22,7 @@ import { STYLES } from '../audio/music.js';
 import { beatsInBar } from '../audio/midi.js';
 import { createSettlement, buildMenu, WORKS } from './settle.js';
 import { createRaising } from './raise.js';
-import { createSpar } from './spar.js';
+import { createSpar } from './spar.js'; import { createBalance } from './balance.js';
 import { createTaps } from './taps.js';
 import { createLayers } from './layers.js';
 import { pick as partOf } from '../audio/chart.js'; import { Q } from '../audio/midi.js';
@@ -32,6 +32,9 @@ import { createRiding } from './ride.js';
 import { createEntering } from './enter.js';
 import { createGround, createCourse, roadsOf, drive } from './road.js';
 import { createRace, isRace, carId } from '../race/race.js';
+import { createSloping } from './slope.js';
+import { createFlying } from './air.js';
+import { createSwimming } from './swim.js';
 import { createSurfing } from './surf.js';
 import { createSoftThings } from './soft.js';
 import { goesLimp } from './limp.js';
@@ -219,7 +222,7 @@ export function createGame(host) {
   G.add = (n, T) => { if (!n) return; G.score += n; fx('score', T, { n, score: G.score }); };
   function respawn() {
     const T = G.player, c = G.checkpoint; if (!T || !c) return;
-    if (T.surf) G.surf.back(T); else if (T.inside) G.inside.leave(T, c.pos); if (T.surf) { /* out beyond the break again */ } else if (T.mount) G.riding.back(T, c); else if (T.walker) T.walker.place(c.pos[0], c.pos[1] + 0.05, c.pos[2], c.yaw); else if (T.car) T.car.place(c.pos[0], c.pos[1], c.pos[2], c.yaw); else if (T.plane) T.plane.place(c.pos[0], c.pos[1], c.pos[2], c.yaw); else if (T.body) { T.body.setTranslation({ x: c.pos[0], y: c.pos[1] + 0.3, z: c.pos[2] }, true); T.body.setLinvel({ x: 0, y: 0, z: 0 }, true); T.body.setAngvel({ x: 0, y: 0, z: 0 }, true); }
+    if (T.surf) G.surf.back(T); else if (T.slope) G.slope.back(T); else if (T.wing || T.swim) { T.wing = T.swim = null; T.walker.surf = false; T.walker.place(c.pos[0], c.pos[1] + 0.05, c.pos[2], c.yaw); } else if (T.inside) G.inside.leave(T, c.pos); if (T.surf || T.slope) { /* out beyond the break again, or at the top */ } else if (T.mount) G.riding.back(T, c); else if (T.walker) T.walker.place(c.pos[0], c.pos[1] + 0.05, c.pos[2], c.yaw); else if (T.car) T.car.place(c.pos[0], c.pos[1], c.pos[2], c.yaw); else if (T.plane) T.plane.place(c.pos[0], c.pos[1], c.pos[2], c.yaw); else if (T.body) { T.body.setTranslation({ x: c.pos[0], y: c.pos[1] + 0.3, z: c.pos[2] }, true); T.body.setLinvel({ x: 0, y: 0, z: 0 }, true); T.body.setAngvel({ x: 0, y: 0, z: 0 }, true); }
     if (T.maxHp) T.hp = T.maxHp; T.safe = 1.5; fx('respawn', T);
   }
   function fell(T, up = false, off = false) {                                       // the player is down: a life goes, or the game does (off: they left the world)
@@ -233,9 +236,9 @@ export function createGame(host) {
   G.turns = rules.turns && G.player?.walker ? createTurns(G, { host, rnd, at, radius, thingOf, bodyOf: (T) => bodyOf(T), bots, bolts, fx, hurt: (T, n, from) => G.hurt(T, n, from) }) : null;
   G.hurt = (T, n, from) => {
     if (!T || T.gone || T.hp == null || n <= 0 || T.safe > 0 || G.status !== 'playing') return false;
-    T.hp -= n; T.asleep = false; if (T.calm) T.calm.hears = 0; fx('hurt', T, { n, hp: Math.max(0, T.hp) });
+    if (from && from === G.player && G.balance) n = G.balance.hurts(T, n); T.hp -= n; T.asleep = false; if (T.calm) T.calm.hears = 0; fx('hurt', T, { n, hp: Math.max(0, T.hp) });
     if (T === G.player) { T.safe = 0.9; if (T.hp <= 0) fell(T); return true; }
-    if (T.hp <= 0) { const h = T.c.health; if (T.walker?.mover || T.walker?.limp?.able()) lay(T, from); else take(T, 'defeated'); G.add(h.points | 0, T); fx('defeat', T); if (h.counts) { G.left--; G.defeated++; } if (DOES.includes(h.then)) setOff(h.then, h.thing, T); if (h.counts) cleared(); }      // (what its defeat sets off comes before the count is read: it may bring the next foe)
+    if (T.hp <= 0) { const h = T.c.health; if (T.walker?.mover || T.walker?.limp?.able()) lay(T, from); else take(T, 'defeated'); G.add(h.points | 0, T); fx('defeat', T); G.balance?.downed(T); if (h.counts) { G.left--; G.defeated++; } if (DOES.includes(h.then)) setOff(h.then, h.thing, T); if (h.counts) cleared(); }      // (what its defeat sets off comes before the count is read: it may bring the next foe)
     return true;
   };
   // One who fought goes down where they stood, lies there a while, and is gone. Out of the game from the first moment.
@@ -253,7 +256,7 @@ export function createGame(host) {
       const p = at(T), dx = p[0] - H.x, dz = p[2] - H.z, d = Math.hypot(dx, dz), rad = radius(T); if (d - rad > h.reach * tall || p[1] - H.y > 1.9 || p[1] + T.size[1] < H.y - 0.2 || (d > rad + 0.3 && Math.abs(angDiff(Math.atan2(dx, dz), H.yaw)) > 0.8 + Math.atan2(rad, d))) continue;
       const nx = d > 0.05 ? dx / d : Math.sin(H.yaw), nz = d > 0.05 ? dz / d : Math.cos(H.yaw), W = T.walker, M = W?.mover;
       if (M && M.low() && h.high === 'high') { fx('miss', S, { by: T.e.name }); continue; }
-      if (M && M.guarding() && Math.abs(angDiff(Math.atan2(-dx, -dz), W.yaw)) < 1.3) { G.hurt(T, dmg * 0.25, S); H.mover.hold(0.09); M.hold(0.05); fx('block', T, { of: h.limb }); n++; continue; }
+      if (M && M.guarding() && Math.abs(angDiff(Math.atan2(-dx, -dz), W.yaw)) < 1.3) { G.hurt(T, dmg * 0.25, S); H.mover.hold(0.09); M.hold(0.05); fx('block', T, { of: h.limb }); if (T === G.player) G.balance?.turned(S); n++; continue; }
       struck(T, S, nx, nz, H.y + (h.high === 'low' ? 0.35 : h.high === 'high' ? 1.45 : 1) * tall);
       if (T.body && T.body.isDynamic()) { const m = T.body.mass(), J = Math.min(m, 42) * (2.4 + h.power * 1.5); T.body.applyImpulse({ x: nx * J, y: J * 0.3, z: nz * J }, true); n++; }
       if (T.hp != null && G.hurt(T, dmg, S)) { n++; const held = 0.05 + 0.025 * h.power; H.mover.hold(held); if (M) { M.hold(held); if (!T.gone && !W.down) {      // nobody can be kept helpless: after two blows in a row that stopped them, a lighter one no longer does, and they answer
@@ -471,12 +474,12 @@ export function createGame(host) {
 
     // -- bots make up their minds
     const pp = G.player && !G.player.gone ? at(G.player) : null, inTurns = !!G.turns?.step(dt, inp); if (inTurns && inp.b && !was.b) G.turns.end();
-    if (!inTurns) G.spar?.step(dt, inp);
+    if (!inTurns) G.spar?.step(dt, inp); if (G.balance) { if (inp.a && !was.a) G.balance.close(); G.balance.step(dt); }
     if (!inTurns) for (const T of bots) {
-      if (T.gone) continue; if (T.asleep || T.calm?.hears > 0) { T.intent = null; continue; } if (T.spar && G.spar.busy(T)) { T.cool -= dt; T.intent = null; continue; } const b = T.c.bot, p = at(T); T.cool -= dt; T.think -= dt; let want = null, fast = false;
+      if (T.gone) continue; if (T.asleep || T.calm?.hears > 0) { T.intent = null; continue; } if (T.spar && G.spar.busy(T)) { T.cool -= dt; T.intent = null; continue; } if (G.balance?.broken(T)) { T.intent = null; continue; } const b = T.c.bot, p = at(T); T.cool -= dt; T.think -= dt; let want = null, fast = false;
       if (T.car || T.plane) { T.intent = b.mode === 'race' ? pilot(T, dt) : { move: [0, 0], a: !T.plane }; if (T.mind && T.car && b.mode === 'race' && !G.race) drivenBy(T); continue; }
       const F = b.foe === 'anyone' ? foeOf(T, b.sight) : G.player && !G.player.gone ? G.player : null, fp = F ? at(F) : null, fd = fp ? Math.hypot(fp[0] - p[0], fp[2] - p[2]) : Infinity, seen = !!fp && !(G.turns && b.damage > 0) && fd < b.sight && Math.abs(fp[1] - p[1]) < 3, gun = T.c.shoot || null;
-      if ((b.mode === 'chase' || b.mode === 'guard') && seen) { want = fp; fast = true; }
+      if ((b.mode === 'chase' || b.mode === 'guard') && seen) { want = G.balance?.place(T, F) || fp; fast = true; }
       else if (b.mode === 'patrol') { if (!T.goal || Math.hypot(T.goal[0] - p[0], T.goal[2] - p[2]) < 0.5) { T.leg = !T.leg; T.goal = T.leg ? [T.home[0] + Math.sin(T.yaw0) * b.range, 0, T.home[2] + Math.cos(T.yaw0) * b.range] : T.home; } want = T.goal; }
       else if (b.mode === 'guard') want = Math.hypot(T.home[0] - p[0], T.home[2] - p[2]) > 0.6 ? T.home : null;
       else { if (T.think <= 0) { T.think = 2 + rnd() * 3; const a = rnd() * 6.2832, r = rnd() * b.range; T.goal = rnd() < 0.3 ? null : [T.home[0] + Math.sin(a) * r, 0, T.home[2] + Math.cos(a) * r]; } want = T.goal && Math.hypot(T.goal[0] - p[0], T.goal[2] - p[2]) > 0.4 ? T.goal : null; }
@@ -497,7 +500,7 @@ export function createGame(host) {
               if (!blocked(x, z, 2.0)) { T.round = { x, z, until: G.time + 0.5 }; T.side = sg; mx = x * sp; mz = z * sp; break look; } } }
           else T.side = 0; }
       }
-      T.intent = { move: [mx, -mz], a: false, b: false, camYaw: 0 };
+      T.intent = { move: [mx, -mz], a: false, b: false, camYaw: 0 }; const waits = !!G.balance && seen && !G.balance.may(T); if (T.poised && T.walker && !T.walker.mover) T.walker.face = waits && fd < 7 ? Math.atan2(fp[0] - p[0], fp[2] - p[2]) : null;
       if (gun && T.walker) T.walker.face = seen && fd < gun.range ? Math.atan2(fp[0] - p[0], fp[2] - p[2]) : null;
       if (gun && seen && fd < gun.range * 0.95 && G.time - T.shotAt >= gun.every && (!T.walker || Math.abs(angDiff(T.walker.face, T.walker.yaw)) < 0.4)) { const ey = p[1] + T.size[1] * 0.62, tx = fp[0] - p[0], ty = fp[1] + F.size[1] * 0.55 - ey, tz = fp[2] - p[2], tl = Math.hypot(tx, ty, tz) || 1, hit = P.ray([p[0], ey, p[2]], [tx / tl, ty / tl, tz / tl], tl, bodyOf(T), true);
         if (!hit || thingOf(hit.owner) === F) fire(T, fp[0], fp[1] + F.size[1] * 0.55, fp[2]); }                       // it fires when nothing stands between
@@ -505,11 +508,11 @@ export function createGame(host) {
       if (T.walker?.mover) { const W = T.walker, there = seen && !F.walker?.down, skill = T.c.fight.skill; W.wary = there && fd < 5; W.face = W.wary && W.st === 'free' ? Math.atan2(fp[0] - p[0], fp[2] - p[2]) : null;
         if (there && W.free()) { const Mv = F.walker?.mover, yaw = Math.atan2(fp[0] - p[0], fp[2] - p[2]);
           if (Mv && Mv.busy() && fd < 2.4 && T.saw !== Mv.count && Mv.due() < 0.38) { T.saw = Mv.count; if (rnd() < skill) { W.do(rnd() < 0.55 ? 'duck' : 'block', { aim: yaw, rate: 1.5 }); T.cool = Math.max(T.cool, 0.4); } }
-          if (W.st === 'free' && T.cool <= 0 && b.damage > 0 && G.time - (G.lastBlow ?? -9) > 0.55) { const r = rnd(), far = fd - radius(T) - radius(F), move = far < 0.75 ? (r < 0.4 ? 'hook' : r < 0.7 ? 'overhand' : r < 0.92 ? 'crescent' : 'spin') : far < 2.1 && far > 1.2 && r < 0.5 ? 'flying' : null;
-            if (move) { W.do(move, { aim: yaw }); T.cool = b.every * (0.7 + 0.6 * rnd()); G.lastBlow = G.time; if (rnd() < skill && COMBO.includes(move)) W.more = true; } } }
+          if (W.st === 'free' && T.cool <= 0 && b.damage > 0 && !waits && G.time - (G.lastBlow ?? -9) > 0.55) { const r = rnd(), far = fd - radius(T) - radius(F), move = far < 0.75 ? (r < 0.4 ? 'hook' : r < 0.7 ? 'overhand' : r < 0.92 ? 'crescent' : 'spin') : far < 2.1 && far > 1.2 && r < 0.5 ? 'flying' : null;
+            if (move) { W.do(move, { aim: yaw }); T.cool = b.every * (0.7 + 0.6 * rnd()); G.lastBlow = G.time; G.balance?.took(T); if (rnd() < skill && COMBO.includes(move)) W.more = true; } } }
         continue; }
-      if (T.spar && F?.spar) { if (seen && b.damage > 0 && T.cool <= 0 && fd < G.spar.reach(T, F) && !F.walker?.down && G.spar.begin(T, F)) T.cool = b.every * (0.8 + 0.4 * rnd()); continue; }      // (one whose blows are seen coming)
-      if (seen && b.damage > 0 && T.cool <= 0 && fd < radius(T) + radius(F) + 0.75) {      // close enough to land a blow
+      if (T.spar && F?.spar) { if (seen && b.damage > 0 && T.cool <= 0 && !waits && fd < G.spar.reach(T, F) && !F.walker?.down && G.spar.begin(T, F)) { T.cool = b.every * (0.8 + 0.4 * rnd()); G.balance?.took(T); } continue; }      // (one whose blows are seen coming)
+      if (seen && b.damage > 0 && T.cool <= 0 && !waits && fd < radius(T) + radius(F) + 0.75) { G.balance?.took(T);      // close enough to land a blow
         T.cool = b.every; if (T.walker) { T.walker.st = 'attack'; T.walker.t = 0; T.walker.dur = 0.4; T.walker.combo = 0; T.walker.hitDone = true; }
         if (G.hurt(F, b.damage, T) && F.walker && !F.gone) { const dx = fp[0] - p[0], dz = fp[2] - p[2], d = Math.hypot(dx, dz) || 1; F.walker.knock(dx / d * 5, 3, dz / d * 5, 0.3); }
       }
@@ -530,9 +533,9 @@ export function createGame(host) {
       for (let j = i + 1; j < walkers.length; j++) { const B = walkers[j]; if (B.gone || !B.walker.mover || B.walker.down) continue; const a = A.walker, b = B.walker, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), want = 0.55 * (A.size[1] + B.size[1]) / 2 + 0.05; if (d >= want || d < 1e-4) continue;
         const v = Math.min(2.6, (want - d) * 9) / 2, x = dx / d * v, z = dz / d * v; a.shove = [(a.shove?.[0] || 0) - x, (a.shove?.[1] || 0) - z]; b.shove = [(b.shove?.[0] || 0) + x, (b.shove?.[1] || 0) + z]; } }
     // -- everyone who walks or rolls goes where they mean to (whoever is on an animal goes where it does)
-    G.riding?.step(dt, inTurns ? null : inp, was); G.surf?.step(dt, inp); if (G.inside) { if (inp.b && !was.b && !inTurns) G.inside.right(); G.inside.step(inTurns ? null : inp); }
+    G.riding?.step(dt, inTurns ? null : inp, was); G.surf?.step(dt, inp); G.slope?.step(dt, inp); G.air?.step(dt, inp); G.deep?.step(dt, inp); if (G.inside) { if (inp.b && !was.b && !inTurns) G.inside.right(); G.inside.step(inTurns ? null : inp); }
     for (const T of walkers) {
-      if (T.gone || T.mount || T.inside || T.adrift || T.rests || T.surf) continue; const W = T.walker, i = T === G.player && !inTurns ? inp : T.intent || { move: [0, 0], a: false, b: false, camYaw: 0 };
+      if (T.gone || T.mount || T.inside || T.adrift || T.rests || T.surf || T.slope || T.wing || T.swim) continue; const W = T.walker, i = T === G.player && !inTurns ? inp : T.intent || { move: [0, 0], a: false, b: false, camYaw: 0 };
       const under = P.ray([W.x, W.y + 0.3, W.z], [0, -1, 0], 0.55, W.body.body, true), on = under && thingOf(under.owner); if (on && on.delta) W.carry = { d: on.delta, top: under.point[1] };      // what it stands on carries it
       if (T === G.player && W.mover && !inTurns) { const p = at(T); W.wary = bots.some((O) => !O.gone && !O.asleep && O.c.health && Math.hypot(at(O)[0] - p[0], at(O)[2] - p[2]) < 5); if (inp.b && !was.b && !T.c.build && !G.turns && (W.free() || (W.st === 'move' && W.mover.ripe()))) W.do('duck', { rate: 1.35 }); }
       W.step(dt, i.move, i.camYaw || 0, T === G.player && !T.c.shoot && !G.turns ? i.a && !(G.talked != null && G.time - G.talked < 0.4) : false, (T === G.player && T.c.build) || W.mover ? false : i.b);
@@ -575,7 +578,7 @@ export function createGame(host) {
         if (T.gone) { if (T.why === 'picked' && T.back > 0 && (T.back -= dt) <= 0) { T.gone = false; T.why = null; host.show(T, true); } continue; }
         const k = T.c.pickup; if (reachOf(T, c) > k.reach + radius(G.player) || walled(T, c)) continue;
         if (!k.keep && k.give === 'health' && k.then === 'nothing' && G.player.maxHp && G.player.hp >= G.player.maxHp && !(quest && quest[G.step]?.need === 'take' && lower(quest[G.step].name) === lower(T.e.name))) continue;      // (nobody unhurt uses up what heals: it is still there when it is needed)
-        if (!k.keep) gives(k, T);
+        if (!k.keep) gives(k, T); if (T.e.kind === 'item:pearl') G.deep?.pearl(G.player);
         fx('pickup', T, { give: k.keep ? 'nothing' : k.give, n: k.amount, ...(k.keep ? { kept: String(T.e.name || 'Thing').trim() } : {}) }); take(T, 'picked'); T.back = k.respawn;
         const nm = lower(T.e.name || (k.keep ? 'Thing' : '')); if (nm) { G.taken.add(nm); if (wanted.has(nm) || k.keep) { const h = carried.get(nm) || { name: String(T.e.name || 'Thing').trim(), n: 0 }; h.n++; carried.set(nm, h); } }      // what a trigger needs is carried: a key
         if (!k.keep && DOES.includes(k.then)) setOff(k.then, k.thing, T);
@@ -630,9 +633,9 @@ export function createGame(host) {
     }
     // -- whatever leaves the world
     for (const T of things.values()) {
-      if (T.gone || T.surf || !(T.walker || (T.body && T.body.isDynamic()))) continue; const p = at(T);
+      if (T.gone || T.surf || T.slope || T.wing || T.swim || !(T.walker || (T.body && T.body.isDynamic()))) continue; const p = at(T);
       if (T.car && T !== G.player && racers.includes(T) && p[1] < fallY) { const c = T.gate > 0 ? at(checks[T.gate - 1]) : T.start, to = gateAt(T.gate); T.car.place(c[0], c[1], c[2], to ? Math.atan2(to[0] - c[0], to[2] - c[2]) : T.yaw0); continue; }      // a racing bot that leaves the road is put back on it
-      if (T === G.player) { if (p[1] < fallY || (sea != null && p[1] < sea - 1.1 - (T.car?.boat ? 2 + G.water.waves.crest : 0))) fell(T, false, true); continue; } if (p[1] > -14) continue;      // off the world, or out of their depth
+      if (T === G.player) { if (p[1] < fallY || (sea != null && !(T.c.swim && G.deep) && p[1] < sea - 1.1 - (T.car?.boat ? 2 + G.water.waves.crest : 0))) fell(T, false, true); continue; } if (p[1] > -14) continue;      // off the world, or out of their depth
       if (T.hp != null) { T.safe = 0; G.hurt(T, T.hp, null); } else if (p[1] < -40) take(T, 'fell');
     }
     // -- the rules
@@ -663,7 +666,7 @@ export function createGame(host) {
       if (done && s) { G.step++; G.stepAt = G.time; fx('step', null, { n: G.step, of: quest.length, text: s.text }); if (G.step >= quest.length) G.win((rules.title ? 'The quest is done' : 'Quest complete') + (quest.some((q) => q.need === 'surf') ? G.surf?.tale(G.player) || '' : '')); }
       else if (!quest.length) G.win('Quest complete');
     }
-    if (limit && G.time >= limit) { if (rules.goal === 'survive') G.win('You lasted'); else if (rules.goal === 'heat' || rules.goal === 'session') { if (!G.surf?.busy()) { G.surf?.settle(); const n = G.score.toLocaleString('en'), need = G.target ? G.target.toLocaleString('en') : '', won = G.score >= G.target, what = rules.goal === 'heat' ? `${n} from your best two waves` : `${n} points`, said = `${what}${!need ? '' : won ? `, and it took ${need}` : rules.goal === 'heat' ? `, of the ${need} it takes` : ` of the ${need} it takes`}${G.surf?.tale(G.player) || ''}`; if (won) G.win(said); else G.lose(said); } } else G.lose('Out of time'); }
+    if (limit && G.time >= limit) { if (rules.goal === 'survive') G.win('You lasted'); else if (rules.goal === 'heat' || rules.goal === 'session') { if (!G.surf?.busy()) { G.surf?.settle(); G.slope?.settle(); const n = G.score.toLocaleString('en'), need = G.target ? G.target.toLocaleString('en') : '', won = G.score >= G.target, what = rules.goal === 'heat' ? `${n} from your best two waves` : `${n} points`, said = `${what}${!need ? '' : won ? `, and it took ${need}` : rules.goal === 'heat' ? `, of the ${need} it takes` : ` of the ${need} it takes`}${G.surf?.tale(G.player) || ''}`; if (won) G.win(said); else G.lose(said); } } else G.lose('Out of time'); }
     was = { a: !!hands.a, b: !!hands.b };
   };
 
@@ -722,11 +725,15 @@ export function createGame(host) {
   G.pulse = (id) => { const T = things.get(id); if (!T || !T.c.beat || T.c.beat.does !== 'glow' || G.status !== 'playing') return 1; return 1 + T.c.beat.much * pulseOf(T, G.beat()).now; };
   // (a song to tap along with: the two buttons are the two hands of whoever drums, and do nothing else while it lasts. play/taps.js)
   G.taps = rules.goal === 'song' ? createTaps(G, host, { ...(list.find((T) => T.c.taps)?.c.taps || {}), fx, delay: host.late?.() || 0 }) : null; if (G.taps) { const said = G.hud; G.hud = () => { const h = said(); h.taps = G.taps.hud(); h.buttons = { a: 'Low', b: 'High' }; return h; }; }      // (on a page its own two wide pads stand for the two buttons: studio/ui/tapshud.js)
+  G.balance = createBalance(G, { bots, at, fx, radius, rules }); if (G.balance) { const said = G.hud; G.hud = () => { const h = said(); if (h.status === 'playing' && G.balance.target()) h.buttons = { ...h.buttons, a: 'Finish it' }; if (h.foe) Object.assign(h.foe, G.balance.show(h.foe.id)); return h; }; }      // (a foe out of balance can be finished: balance.js)
   G.spar = createSpar(G, { list, at, fx, rnd, radius }); if (G.spar) { const said = G.hud; G.hud = () => { const h = said(); if (h.status === 'playing' && G.spar.danger()) h.buttons = { ...h.buttons, b: 'Step aside' }; return h; }; }      // (fights with sticks, whose blows are seen coming)
   { const heard = fxHeard; G.folk = createLives(G, { list, host, at, fx, rnd, doc, P, named }); if (G.folk) heard.push((name, T, d) => G.folk.heard(name, T, d)); G.echo = createEcho(G, { at, fx, high: (x, z) => G.folk?.ways.high(x, z) ?? host.terrain?.heightAt(x, z) ?? 0 }); if (G.echo) heard.push((name, T, d) => G.echo.heard(name, T, d)); for (const T of alters) if (!T.c.alter.waits && !T.gone) G.alters.start(T); const hush = G.hush; G.hush = () => { hush(); G.folk?.hush(); }; createProgress(G, { list, carried, at, doc, host, fx, rules, racers }); if (G.ring) { const goOn = G.goOn; G.goOn = (S) => { const went = goOn(S); if (went) ringNow(); return went; }; } }      // (whoever lives here, what changes from the start; and where one is in it can be kept, and gone on from)
   if (list.some((T) => T.steed)) G.riding = createRiding(G, { list, at, fx, rnd, doc, P, thingOf, gateAt, checks, racers, fallY, talking: () => !!beside() });      // (last: it wraps the buttons, the hud and the focus)
   if (G.taps) G.keeper?.('song', { never: true, keep: () => null, back() {} });      // (a song is a minute or two long: it is not kept, and begins again. play/progress.js)
   if (sea0?.waves.breaks && list.some((T) => T.c.surf && T.walker)) G.surf = createSurfing(G, { list, at, fx, sea: sea0, terrain: host.terrain, rules, mine: host.mine || null, place: doc.meta?.name || doc.settings?.game?.title || '', teach: list.some((T) => T === G.player && T.c.surf?.teach) });      // (somebody who surfs, where waves break)
+  if (host.terrain?.water != null && list.some((T) => T.c.swim && T.walker)) G.deep = createSwimming(G, { list, at, fx, P, terrain: host.terrain, sea: sea0 || host.sea || null });      // (somebody who can swim, in a land with water: play/swim.js)
+  if (list.some((T) => T.c.wing && T.walker)) G.air = createFlying(G, { list, at, fx, P, terrain: host.terrain, water: host.terrain?.water ?? null, wind: [0.5 * (doc.settings.look?.wind ?? 1), -2 * (doc.settings.look?.wind ?? 1)].map((v) => v * 0.7) });      // (somebody with a wing: play/air.js)
+  if (list.some((T) => T.c.snowboard && T.walker)) G.slope = createSloping(G, { list, things, at, fx, P, terrain: host.terrain, rules });      // (somebody on a snowboard: play/slope.js)
   if (list.some((T) => T.c.enter && T.car)) G.inside = createEntering(G, { list, at, fx, P, host, talking: () => !!beside() });      // (a car or a boat that can be got into)
   if (list.some((T) => T.c.yard)) G.raising = createRaising(G, { list, host, at, fx, doc, P, named, setOff });      // (what the player may put up: outermost, so that what they have in hand is asked first)
   return G;

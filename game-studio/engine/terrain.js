@@ -17,8 +17,8 @@ import { atOnce } from './steps.js';
 
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const VISTA = 8;      // a vista's cells are this many of the ground's own, a side
-export const LANDS = ['flat', 'hills', 'valley', 'island', 'dunes', 'peaks', 'overlook', 'strait', 'coast', 'bay'];
-const WATER = { strait: -0.9, coast: -1.05, bay: -1.6, hills: -0.7, valley: -0.45, island: -0.9, dunes: -0.8, peaks: -0.9, overlook: (R) => -R * 18.2 };      // where the water lies in each kind of land (an overlook's: in the hollows of its valley floor, far below)
+export const LANDS = ['flat', 'hills', 'valley', 'island', 'dunes', 'peaks', 'overlook', 'strait', 'coast', 'bay', 'slope', 'reef'];
+const WATER = { strait: -0.9, coast: -1.05, bay: -1.6, slope: (R) => -R * 1.5, reef: -1.1, hills: -0.7, valley: -0.45, island: -0.9, dunes: -0.8, peaks: -0.9, overlook: (R) => -R * 18.2 };      // where the water lies in each kind of land (an overlook's: in the hollows of its valley floor, far below)
 
 // g: the world's ground settings; w: its water settings (only the level is of any interest here: metres above or below where the water usually lies in this land)
 export function createTerrain(g = {}, w = null) {
@@ -33,7 +33,31 @@ export function createTerrain(g = {}, w = null) {
   // (further up the coast, for a world with a vista: another headland, higher and paler, and an islet off its end: from where, to where, how wide, how high)
   const COAST = [[-S * 3.6, -S * 5.4, S * 5.85, -S * 3.95, S * 0.95, R * 2.3], [S * 6.22, -S * 1.98, S * 6.32, -S * 1.90, S * 0.20, R * 0.5]], coast = (x, z) => { let y = -1e9; for (const [ax, az, bx, bz, w, h] of COAST) { const dx = bx - ax, dz = bz - az, u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * u, z - az - dz * u); if (d > w * 1.6) continue; const p = d / (w * (1 - 0.3 * u)) + (vnoise(x / 57 + k, z / 57) - 0.5) * 0.55 + (vnoise(x / 21, z / 21 + k) - 0.5) * 0.22; y = Math.max(y, WATER.bay - 6 + (6 + h * (1 - 0.28 * u) * (0.65 + 0.7 * vnoise(x / 130 + 2, z / 130 + k)) * (1 - 0.45 * Math.min(1, Math.max(0, p) / 0.8) ** 1.2)) * sm(1.08, 0.74, p)); } return y; };
   const broad = clamp(g.river ?? 1, 0.5, 4), deep = broad > 1 ? Math.sqrt(broad) : 1;      // (a valley's river: how many times its usual breadth)
+  // a slope's: where its run goes down it, and how wide it is there: [x of its middle, half its width] at z. It starts at the top, near +z, and winds down to the foot
+  const course = (z) => { const s = clamp((half - z) / size, 0, 1), e = sm(0.05, 0.16, s) * (1 - sm(0.86, 0.95, s)); return [S * (0.62 * Math.sin(s * 9.5 + k) + 0.25 * Math.sin(s * 21 + k * 2)) * e, 21 + 9 * Math.sin(s * 13 + k * 3) + 20 * sm(0.88, 0.97, s) + 8 * (1 - sm(0.03, 0.1, s))]; };
+  // how far down it is at s (0 the top, 1 the foot), as a share of the whole: level at the top, steep, with benches between, and running out
+  const STEPS = (() => { const n = 400, y = new Float64Array(n + 1), at = (s) => (1 - 0.94 * sm(0.87, 0.965, s)) * sm(0.02, 0.055, s) * (1 + 0.34 * Math.sin(s * 17 + k) + 0.22 * Math.sin(s * 41 + k * 2)) + 0.03; for (let i = 1; i <= n; i++) y[i] = y[i - 1] + at((i - 0.5) / n); for (let i = 1; i <= n; i++) y[i] /= y[n]; return (s) => { const q = clamp(s, 0, 1) * n, i = Math.min(n - 1, Math.floor(q)); return y[i] + (y[i + 1] - y[i]) * (q - i); }; })();
+  // a reef's: how far out the water's edge of its island is at an angle, how far the crest, and through which angles one gets out
+  const turn = (a) => a - 6.283185 * Math.round(a / 6.283185), ISLE = (a) => Math.max(lvl * 1.9 + 14, S * 0.5) * (1 + 0.13 * Math.sin(a * 2 + k) + 0.07 * Math.sin(a * 5 + k * 3)), CREST = (a) => Math.min(half * 0.62, ISLE(0) + Math.max(46, S * 0.9)) * (1 + 0.07 * Math.sin(a * 3 + k * 2) + 0.03 * Math.sin(a * 7 + k)), GAPS = [0.35 + (k % 1), 3.4 + (k % 1.3)];
+  const mount = (x, z) => {
+    const s = (half - z) / size, [cx, w] = course(z), d = Math.abs(x - cx), f = fbm(x, z), e = sm(0.06, 0.12, s) * (1 - sm(0.86, 0.94, s)), bank = sm(w * 0.72, w * 1.35, d), up = Math.max(0, d - w * 1.15);
+    const roll = 0.9 * Math.sin(s * size / 7.3 + 1.3 * Math.sin(x / 23 + k)) * sm(0.55, 0.8, vnoise(x / 60 + 3, z / 75 + k)) + 2.1 * (vnoise(x / 33 + k, z / 26 + 7) - 0.5);      // rolls across it, and soft humps
+    const rough = (f - 0.4) * 11 + (vnoise(x / 21 + 9, z / 21 + k) - 0.5) * 3 + 8 * Math.max(0, 1.1 - Math.sqrt((2 * vnoise(x / 46 + 5, z / 70 + k * 2) - 1) ** 2 + 0.02)) ** 3, high = Math.min(up * (0.28 + 0.34 * f), R * 0.75 + 20 * f);
+    return R * 3 * (0.5 - STEPS(s)) + e * (roll + bank * 2.6) + bank * e * rough * sm(0, 26, up) + high + 14 * sm(0.9, 1, s) * sm(0.55, 1, d / half) * f + 30 * sm(0.965, 1, s) * (0.4 + f);
+  }; let middle = null;
   const lie = {
+    // A mountainside to ride down: from a level top near +z to a level foot near -z, three times the relief lower. A run winds down it between banks (T.places.run says where), with rolls and drops in it; to
+    // either side the mountain stands higher and rougher.
+    // Its heights are counted from its middle, where, as on every land, there is level ground to build on, if `level` asks for it
+    // A small low island with a reef round it, made to be swum: its beach goes down into a lagoon a few metres deep, with hollows and humps of sand, and past the reef's crest the bed falls off in one
+    // long step to where the sea is as deep as ground.deep says. Two gaps lead out through the crest. T.places says where the crest runs (crest(angle), a distance) and where the gaps are
+    reef: (x, z) => {
+      const r = Math.hypot(x, z), a = Math.atan2(x, z), shore = ISLE(a), f = fbm(x, z), t = r - shore, W = WATER.reef, crest = CREST(a), gap = Math.max(...GAPS.map((g) => Math.exp(-(((turn(a - g) * crest) / 9) ** 2)))), Q = Math.max(9, g.deep ?? 16);
+      const isle = t < 0 ? Math.min(1, -t / 12) * (0.25 + Math.min(R, 9) * 0.42 * f) * out(x, z) * sm(0, 7, -t) : 0, lag = -1.9 - 3.9 * sm(3, 30, t) - 1.9 * (f - 0.5) * sm(8, 30, t) - 0.9 * (vnoise(x / 13 + k, z / 13 + 3) - 0.5) * sm(6, 20, t);
+      const high = (0.92 + 0.5 * (vnoise(x / 9 + 4, z / 9 + k) - 0.5)) * (1 - 0.9 * gap), ridge = (-2.9 - lag) * high * Math.exp(-(((r - crest) / (r < crest ? 15 : 8)) ** 2)), fall = sm(crest + 3, crest + 30 + 16 * f, r);
+      const y = t < 0 ? isle + (W - 0.15) * sm(-7, 0, t) * 0.9 : Math.max(-1.14 - t * 0.17, lag) + ridge, low = W - Q - 2.4 * (f - 0.5) - 4 * sm(half * 0.75, half, r);
+      return y * (1 - fall) + low * fall; },
+    slope: (x, z) => { const y = mount(x, z) - (middle ??= mount(0, 0)); return lvl > 0 ? y * out(x, z) : y; },
     flat: () => 0,
     hills: (x, z) => R * (fbm(x, z) - 0.42) * 1.6 * out(x, z),
     dunes: (x, z) => { const w = vnoise(x / S * 0.6 + k, z / S * 0.6) * 5, ridge = 1 - Math.abs(2 * vnoise(x / S * 1.4 + w * 0.25, z / S * 0.5 + k) - 1); return R * (ridge * ridge * 0.9 + fbm(x, z) * 0.35 - 0.3) * out(x, z); },
@@ -99,7 +123,8 @@ export function createTerrain(g = {}, w = null) {
     },
     island: (x, z) => { const r = Math.hypot(x, z), m = 1 - sm(0.30 * size, 0.45 * size, r + (fbm(x * 2, z * 2) - 0.5) * size * 0.08); return m * Math.max(-0.3, R * (fbm(x, z) - 0.3) * 1.4) * out(x, z) + (1 - m) * -6; },
   }[land], bend = shaped(parseShape(g.shape).features), H = bend ? (x, z) => bend(x, z, lie(x, z)) : lie;      // (bend: what was done to it by hand, land/shape.js)
-  const T = { land, size, half, vista, reach: half + vista, places: land === 'overlook' ? { town: TOWN(size + 2 * vista), townLevel: -R * 8 } : land === 'strait' ? { channel } : land === 'bay' ? { shore: strand, point: CAPE.to, cape: CAPE } : {}, relief: R, flat: land === 'flat' && !bend, water: g.water && WATER[land] != null ? (typeof WATER[land] === 'function' ? WATER[land](R) : WATER[land]) + (w?.level || 0) : null, sea: land === 'island' || land === 'strait' || land === 'coast' || land === 'bay', sand: land === 'bay' ? 1.35 : 0, heightAt: (x, z) => H(x, z) + 0 };      // (+ 0: a level place is 0, never -0)
+  const T = { land, size, half, vista, reach: half + vista, places: land === 'overlook' ? { town: TOWN(size + 2 * vista), townLevel: -R * 8 } : land === 'strait' ? { channel } : land === 'bay' ? { shore: strand, point: CAPE.to, cape: CAPE } : land === 'reef' ? { shore: ISLE, crest: CREST, gaps: GAPS } : land === 'slope' ? { run: course, top: [course(half * 0.925)[0], half * 0.925], foot: [course(-half * 0.86)[0], -half * 0.86] } : {}, relief: R, flat: land === 'flat' && !bend, water: g.water && WATER[land] != null ? (typeof WATER[land] === 'function' ? WATER[land](R) : WATER[land]) + (w?.level || 0) : null, sea: land === 'island' || land === 'strait' || land === 'coast' || land === 'bay' || land === 'reef', sand: land === 'bay' || land === 'reef' ? 1.35 : 0, heightAt: (x, z) => H(x, z) + 0 };      // (+ 0: a level place is 0, never -0)
+  if (land === 'slope' && T.water != null) T.water = H(...T.places.foot) + 0.8 + (w?.level || 0);      // (a tarn at its foot, where somebody wants water)
   if (g.snowLine > 0) T.snowLine = g.snowLine;      // (no grass stands where snow always lies)
   // the slope at a point: the upward normal, from heights a short way off either side
   T.normalAt = (x, z, e = 0.5) => { const gx = (H(x + e, z) - H(x - e, z)) / (2 * e), gz = (H(x, z + e) - H(x, z - e)) / (2 * e), l = Math.hypot(gx, 1, gz); return [-gx / l, 1 / l, -gz / l]; };
@@ -114,6 +139,8 @@ export function createTerrain(g = {}, w = null) {
     if (!vista || !(rim || j === 0 || j === n) || along % VISTA === 0) return at(i, j);
     const a = along - along % VISTA, b = a + VISTA, u = (along - a) / VISTA; return rim ? at(i, a) * (1 - u) + at(i, b) * u : at(a, j) * (1 - u) + at(b, j) * u;
   };
+  // how high the ground is as it is drawn and stood on: on the triangle that lies there, not on the land it was made after
+  T.faceAt = (x, z) => { if (T.flat) return H(x, z); const n = T.cells, a = clamp((x + half) / size * n, 0, n - 1e-6), b = clamp((z + half) / size * n, 0, n - 1e-6), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, q = T.gridHeight(i + 1, j), r = T.gridHeight(i, j + 1); if (u + v < 1) { const p = T.gridHeight(i, j); return p + (q - p) * u + (r - p) * v; } const p = T.gridHeight(i + 1, j + 1); return p + (r - p) * (1 - u) + (q - p) * (1 - v); };
   T.field = () => { const n = T.cells, h = new Float32Array((n + 1) * (n + 1)); for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) h[j + i * (n + 1)] = T.gridHeight(i, j); return { n, heights: h, size }; };
   // A river runs down its valley: how fast the water goes at a place (metres a second along x and z), fastest in the middle, not at all at the banks and at the end of the land.
   // What floats is carried along by it (play/float.js), and the picture's ripples go by its pace (land/water.js).

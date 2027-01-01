@@ -57,11 +57,13 @@ and Meta's body in its credits (`engine/ship.js`). Nothing is kept in one browse
 
 ## How it is drawn
 
-`engine/figure/lifelike.js` runs the kit (`engine/figure/kawabe/kit.js`, unchanged) with a renderer that keeps what it is handed,
+`engine/figure/lifelike.js` runs the kit (`engine/figure/kawabe/kit.js`, with two changes that its readme tells of) with a renderer that keeps what it is handed,
 and reads the body into somebody of Arcadia's (`engine/figure/persons.js`):
 
 - some 21,000 points and, dressed and with a head of hair, 24,000 triangles at the finest; 15,700, 12,200 and 9,300 on the lighter settings.
 - **Hair** is a close shell and a few hundred cards over it, each with a painting of strands (`kawabe/hair.js`, the page's own; `render/hair.js` lights it as fibres, leaves out what lies between the strands, and lets the ends swing behind the head and in the wind). Skin lets a little light through past the line where it turns to shade.
+- **Hair from a model** of a head: `docs/HAIR.md`.
+- **Eyes** have a dome of water over an iris that lies behind it, hold, glance and blink, and come back to whoever stands before them; light comes through an ear; skin has pores from near (`render/eyes.js`, ADR-054; after ideas of charbaby, MIT, `vendor/charbaby/LICENSE.txt`).
 - Under wide trousers the body from the waist to the knees is not drawn: it showed at the front in a stride.
 - 33 bones: Arcadia's own, and one for each joint of the kit that had none: the upper chest, the toes, the collar bones, two lengths of fingers on each hand.
 - Armour is one more surface on the same bones, each plate on one of them, cut to the body as it is now (`kawabe/suits.js`, the page's own file).

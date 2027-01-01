@@ -27,7 +27,9 @@ export function createLamps(E, scene) {
     update(focus, dt, night) {
       if (!list.length) return; const gain = (E.look?.lampGain ?? 1) * (1 + 2.4 * (E.look?.nights || 0) * night); if (E.tech && !E.tech.on('lamps')) { pools.set([]); for (const s of slots) s.light.intensity = 0; for (const a of list) a.show?.(0); L.lit = 0; return; }
       for (const a of list) { a.pos = a.at(); a.level = a.pos && a.on() ? (a.dusk ? Math.min(1, night * 1.6) : 1) : 0; a.far = a.pos ? Math.hypot(a.pos[0] - focus[0], a.pos[1] - focus[1], a.pos[2] - focus[2]) - a.range * 0.5 : 1e9; if (a.level <= 0) a.far += 1e6; a.glow = a.glow == null || dt <= 0 ? a.level : a.glow + (a.level - a.glow) * Math.min(1, dt * 5); a.more = a.pulse ? a.pulse() : 1; a.show?.(Math.min(2, a.glow * a.more)); }
-      const row = [...list].sort((a, b) => a.far - b.far), near = row.filter((a) => !a.cheap).slice(0, slots.length).filter((a) => a.level > 0 || a.glow > 0.01), step = dt > 0 ? Math.min(1, dt * 3) : 1; let lit = 0;
+      // those the world has learnt by heart (learned.js) are lit already, shadows and all, and want no light of their own
+      const known = E.learned?.lamps && (E.look?.learned ?? 1) > 0.5 ? E.learned.lamps : null; if (known) { let n = 0, sum = 0; for (const a of list) if (a.still && (a.dusk ? 'dusk' : 'always') === known) { n++; sum += a.pos ? a.glow * (1 - a.flicker * 0.3) : 0; } E.learned.glow = n ? sum / n * gain * (1 + 0.03 * Math.sin(E.time * 9.1)) : 0; } const mine = known ? list.filter((a) => !(a.still && (a.dusk ? 'dusk' : 'always') === known)) : list;
+      const row = [...mine].sort((a, b) => a.far - b.far), near = row.filter((a) => !a.cheap).slice(0, slots.length).filter((a) => a.level > 0 || a.glow > 0.01), step = dt > 0 ? Math.min(1, dt * 3) : 1; let lit = 0;
       for (const s of slots) if (s.of && !near.includes(s.of) && s.w <= 0.001) s.of = null;
       for (const a of near) if (!slots.some((s) => s.of === a)) { const s = slots.find((q) => !q.of); if (s) { s.of = a; s.w = dt > 0 ? 0 : 1; } }
       for (const s of slots) {
@@ -37,7 +39,7 @@ export function createLamps(E, scene) {
       }
       L.lit = lit;
       // whoever has not got one of the few, or not the whole of it yet, is one of the many
-      if (list.length > slots.length) pools.set(row.filter((a) => a.pos && a.glow > 0.01 && a.far < 90).map((a) => { const s = slots.find((q) => q.of === a), k = a.strength * a.glow * (a.more || 1) * gain * (1 - (s ? s.w : 0)); return k > 0.01 ? { pos: a.pos, range: a.range, color: (a.linear || a.color.map(toLinear)).map((c) => c * k) } : null; }).filter(Boolean)); L.pools = pools.lit;
+      if (mine.length > slots.length || known) pools.set(row.filter((a) => a.pos && a.glow > 0.01 && a.far < 90).map((a) => { const s = slots.find((q) => q.of === a), k = a.strength * a.glow * (a.more || 1) * gain * (1 - (s ? s.w : 0)); return k > 0.01 ? { pos: a.pos, range: a.range, color: (a.linear || a.color.map(toLinear)).map((c) => c * k) } : null; }).filter(Boolean)); L.pools = pools.lit;
     },
     dispose() { L.set([]); scene.remove(group); },
   };

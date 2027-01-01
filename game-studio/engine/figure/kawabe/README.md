@@ -8,7 +8,7 @@ Taken on 30 December 2026 from the Kawabe page, version `1798673439-8817` (the k
 
 | Here | On the Kawabe page | sha256 |
 |---|---|---|
-| `engine/figure/kawabe/kit.js` | `js/kit.js` | `98451b87400ccb2e5aa7eb0ca1ba8dfa6e75013483fd04ab48c475619f0229c2` |
+| `engine/figure/kawabe/kit.js` | `js/kit.js` | `c5f6ac85b3dbf085eab6b12a05cc41fb8068f9faa1c5be1a993785de2154f866`, with the changes told of below; as taken: `98451b87400ccb2e5aa7eb0ca1ba8dfa6e75013483fd04ab48c475619f0229c2` |
 | `assets/lifelike/cast/kit.js` | `cast/kit.js` | `d8afc7788731eec58a035d989cd63401f9b85c0280f9ab3baf33b0baf108e57a` |
 | `engine/figure/kawabe/hair.js` | `js/hair.js` | `f36c6bc97ec32dac92a33739340291a7ebd039f8ef97a11bbb4700b449c80c08` |
 | `assets/lifelike/cast/kitface2.js` | `cast/kitface2.js` | `40089eca9fa4e4814f879b237492a917b553d3aed7112c30b06d821652b8e770` |
@@ -25,7 +25,7 @@ Taken on 30 December 2026 from the Kawabe page, version `1798673439-8817` (the k
 
 The last four rows are not of the kit but of the page itself: the puppet that moves its people, their 33 movements, their armour, and the tools that made the kit.
 
-`tests/lifelike.test.mjs` fails if any of these is not the file that was taken.
+`tests/lifelike.test.mjs` fails if any of these is not the file that is named here.
 
 ## Licences
 
@@ -41,7 +41,12 @@ The last four rows are not of the kit but of the page itself: the puppet that mo
 
 ## What Arcadia changed
 
-Nothing in the files above. Beside them stand four things that are Arcadia's own:
+In `kit.js`, two things, each marked "Arcadia's" where it stands (alpha 33); in the other files above, nothing:
+
+- **The scalp's picture.** Each close shell of hair was read across the whole breadth of its box on the sheet, of which it is painted only the left half: the back of every head was cut away between the strands painted on the right. It is read across its own half now. (The Kawabe page has the same fault.)
+- **Hair from a model.** A look may carry a `mane` (`engine/figure/mane.js`), whose locks are then laid over the shell in place of the style's own cards.
+
+Beside them stand four things that are Arcadia's own:
 
 - `again.js`, in place of the Kawabe page's `js/again.js`, which `kit.js` imports. The page's file imports the three data
   files as modules. Arcadia's fetches them as text, the way it fetches every other file, and reads the constants in them

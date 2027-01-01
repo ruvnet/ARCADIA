@@ -43,7 +43,7 @@ A behaviour set to `null` is taken off.
 
 ## Settings
 
-187 of them. `settings.game` is what makes a world a game.
+189 of them. `settings.game` is what makes a world a game.
 
 ### The world itself
 
@@ -104,6 +104,7 @@ A behaviour set to `null` is taken off.
 | `settings.look.skyLight` | Sky light | a number from 0 to 4 | 1 |
 | `settings.look.keyLight` | Key light | a number from 0 to 4 | 1 |
 | `settings.look.lampLight` | Lantern light | a number from 0 to 4 | 1 |
+| `settings.look.learned` | Learned light | a number from 0 to 1 | 1 |
 | `settings.look.nights` | Nights one can see in | a number from 0 to 2 | 0 |
 | `settings.look.tone` | Film | `neutral`, `agx`, `aces` | "neutral" |
 | `settings.look.exposure` | Exposure | a number from 0.1 to 8 | 1 |
@@ -162,7 +163,7 @@ A behaviour set to `null` is taken off.
 | `settings.ground.mix` | What grows | `meadow`, `lawn`, `pasture`, `steppe`, `dune`, `marsh`, `reed`, `rice`, `wheat`, `wood`, `alpine`, `bare` | "meadow" |
 | `settings.ground.season` | Season of the grass | `spring`, `summer`, `autumn`, `winter` | "summer" |
 | `settings.ground.drought` | Drought | a number from 0 to 1 | 0 |
-| `settings.ground.land` | Land | `flat`, `hills`, `valley`, `island`, `dunes`, `peaks`, `overlook`, `strait`, `coast`, `bay` | "flat" |
+| `settings.ground.land` | Land | `flat`, `hills`, `valley`, `island`, `dunes`, `peaks`, `overlook`, `strait`, `coast`, `bay`, `slope`, `reef` | "flat" |
 | `settings.ground.relief` | Relief | a number from 0 to 120 m | 6 |
 | `settings.ground.scale` | Feature size | a number from 10 to 600 m | 60 |
 | `settings.ground.level` | Level middle | a number from 0 to 400 m | 14 |
@@ -211,6 +212,7 @@ A behaviour set to `null` is taken off.
 | `settings.game.time` | Time limit | a number from 0 to 3600 s | 0 |
 | `settings.game.lives` | Lives | a whole number from 0 to 99 | 0 |
 | `settings.game.turns` | Fights in turns | true or false | false |
+| `settings.game.balance` | Balance and finishing strokes | true or false | false |
 | `settings.game.saves` | Goes on where it was left | true or false | false |
 | `settings.game.clock` | A race’s clock starts | `at once`, `at the first gate` | "at once" |
 | `settings.game.title` | Title | text, up to 60 characters | (empty) |
@@ -448,7 +450,7 @@ A quest's steps are text in `settings.game.quest`, one a line: what the step nee
 
 ## Behaviours
 
-Put under `c` on a thing. 44 of them.
+Put under `c` on a thing. 47 of them.
 
 One thing can set off another, by name. A Trigger (its action), a Pickup when it is taken (then), a thing with Health when it is defeated (then), someone who Talks (does), a Timer when its time comes and a Counter when it reaches its count (does) can each do one of three things to every thing whose name is written in their "thing" setting (several names with commas between them): "takes away" (it is gone from the game), "brings" (a thing that is hidden appears: hide it with the eye in the Scene list, or set hidden to true, and it is in no game until something brings it) or "sets going" (a thing that Moves to and fro, and waits, starts moving; a Timer that waits starts its clock; a Counter counts one; a thing that Works, and waits, begins to turn or swing; a thing that Changes the world begins to change it). A door is a box that moves, waits and goes once; a key is a Pickup with a name, and the gate is a Trigger that needs it; three plates that each set going one Counter with a count of 3 open one gate between them; a Timer that brings a hidden band of foes is a wave.
 
@@ -530,6 +532,34 @@ An animal that can be ridden. The player comes near and presses the action butto
 | `jump` | a number from 0 to 1.4 m | 1.1 |
 | `wander` | a number from 0 to 200 m | 8 |
 | `rider` | text, up to 80 characters | (empty) |
+
+### `c.wing`: Wing
+
+Somebody on foot who can fly under a wing: off a height, or off a slope at a run, they jump, and the same button pressed again in the air opens it. The stick steers; forward dives and gains speed, back slows down, and speed pulled back becomes height again. Nobody gets higher than they started unless the air goes up: over Warm air, and where the wind meets a slope. Once more, and it is folded. Landed slowly they walk on. Only for a figure.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `color` | three numbers from 0 to 1: red, green, blue | [0.8, 0.3, 0.1] |
+| `stripe` | three numbers from 0 to 1: red, green, blue | [0.95, 0.88, 0.7] |
+
+### `c.swim`: Swims
+
+Somebody on foot who swims where the water is deeper than their shoulders, instead of going under. It needs a land with water. The stick says which way; the action button, held, dives, the second one, held, comes up, and each press of it while they swim is a hard stroke. Beside a jetty, a boat or a rock it takes them out of the water. Under water their breath runs out in so many seconds, more for each Pearl they have taken; then it costs some health and carries them up. Nobody drowns. Only for a figure.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `breath` | a number from 5 to 180 s | 30 |
+| `more` | a number from 0 to 20 s | 2 |
+
+### `c.snowboard`: Snowboards
+
+Stands on a snowboard from the start and rides down whatever slopes. It needs a hillside (the land “slope” is made for it), and a player or a bot. The stick steers; forward, or the second button, is a tuck, for speed, back is the brake. The action button, held, crouches, and let go, jumps, the higher the longer it was held. In the air the stick sideways turns them round, forward or back tips them over, and the second button takes hold of the board: which way the stick is held then says where. They have to come down along the way they are going, or they fall. Kickers throw them up, rails are ridden by landing on them, a Finish ends the run, and Loose snow sends an avalanche after them. Tricks are named and worth points as in surfing; the goal “session” counts those. Bold is how much a bot dares. Only for a figure.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `color` | three numbers from 0 to 1: red, green, blue | [0.07, 0.3, 0.42] |
+| `stripe` | three numbers from 0 to 1: red, green, blue | [0.96, 0.66, 0.16] |
+| `bold` | a number from 0 to 1 | 0.7 |
 
 ### `c.surf`: Surfs
 
@@ -698,12 +728,13 @@ Fights with hands and feet, in moves taken from film. The player presses the act
 
 ### `c.spar`: Fights with a stick
 
-Blows that can be seen coming, for whoever is played with a staff and for whoever they meet with one. Somebody who strikes draws back first, for as long as Wind says; then the blow lands on whoever is still there. Standing still turns it aside, the second button steps out of its way while it is coming, and whoever is hit while drawing back staggers and cannot act for a moment. Guard is how often they turn a blow aside themselves. Text is said to the player at the first such fight. It needs Walks, and for the others Health and a Bot that hurts. Only for a figure.
+Blows that can be seen coming, for whoever is played with a staff and for whoever they meet with one. Somebody who strikes draws back first, for as long as Wind says; then the blow lands on whoever is still there. Standing still turns it aside, the second button steps out of its way while it is coming, and whoever is hit while drawing back staggers and cannot act for a moment. Guard is how often they turn a blow aside themselves. Hard is how often their own blow cannot be turned, only got out of the way of: it takes longer, and glints red instead of gold. Text is said to the player at the first such fight. It needs Walks, and for the others Health and a Bot that hurts. Only for a figure.
 
 | Setting | May be | Starts as |
 |---|---|---|
 | `wind` | a number from 0.2 to 2 s | 0.6 |
 | `guard` | a number from 0 to 1 | 0.3 |
+| `hard` | a number from 0 to 1 | 0 |
 | `text` | text, up to 240 characters (several lines) | (empty) |
 
 ### `c.turn`: In turns
@@ -996,7 +1027,7 @@ Put here by the rules that dress a place. "Clear" takes everything with this mar
 
 ## Kinds
 
-370 kinds of thing, by the shelf they are on in the studio.
+403 kinds of thing, by the shelf they are on in the studio.
 
 ### Models (45)
 
@@ -1204,7 +1235,7 @@ Real things at their true size and weight, from NVIDIA's SimReady dataset; `docs
 | `color` | three numbers from 0 to 1: red, green, blue | [0.93, 0.42, 0.24] |
 | `trim` | three numbers from 0 to 1: red, green, blue | [0.97, 0.9, 0.76] |
 
-### Built (6)
+### Built (7)
 
 **`build:slab`** Concrete slab. Body: none.
 
@@ -1230,6 +1261,14 @@ Real things at their true size and weight, from NVIDIA's SimReady dataset; `docs
 | `size` | three numbers, each from 0.05 to 200 m | [4, 2.4, 0.25] |
 | `color` | three numbers from 0 to 1: red, green, blue | [0.86, 0.83, 0.76] |
 | `mat` | `plain`, `wood`, `stone`, `plaster`, `tile`, `thatch`, `metal`, `rubber`, `ice`, `glass`, `paint`, a surface of the library or `mat:<id>` (see Materials) | "plaster" |
+| `style` | `plain`, `tiled roof` | "plain" |
+
+**`build:doors`** Gate doors. Body: fixed.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `size` | three numbers, each from 0.05 to 200 m | [3, 2.5, 0.18] |
+| `color` | three numbers from 0 to 1: red, green, blue | [0.34, 0.22, 0.13] |
 
 **`build:rails`** Riding ring. Body: fixed.
 
@@ -1880,7 +1919,174 @@ Real things at their true size and weight, from NVIDIA's SimReady dataset; `docs
 | `birds` | a whole number from 0 to 30 | 0 |
 | `seed` | a whole number from 0 to 9999 | 1 |
 
-### Animals (8)
+### Animals (26)
+
+**`creature:deer`** Deer. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 4 |
+| `range` | a number from 1 to 60 m | 9 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:stag`** Stag. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 1 |
+| `range` | a number from 1 to 60 m | 10 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:fox`** Fox. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 1 |
+| `range` | a number from 1 to 60 m | 12 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:hare`** Hares. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 3 |
+| `range` | a number from 1 to 60 m | 6 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:snowhare`** Snow hares. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 3 |
+| `range` | a number from 1 to 60 m | 6 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:boar`** Wild boar. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 3 |
+| `range` | a number from 1 to 60 m | 7 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:monkey`** Snow monkeys. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 5 |
+| `range` | a number from 1 to 60 m | 5 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:tanuki`** Tanuki. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 2 |
+| `range` | a number from 1 to 60 m | 6 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:raccoon`** Raccoons. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 2 |
+| `range` | a number from 1 to 60 m | 6 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:sheep`** Sheep. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 6 |
+| `range` | a number from 1 to 60 m | 7 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:cow`** Cows. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 3 |
+| `range` | a number from 1 to 60 m | 9 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:dog`** Dog. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 1 |
+| `range` | a number from 1 to 60 m | 5 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:cat`** Cat. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 1 |
+| `range` | a number from 1 to 60 m | 4 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:crane`** Red-crowned cranes. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 4 |
+| `range` | a number from 1 to 60 m | 7 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `aloft` | a number from 0 to 1 | 0 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:gull`** Gulls. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 7 |
+| `range` | a number from 1 to 60 m | 8 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `aloft` | a number from 0 to 1 | 0.6 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:eagle`** Eagle. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 1 |
+| `range` | a number from 1 to 60 m | 26 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `aloft` | a number from 0 to 1 | 1 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:crow`** Crows. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 6 |
+| `range` | a number from 1 to 60 m | 8 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `aloft` | a number from 0 to 1 | 0.3 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`creature:pigeon`** Pigeons. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 24 | 6 |
+| `range` | a number from 1 to 60 m | 4 |
+| `size` | a number from 0.5 to 2 | 1 |
+| `aloft` | a number from 0 to 1 | 0.2 |
+| `seed` | a whole number from 0 to 9999 | 1 |
 
 **`creature:koi`** Koi. Body: none.
 
@@ -2179,6 +2385,129 @@ Real things at their true size and weight, from NVIDIA's SimReady dataset; `docs
 | `color` | three numbers from 0 to 1: red, green, blue | [0.92, 0.92, 0.9] |
 | `trim` | three numbers from 0 to 1: red, green, blue | [0.05, 0.3, 0.52] |
 | `number` | a whole number from 0 to 99 | 0 |
+
+### Snow (4)
+
+**`slope:kicker`** Kicker. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `high` | a number from 0.4 to 5 m | 1.8 |
+| `long` | a number from 2 to 20 m | 7 |
+| `wide` | a number from 1.5 to 20 m | 5 |
+| `lies` | a number from 0 to 45 ° | 0 |
+
+**`slope:rail`** Rail. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `long` | a number from 2 to 30 m | 9 |
+| `high` | a number from 0.2 to 2 m | 0.55 |
+| `lies` | a number from 0 to 45 ° | 0 |
+| `color` | three numbers from 0 to 1: red, green, blue | [0.86, 0.22, 0.1] |
+
+**`slope:finish`** Finish. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `wide` | a number from 6 to 40 m | 16 |
+| `high` | a number from 3 to 9 m | 5.5 |
+| `color` | three numbers from 0 to 1: red, green, blue | [0.86, 0.22, 0.1] |
+| `trim` | three numbers from 0 to 1: red, green, blue | [0.95, 0.93, 0.88] |
+
+**`slope:snowpack`** Loose snow. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `wide` | a number from 20 to 200 m | 90 |
+| `pace` | a number from 6 to 30 m/s | 17 |
+| `near` | a number from 10 to 200 m | 45 |
+
+### Air (1)
+
+**`air:warm`** Warm air. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `wide` | a number from 5 to 60 m | 18 |
+| `high` | a number from 10 to 300 m | 90 |
+| `strong` | a number from 0.5 to 9 m/s | 4 |
+
+### Under water (9)
+
+**`sea:coral`** Coral. Body: fixed.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `sort` | `mixed`, `brain`, `table`, `branch`, `finger`, `fan`, `tube` | "mixed" |
+| `size` | a number from 0.3 to 6 m | 1.6 |
+| `color` | three numbers from 0 to 1: red, green, blue | [0.9, 0.56, 0.36] |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`sea:weed`** Seaweed. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `sort` | `kelp`, `eelgrass` | "kelp" |
+| `high` | a number from 0.3 to 14 m | 4 |
+| `wide` | a number from 0.3 to 12 m | 2.4 |
+| `many` | a whole number from 1 to 160 | 5 |
+| `color` | three numbers from 0 to 1: red, green, blue | [0.24, 0.32, 0.1] |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`sea:clam`** Clam. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `size` | a number from 0.2 to 3 m | 0.7 |
+| `open` | a number from 0 to 1 | 1 |
+| `color` | three numbers from 0 to 1: red, green, blue | [0.66, 0.5, 0.44] |
+
+**`sea:chest`** Sunken chest. Body: fixed. No settings.
+
+**`item:pearl`** Pearl. Body: none; comes with `pickup`.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `size` | a number from 0.03 to 1 m | 0.13 |
+| `color` | three numbers from 0 to 1: red, green, blue | [0.97, 0.94, 0.92] |
+
+**`sea:fish`** Shoal of fish. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `sort` | `mixed`, `blue`, `silver`, `orange`, `parrot`, `striped` | "mixed" |
+| `count` | a whole number from 1 to 80 | 18 |
+| `size` | a number from 0.3 to 4 | 1 |
+| `range` | a number from 2 to 60 m | 9 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`sea:turtle`** Sea turtle. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 6 | 1 |
+| `size` | a number from 0.3 to 3 | 1 |
+| `range` | a number from 4 to 80 m | 18 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`sea:ray`** Manta ray. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 6 | 1 |
+| `size` | a number from 0.3 to 2.5 | 1 |
+| `range` | a number from 6 to 120 m | 28 |
+| `seed` | a whole number from 0 to 9999 | 1 |
+
+**`sea:jelly`** Jellyfish. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `count` | a whole number from 1 to 30 | 6 |
+| `size` | a number from 0.3 to 4 | 1 |
+| `range` | a number from 2 to 40 m | 8 |
+| `seed` | a whole number from 0 to 9999 | 1 |
 
 ### Lying about (23)
 

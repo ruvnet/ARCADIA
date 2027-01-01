@@ -8,6 +8,7 @@
 //   lifeTiles(look, part)                             -> what the shelf offers: [{ key, value, label, ink }]
 //   moveAsk(id, t)                                    -> what a body on the bench is asked for t seconds after a movement was chosen (engine/figure/kawabe/puppet.js)
 // Two sections are not of the kit but of its page: Armour (the page's own suits, cut to this body) and Moves (its movements, to look at; choosing one changes nothing of the character).
+import { FIT, hasFace } from '../engine/figure/mane.js';
 import { SLIDERS, LOOK, TONES, EYES, STYLES, TOPS, BOTTOMS, tallOf, ARMOUR, MAKES, LACES, suitOf, armourSays } from '../engine/character/look.js';
 
 export const TAB = { body: 'body', face: 'face', hair: 'hair', outfit: 'clothes', extras: 'armour', moves: 'moves' };      // a section of the designer -> a tab of the kit
@@ -24,7 +25,7 @@ export const CSS = `
 `;
 const nameOf = (key, look) => LOOK.find((l) => l[0] === key)?.[3][look[key]] || '';
 export const lifeBrief = {
-  body: (L) => `lifelike, ${tallOf(L).toFixed(2)} m`, face: (L) => `${nameOf('eye', L).toLowerCase()} eyes`, hair: (L) => `${(STYLES[L.hair]?.[0] || '').toLowerCase()}, ${nameOf('hairCol', L).toLowerCase()}`,
+  body: (L) => `lifelike, ${tallOf(L).toFixed(2)} m`, face: (L) => `${nameOf('eye', L).toLowerCase()} eyes`, hair: (L) => `${L.mane ? 'from a model' : (STYLES[L.hair]?.[0] || '').toLowerCase()}, ${nameOf('hairCol', L).toLowerCase()}`,
   outfit: (L) => `${(TOPS[L.top]?.[0] || '').toLowerCase()}, ${(BOTTOMS[L.bottom]?.[0] || '').toLowerCase()}`, extras: (L) => (L.armour ? armourSays(L.armour) : 'none'), moves: () => 'see them move' };
 // The movements, under the names they are shown by. The first eight, and how fast each goes, are the Kawabe page's own Moves tab (js/wardrobe.js); the rest are what its puppet can do besides.
 // act: what it is asked for; amp: how fast somebody goes on the spot; dur: how long it takes, in seconds, after which they stand a moment and do it again (none: it goes on by itself)
@@ -39,11 +40,11 @@ export function moveAsk(id, t) { const m = MOVE.get(id) || {}, ask = { amp: m.am
 const SHELF = { body: 'tone', face: 'eye', hair: 'hair', outfit: 'top' };
 export function lifeTiles(look, part) {
   if (part === 'extras') { const A = look.armour, hue = Object.values(A || {})[0]?.hue || 0, one = (n) => (n ? ['head', 'body', 'arms', 'legs'].every((k) => A?.[k]?.set === n) : !A); return { key: 'armour', label: 'Suits', tiles: MAKES.map((label, n) => ({ id: n, value: suitOf(n, hue), label, ink: null, pic: n ? `assets/lifelike/suits/${n}.jpg` : null, on: one(n) })) }; }
-  if (part === 'moves') return null; const key = SHELF[part], l = LOOK.find((q) => q[0] === key); return l ? { key, label: l[1], tiles: l[3].map((label, value) => ({ value, label, ink: l[4]?.[value] || null, on: look[key] === value })) } : null; }
+  if (part === 'moves') return null; const key = SHELF[part], l = LOOK.find((q) => q[0] === key); return l ? { key, label: l[1], tiles: l[3].map((label, value) => ({ value, label, ink: l[4]?.[value] || null, on: look[key] === value && !(key === 'hair' && look.mane) })) } : null; }
 
-export function lifeRows({ el, field, look, part, set, name, again, move, play }) {
+export function lifeRows({ el, field, look, part, set, name, again, move, play, mane }) {
   const tab = TAB[part], rows = []; if (!tab) return rows; let n = 0;
-  const choose = (key, label, value, said) => set({ ['lifelike.' + key]: value }, `${label} of ${name}: ${said}`, null, true);
+  const choose = (key, label, value, said) => set({ ['lifelike.' + key]: value, ...(key === 'hair' && look.mane ? { 'lifelike.mane': null } : {}) }, `${label} of ${name}: ${said}`, null, true);
   const swatches = ([key, label, , names, inks]) => { const box = el('div', { class: 'swatches', role: 'radiogroup', 'aria-label': label }); box.append(...names.map((nm, i) => { const b = el('button', { class: 'sw', type: 'button', role: 'radio', title: nm, 'aria-label': nm, 'aria-checked': look[key] === i, onclick: () => { for (const x of box.children) x.setAttribute('aria-checked', String(x === b)); choose(key, label, i, nm.toLowerCase()); } }); b.style.background = `rgb(${inks[i].join(',')})`; return b; })); return el('div', { class: 'f f--sw', data: { look: key } }, el('label', { text: label }), box); };
   const list = ([key, label, , names]) => { const id = 'll' + key + (++n), s = el('select', { id }, ...names.map((nm, i) => el('option', { value: String(i), text: nm, selected: Math.min(look[key], names.length - 1) === i }))); s.addEventListener('change', () => choose(key, label, +s.value, names[+s.value].toLowerCase())); return el('div', { class: 'f', data: { look: key } }, el('label', { for: id, text: label }), s); };
   const pick = (key) => { const l = LOOK.find((q) => q[0] === key); return l[4] ? swatches(l) : list(l); };
@@ -61,7 +62,15 @@ export function lifeRows({ el, field, look, part, set, name, again, move, play }
     for (const [legend, list] of MOVES) rows.push(group(legend, el('div', { class: 'life-moves' }, ...list.map(([id, label]) => el('button', { class: 'tb', type: 'button', text: label, 'aria-pressed': String(move === id), data: { play: id }, onclick: () => play(id) })))));
   } else if (tab === 'body') rows.push(group('Skin', pick('tone')), group('Size', ...sliders(0, 4)), group('Frame', ...sliders(4, 12)), group('Limbs', ...sliders(12, 16)), back());
   else if (tab === 'face') rows.push(group('Eyes and lips', pick('eye'), pick('lip')), group('The whole face', ...sliders(0, 6)), group('Jaw and cheeks', ...sliders(6, 12)), group('Nose', ...sliders(12, 17)), group('Mouth', ...sliders(17, 20)), group('Eyes and brow', ...sliders(20, 27)), group('Ears and width', ...sliders(27, 30)), back());
-  else if (tab === 'hair') rows.push(group('Hair', pick('hair'), pick('hairCol'), pick('brows')));
+  else if (tab === 'hair') {
+    const M = look.mane, take = (R) => { set({ 'lifelike.mane': R.mane, 'lifelike.hairCol': R.hair }, `Hair of ${name}: ${R.mane.name.toLowerCase()}`, null, true); again?.(); }, ask = (text, quiet) => el('button', { class: 'tb' + (quiet ? ' btn--quiet' : ''), type: 'button', id: 'maneAsk', text, onclick: () => mane?.ask({ name, take }) });
+    const own = mane ? group('From a model', M ? el('p', { class: 'none life-note', id: 'maneSays', text: `${M.name}: ${M.n} locks. It is dyed, cut and waved like any other.` }) : el('p', { class: 'none life-note', text: 'A 3D model of a head can lend its hair: strands are grown through it and worn here.' }),
+      M && hasFace(M) ? (() => { const id = 'lmf' + (++n), s = el('select', { id }, el('option', { value: '1', text: 'Worn', selected: M.face !== 0 }), el('option', { value: '0', text: 'Left off', selected: M.face === 0 })); s.addEventListener('change', () => set({ 'lifelike.mane': { ...M, face: +s.value } }, `Beard and moustache of ${name}`, null, true)); return el('div', { class: 'f', data: { look: 'mane.face' } }, el('label', { for: id, text: 'Beard and moustache' }), s); })() : null,
+      ...(M ? FIT.map(([k, label]) => { const r = field(label, { t: 'num', min: -1, max: 1, step: 0.02 }, M.fit?.[k] || 0, (v, done) => set({ ['lifelike.mane.fit.' + k]: v }, `${label}: hair of ${name}`, 'mane.' + k, done)); r.dataset.look = 'mane.fit.' + k; return r; }) : []),
+      el('div', { class: 'cluster' }, ask(M ? 'Another model' : 'Hair from a model', !!M), M ? el('button', { class: 'tb btn--quiet', type: 'button', id: 'maneOff', text: 'Take it off', onclick: () => { set({ 'lifelike.mane': null }, `Hair of ${name}: ${STYLES[look.hair][0].toLowerCase()}`, null, true); again?.(); } }) : null,
+        ...(M && mane.has(M) ? [['abc', 'Save strands for Unreal (.abc)'], ['obj', 'Save strands for Blender (.obj)']].map(([as, text]) => el('button', { class: 'tb btn--quiet', type: 'button', data: { strands: as }, text, onclick: () => mane.strands(as, M.name) })) : []))) : null;
+    rows.push(group('Hair', pick('hair'), pick('hairCol'), pick('brows')), group('Cut and comb', ...SLIDERS.filter((q) => q[2] === 'hair' && !(M && q[0] === 'hpart')).map(slide)), own); if (M) { const s = rows[0].querySelector('[data-look="hair"] select'); if (s) { s.prepend(el('option', { value: '', text: 'From a model', selected: true })); s.value = ''; } }
+  }
   else rows.push(group('Top', pick('top'), pick('topCol'), pick('trim'), pick('sash')), group('Legs', pick('bottom'), pick('botCol'), pick('socks')), group('Underneath', pick('under')));
   return rows;
 }

@@ -20,6 +20,7 @@ export function createGameSound(E, A) {
     if (own && typeof own.then === 'function') own.then((data) => { if (!GS.on) return; if (data) { A.playTrack(data, { loop: true }).catch(() => fallback()); GS.playing = 'track:' + snd.track; } else { missing = snd.track; fallback(); } }, () => fallback()); else fallback();
   };
   const fallback = () => { if (!GS.on) return; if (snd.music === 'score' && score) { A.playMusic('score', { score, layers: !!game?.layers?.() }); GS.playing = 'score'; } else if (STYLES[snd.music] || snd.music === 'score') { const style = STYLES[snd.music] ? snd.music : 'calm'; A.playMusic(style, { seed: snd.tune || 1, intensity: 0.6 }); GS.playing = style; } else { A.stopMusic(); GS.playing = null; } };
+  GS.under = (on) => A.dive?.(on);      // (an eye under water hears everything dully: audio.js)
   GS.clock = () => (GS.on ? A.clock() : null);      // where in the music whoever listens is (audio.js), for a game that counts on it
   GS.missing = () => missing;         // the name of a track the world asked for that this device does not have (so the studio can say so)
 
@@ -64,6 +65,8 @@ export function createGameSound(E, A) {
     // -- a ski that somebody rides: its engine as far open as their hand has it, racing while it is out of the water, silent while they swim back to it
     (game.surf?.jets || []).forEach((J, i) => { if (!live || J.state === 'lost' || J.state === 'back') { A.motorStop('jet' + i); return; } const air = J.state === 'air'; A.motor('jet' + i, { kind: 'car', speed: J.speed * 1.6 + (air ? 10 : 0) + (J.surge > 0 ? 5 : 0), throttle: air ? 0.3 : Math.max(0.1, J.gas || 0), pos: [J.x, J.y, J.z], gain: 0.55 }); });
     (game.surf?.skis || []).forEach((K, i) => { if (!live) { A.motorStop('ski' + i); return; } A.motor('ski' + i, { kind: 'car', speed: K.speed * 1.6, throttle: K.mode === 'pull' ? 0.9 : K.mode === 'by' ? 0.08 : 0.6, pos: [K.x, K.y, K.z], gain: 0.5 }); });
+    // -- boards on snow, and the avalanche behind (play/slope.js)
+    (game.slope?.riders || []).forEach((T, i) => { const R = T.slope; if (!live || T.gone) { A.motorStop('board' + i); return; } const mine = T === P1, back = game.slope.behind, loose = game.slope.slides.reduce((m, a) => Math.max(m, a.state === 'waits' ? 0 : a.power), 0); A.motor('board' + i, { kind: 'board', speed: R.speed, skid: R.skid, air: R.state === 'air' || R.state === 'rail', rumble: mine ? loose * Math.max(0.25, Math.min(1, 1.15 - (back ?? 120) / 110)) : 0, pos: mine ? null : [R.x, R.y, R.z], gain: mine ? 1 : 0.8 }); });
     // -- waves that break: the roar of the nearest, from where it is going over just now, swelling and sinking one over the other
     const B = E.sea?.waves?.breaks; if (B?.on && (roar -= dt) <= 0) { roar = 0.55; const t = E.sea.now(), c = cam?.matrixWorld.elements; let best = null; for (const w of B.live(t)) { const on = t - w.t0 - w.slip; if (on < -1 || on > w.last) continue; const p = B.place(w, t, Math.min(w.L, Math.max(0, w.V * (on - w.T))), 0), d = c ? Math.hypot(p[0] - c[12], p[1] - c[14]) : 0; if (!best || d < best.d) best = { d, w, p }; } if (best) A.play('roar', { pos: [best.p[0], E.sea.level + 0.5, best.p[1]], gain: Math.min(1.1, 0.35 + 0.35 * best.w.H) }); }
     // -- the player comes down: a thud, by how far

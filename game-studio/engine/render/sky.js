@@ -183,7 +183,7 @@ export function createSky(renderer, scene, U, o = {}) {
     // how much of the sky is cloud (the sky's own light is made again when it changes; while a season or the weather is turning, no more often than that is done anyway). The painted ones go as those with depth come
     { const C = look.cloud, up = C ? (C.over || C.empty ? S.come || 0 : 1) : 0, c = (look.clouds ?? (o.clouds ?? 0.38)) * (1 - up); if (dome.cloudCoverage.value !== c) { dome.cloudCoverage.value = c; envDome.cloudCoverage.value = c; if (!look.turning) envAt = -1e9; envSun.set(0, -2, 0); } }
     S.fog = fogDensity.value = look.fog ?? 0.0058; hazeRise.value = -22 * Math.pow(0.055, look.hazeHigh || 0); mist.value = look.mist ?? 0; mistTop.value = Math.max(0.2, look.mistTop ?? 3); mistBase.value = look.mistBase ?? 0; mistGrain.value = 1 / Math.max(1, look.mistWide ?? 5.3); mistDrift.value = look.mistDrift ?? 0; fogMax.value = look.fogMax ?? 1;
-    const want = aired && air ? (mist.value > 0 ? air.mistFog : air.fog) : mist.value > 0 ? mistFog : evenFog; if (scene.fogNode !== want) scene.fogNode = want;
+    let want = aired && air ? (mist.value > 0 ? air.mistFog : air.fog) : mist.value > 0 ? mistFog : evenFog; if (S.below) want = S.below.over(want); if (scene.fogNode !== want) scene.fogNode = want;
   };
   // ---- a world lit by its own air (look.sky 'air'; render/air.js): the same hour, the same sun, and everything else taken from how
   // its light comes through the air. Made when a world first asks for it; its pictures are let go when no world does. ----

@@ -1,0 +1,15 @@
+/* Playing together (studio/together.js): names over heads, the list, a few words to say, the panel's own rows */
+.peers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.peer { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 3px; will-change: transform; font: var(--type-caption); }
+.peer b { padding: 1px 7px; border-radius: 999px; background: rgb(10 16 16 / .62); color: #fff; font-weight: 600; white-space: nowrap; max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
+.peer q, .peers-list q { quotes: none; padding: 3px 9px; border-radius: 10px; background: #fff; color: #10201f; font-weight: 600; white-space: nowrap; }
+.peers-list { position: absolute; left: var(--space-12, 12px); top: calc(var(--h-top, 10px) + 46px); margin: 0; padding: 6px 8px; list-style: none; display: grid; gap: 3px; min-width: 9em; max-width: 42vw; border-radius: 8px; background: rgb(10 16 16 / .5); color: #fff; font: var(--type-caption); pointer-events: none; }
+.peers-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; } .peers-list b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 11em; } .peers-list .you b { font-weight: 700; } .peers-list span { font-variant-numeric: tabular-nums; }
+.peers-say { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; justify-items: center; gap: 8px; pointer-events: auto; } .peers-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: min(520px, 62vw); } .peers-say .hud-action { min-height: 40px; background: rgb(10 16 16 / .62); color: #fff; border: 1px solid rgb(255 255 255 / .28); opacity: 1; }
+.peers-list[hidden], .peers-say[hidden], .peers-words[hidden], .peers-hold[hidden], .peer q[hidden] { display: none; }
+.peers-hold { position: absolute; left: 50%; top: 38%; translate: -50% -50%; color: #fff; font: 800 clamp(40px, 12vw, 110px)/1 var(--font-display, inherit); text-shadow: 0 3px 18px rgb(0 0 0 / .55); text-align: center; pointer-events: none; }
+.peers-body section + section { margin-top: var(--space-16, 16px); } .peers-code { margin: 0; font: 700 1.5rem/1.3 var(--font-mono, ui-monospace, monospace); user-select: all; }
+.peers-games, .peers-who { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; } .peers-games li { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .peers-who .dim { color: var(--text-3); }
+#bTogether.is-on { color: var(--action); }
+body.counting :is(#hudIntro, .peers-say), body.carded :is(.peers, .peers-list, .peers-say, .peers-hold) { visibility: hidden; }
+@media (orientation: portrait) { .peers-list { top: calc(var(--h-top, 10px) + 104px); } .peers-say { bottom: calc(190px + env(safe-area-inset-bottom)); } }

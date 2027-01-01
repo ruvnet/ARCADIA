@@ -30,7 +30,7 @@ import { seek, wordsOf } from '../../engine/find.js';
 import { template } from '../../games/index.js';
 import { buildingTools } from './build.mjs';
 import { publishingTools } from './publish.mjs';
-import { questerBot, slingerBot, fighterBot, settlerBot, runnerBot, driverBot, climberBot, surferBot } from '../bots.mjs';
+import { questerBot, slingerBot, fighterBot, settlerBot, runnerBot, driverBot, climberBot, surferBot, snowboarderBot, gliderBot, diverBot } from '../bots.mjs';
 import { Trouble, LIMITS, slug, safeName } from './worlds.mjs';
 import { clone, n2, kindLine, brief, lookAll, problemsOf, howToPlay, templatesList, behavioursAll, behaviourOne, goalsAll, pictureAll, modelGuide, characterGuide, guide, uris } from './read.mjs';
 
@@ -44,7 +44,7 @@ export class Cancelled extends Error {}
 let started = null;
 const physics = () => (started ||= RAPIER.init().catch((err) => { started = null; throw err; }));
 
-const BOTS = { quester: questerBot, climber: climberBot, runner: runnerBot, driver: driverBot, slinger: slingerBot, fighter: fighterBot, settler: settlerBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), carrier: carrierBot, rider: riderBot, wayfarer: wayfarerBot, surfer: surferBot };      // the hands for each kind of game (tools/playtest.mjs)
+const BOTS = { quester: questerBot, snowboarder: snowboarderBot, glider: gliderBot, climber: climberBot, runner: runnerBot, driver: driverBot, slinger: slingerBot, fighter: fighterBot, settler: settlerBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), carrier: carrierBot, rider: riderBot, wayfarer: wayfarerBot, surfer: surferBot, diver: diverBot };      // the hands for each kind of game (tools/playtest.mjs)
 const QUIET = new Set(['score', 'strike', 'gate', 'jump', 'thud', 'shot', 'hurt']);      // what happens too often to list: these are only counted
 const WORLD = { type: 'string', description: 'The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it.' };
 const takes = (properties = {}, required = []) => ({ type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false });
@@ -117,6 +117,9 @@ export function createTools({ W, root, env = {} }) {
   function botFor(rec, doc) {
     const t = rec.template && template(rec.template); if (t && t.bot) return [t.bot, `the ${t.bot} bot, which is the one that plays the "${t.id}" template`];
     const k = controls(doc), g = doc.settings.game, es = doc.order.map((id) => doc.entities[id]);
+    if (doc.order.some((id) => doc.entities[id].c?.player && doc.entities[id].c.wing)) return ['glider', 'the glider bot, because the player has a wing'];
+    if (doc.order.some((id) => doc.entities[id].kind === 'item:pearl') && doc.order.some((id) => doc.entities[id].c?.player && doc.entities[id].c.swim)) return ['diver', 'the diver bot, because the player swims and pearls lie on the bed'];
+    if (doc.order.some((id) => doc.entities[id].c?.player && doc.entities[id].c.snowboard)) return ['snowboarder', 'the snowboarder bot, because the player rides a snowboard'];
     if (g.goal === 'heat' || g.goal === 'session') return ['surfer', `the surfer bot, because the goal is a ${g.goal} of surfing`];
     if (g.goal === 'grow') return ['settler', 'the settler bot, because the goal is to grow a settlement'];
     if (k.kind === 'sling') return ['slinger', 'the slinger bot, because the player throws'];

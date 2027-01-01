@@ -9,10 +9,13 @@
 //
 //       armour: { head: { set: 2, hue: 0 }, body, arms, legs, hip }, each piece by itself, or left out: the Kawabe page's armour, cut to this body (figure/kawabe/suits.js)
 //
+//       mane: hair that came from a model, worn in place of the hair style (figure/mane.js): { name, d: its locks, shell, face, fit }
+//
 //   cleanLook(any, problems?, path?) -> a look made whole (the rules are the Kawabe page's own, js/wardrobe.js)      newLook() -> the kit's starting look, switched on
 //   lookKey(look) -> a string that two looks share exactly when they give the same body      tallOf(look) -> how tall, in metres
 //   anyLook(look?) -> somebody new (the kit's "Surprise me")      LOOK: what the designer and Claude are told about each choice
 import { SLIDERS, TONES, EYES, HAIRS, LIPS, CLOTHS, STYLES, TOPS, BOTTOMS, SOCKS, FACES, HATS, SANDALS, freshLook, createKit } from '../figure/kawabe/kit.js';
+import { cleanMane, maneKey, FIT } from '../figure/mane.js';
 export { SLIDERS, TONES, EYES, HAIRS, LIPS, CLOTHS, STYLES, TOPS, BOTTOMS, SOCKS, FACES, HATS, SANDALS };
 
 export const HIDDEN = ['m3', 'm4', 'm26', 'm27', 'm28', 'm29', 'm30', 'm31', 'm40'];      // (the kit's own list of components without a slider; it does not export it)
@@ -51,13 +54,13 @@ export function cleanLook(input, problems = null, path = 'lifelike') {
   for (const key of Object.keys(s)) if (!KEYS.has(key)) say('s.' + key, `there is no slider called "${String(key).slice(0, 24)}"; the sliders are ${SLIDERS.map((q) => q[0]).join(', ')}`);
   for (const id of HIDDEN) { const v = +x[id]; if (x[id] === undefined || x[id] === null || !Number.isFinite(v)) continue; const fit = fix2(Math.max(-2.5, Math.min(2.5, v))); if (fit) out.x[id] = fit; }
   for (const [key, label, , list] of LOOK) { const v = src[key]; if (v === undefined || v === null) { out[key] = fresh[key]; continue; } if (Number.isInteger(v) && v >= 0 && v < MOST[key]) { out[key] = v; continue; } const named = typeof v === 'string' ? list.findIndex((n) => n.toLowerCase() === v.trim().toLowerCase()) : -1; if (named >= 0) { out[key] = named; continue; } say(key, `${label} is one of ${list.map((n, i) => `${i} ${n}`).join(', ')}; ${list[fresh[key]]} was used`); out[key] = fresh[key]; }
-  const armour = cleanArmour(src.armour, say); if (armour) out.armour = armour; return out;
+  const armour = cleanArmour(src.armour, say), mane = cleanMane(src.mane, say); if (armour) out.armour = armour; if (mane) out.mane = mane; return out;
 }
 // (in a fixed order, and only what was moved: two documents written by different hands still agree)
-export const lookKey = (L) => JSON.stringify([SLIDERS.map((q) => q[0]).filter((k) => L.s?.[k]).map((k) => [k, L.s[k]]), HIDDEN.filter((k) => L.x?.[k]).map((k) => [k, L.x[k]]), LOOK.map(([k]) => L[k] | 0), ...(L.armour ? [ARMOUR.map(([k]) => (L.armour[k] ? [L.armour[k].set, L.armour[k].hue] : 0))] : [])]);
+export const lookKey = (L) => JSON.stringify([SLIDERS.map((q) => q[0]).filter((k) => L.s?.[k]).map((k) => [k, L.s[k]]), HIDDEN.filter((k) => L.x?.[k]).map((k) => [k, L.x[k]]), LOOK.map(([k]) => L[k] | 0), ...(L.armour ? [ARMOUR.map(([k]) => (L.armour[k] ? [L.armour[k].set, L.armour[k].hue] : 0))] : []), ...(L.mane ? [maneKey(L.mane)] : [])]);
 export const tallOf = (L) => +(TALL * (1 + GROWS * Math.max(-1, Math.min(1, +L?.s?.height || 0)))).toFixed(3);
 // what somebody is, in a few words (the designer's list, a card)
-export const lookSays = (L) => `${tallOf(L).toFixed(2)} m, ${TONES[L.tone]?.[0].toLowerCase() || 'medium'} skin, ${STYLES[L.hair]?.[0].toLowerCase() || 'short'} hair${L.armour ? ', ' + armourSays(L.armour) : ''}`;
+export const lookSays = (L) => `${tallOf(L).toFixed(2)} m, ${TONES[L.tone]?.[0].toLowerCase() || 'medium'} skin, ${L.mane ? 'their own' : STYLES[L.hair]?.[0].toLowerCase() || 'short'} hair${L.armour ? ', ' + armourSays(L.armour) : ''}`;
 // what whoever designs through commands is told about it (the studio's chat, the MCP tools): every slider and every choice, by name
 export const lookGuide = () => ({
   what: 'A character may stand as a lifelike body in place of the sculpted one: give it "lifelike". Its other fields (build, face, hair, outfit) stay, and are what is seen where that body cannot be had; abilities work as ever. It is one adult body, in the clothes listed here: make nobody real with it.',
@@ -65,6 +68,7 @@ export const lookGuide = () => ({
   sliders: Object.fromEntries(TABS.slice(0, 3).map(([tab]) => [tab, Object.fromEntries(SLIDERS.filter((q) => q[2] === tab).map(([key, label]) => [key, label]))])), sliders_note: 'under "s", each a number from -1 to 1 with 0 the middle; give only those you move. Height runs from ' + (TALL * (1 - GROWS)).toFixed(2) + ' m to ' + (TALL * (1 + GROWS)).toFixed(2) + ' m.',
   choices: Object.fromEntries(LOOK.map(([key, label, , list]) => [key, `${label}: ${list.map((n, i) => `${i} ${n}`).join(', ')}`])), choices_note: 'each by its number, or by its name; one left out keeps the usual',
   armour: 'under "armour", each piece by itself: ' + ARMOUR.map(([k, n, most]) => `${k} (${n}: ${most > 1 ? MAKES.slice(1).map((m, i) => `${i + 1} ${m}`).join(', ') : '1'})`).join('; ') + `. Each is { "set": <its make>, "hue": <its lacing: ${LACES.map((l, i) => `${i} ${l[0]}`).join(', ')}> }; "armour": "Lord" puts on a whole suit. A helmet hides the hair, shin guards take the place of the wide trousers.`,
+  hair_from_a_model: 'Where a character has "mane", it is hair that the person brought in as a model, worn in place of the hair style. Never write its "d" yourself. You may set "mane.face" (1 with its beard and moustache, 0 without), "mane.fit" (' + FIT.map(([k, n]) => `${k}: ${n.toLowerCase()}`).join(', ') + ', each from -1 to 1), and the hair sliders under "s" but for the parting; "mane": null takes it off.',
   off: 'set "on": false, or leave "lifelike" out, for the sculpted body' });
 let dice = null;
 export function anyLook(from = null) { const L = cleanLook(from || newLook()); (dice ||= createKit({})).any(L); L.on = true; return cleanLook(L); }      // (the kit draws; nothing is fetched for it)

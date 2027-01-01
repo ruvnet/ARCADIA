@@ -1,6 +1,6 @@
 // The templates: worlds to start from. A place is somewhere to be; a game has a goal. Each is built through the command layer,
 // so a template is nothing a person or Claude could not have made in the studio, and all of it can be changed.
-import { around } from '../engine/surround.js';
+import { around, inhabit } from '../engine/surround.js';
 import { newWorld, createStore, repair } from '../engine/world.js';
 import { yardWorld } from './yard/world.js';
 import { dashWorld } from './dash/world.js';
@@ -12,6 +12,9 @@ import { driftWorld, hallWorld } from './drift/world.js';
 import { samplesWorld } from './samples/world.js';
 import { arboretumWorld } from './arboretum/world.js';
 import { snowedWorld } from './snowed/world.js';
+import { warmWorld } from './warm/world.js';
+import { deepWorld } from './deep/world.js';
+import { powderWorld, outrunWorld } from './powder/world.js';
 import { ringsWorld } from './rings/world.js';
 import { workshopWorld } from './workshop/world.js';
 import { alleyWorld } from './alley/world.js';
@@ -83,6 +86,10 @@ export const TEMPLATES = [
   { id: 'overlook', name: 'The overlook', kind: 'game', blurb: 'A spur high on a mountainside in late light: hills in a sea of cloud, a walled town on the plain, ranges to the horizon. Walk out to the cairn and look.', make: overlookWorld, bot: 'quester' },
   { id: 'tumble', name: 'Tumbledown', kind: 'game', blurb: 'A village street that is one long stair, and everything carried up it is coming down again. Climb through curtains, barrels, beams and logs to the bell; if you are hit, you go down with them.', make: tumbleWorld, bot: 'climber' },
   { id: 'flat', name: 'The flat', kind: 'game', blurb: 'The top floor of an old town block on the day of a move, cut open like a model and lit by a low sun. Three things are still to be fetched before the van comes, and the furniture does not want you to have them. Fights are played in turns.', make: flatWorld, bot: 'housemate' },
+  { id: 'deep', name: 'One breath', kind: 'game', blurb: 'A low island with a reef round it, and nine pearls on the sea\u2019s bed. Each lets you stay under a little longer, and the last lie where you need that.', make: deepWorld, bot: 'diver' },
+  { id: 'warm', name: 'Leaf fall', kind: 'game', blurb: 'An autumn mountain and a wing to hang beneath. Run off the jetty, look for leaves that turn in the air and go up with them, and fly through nine stars to the field at the foot.', make: warmWorld, bot: 'glider' },
+  { id: 'powder', name: 'First chair', kind: 'game', blurb: 'Down a mountain in new snow on a board: kickers, rails, turns, grabs and flips, named and counted as they run together. Ilse is ahead of you.', make: powderWorld, bot: 'snowboarder' },
+  { id: 'outrun', name: 'Let go', kind: 'game', blurb: 'A loaded face, one way down, and the whole of it lets go behind you. Stay ahead of the avalanche to the arch at the foot.', make: outrunWorld, bot: 'snowboarder' },
   { id: 'snowed', name: 'The light in the window', kind: 'game', blurb: 'A winter\u2019s night, new snow a hand deep, and a house with its lamp left on. Find three logs, go up to the door; your trail stays behind you until the snow has filled it.', make: snowedWorld, bot: 'quester' },
   { id: 'arboretum', name: 'The arboretum', kind: 'game', blurb: 'Sixteen trees in a park, each grown from a page of numbers by the way of EZ-Tree. Walk the gravel, read the posts, find eight gold leaves; then open a tree and change its numbers.', make: arboretumWorld, bot: 'finder' },
   { id: 'samples', name: 'The sample room', kind: 'place', blurb: 'Twelve materials put together from blocks, on walls, balls and steps. Look at them closely, open the blocks of one, and change it.', make: samplesWorld },
@@ -100,24 +107,47 @@ const GREEN = {
 for (const t of TEMPLATES) if (GREEN[t.id]) { const { make } = t, [mix, tall] = GREEN[t.id]; t.make = (cat) => { const doc = make(cat), s = doc.settings; if (s.look.grass !== 'blades') { s.look.grass = 'blades'; s.ground.mix = mix; s.ground.grassTall = tall; s.ground.grass = Math.max(s.ground.grass, 24000); } s.look.trees = 'grown'; return doc; }; }
 // Who is played, where a world only says "somebody with a staff" (figure:wayfarer): one of the people who came with surfaces of their own (cast.js), staff in hand. A build
 // without them keeps the wayfarer.
-const WHO = { snowed: 'traveller', arboretum: 'traveller', samples: 'courier', yard: 'dockhand', depot: 'dockhand', slab: 'dockhand', dash: 'reed', workshop: 'courier', pasture: 'reed', hamlet: 'traveller', keeper: 'scout', lock: 'reed', night: 'swordsman', koi: 'weaver', teahouse: 'traveller', meadow: 'traveller' };
+const WHO = { deep: 'courier', warm: 'pilot', powder: 'pilot', outrun: 'courier', snowed: 'traveller', arboretum: 'traveller', samples: 'courier', yard: 'dockhand', depot: 'dockhand', slab: 'dockhand', dash: 'reed', workshop: 'courier', pasture: 'reed', hamlet: 'traveller', keeper: 'scout', lock: 'reed', night: 'swordsman', koi: 'weaver', teahouse: 'traveller', meadow: 'traveller' };
 for (const t of TEMPLATES) if (WHO[t.id]) { const { make } = t; t.make = (cat) => {
   const doc = make(cat), kind = 'figure:' + WHO[t.id], e = doc.order.map((id) => doc.entities[id]).find((x) => x.kind === 'figure:wayfarer'); if (!e || !cat.kinds[kind]?.person) return doc;
-  const pace = e.p?.pace || 5.2; e.kind = kind; e.p = { ...Object.fromEntries(Object.entries(cat.kinds[kind].params).map(([k, f]) => [k, Array.isArray(f.d) ? f.d.slice() : f.d])), staff: !/^(koi|teahouse)$/.test(t.id) }; e.c = { player: {}, walk: { pace }, ...(e.c || {}) }; return repair(doc, cat).doc; }; }
-// What lies round each: air one can see depth in, ranges on the horizon, woods in layers (engine/surround.js). woods: false: only the air. (The hamlet lays its own; places at sea, circuits and what is looked at from above are left as they are.)
+  const pace = e.p?.pace || 5.2; e.kind = kind; e.p = { ...Object.fromEntries(Object.entries(cat.kinds[kind].params).map(([k, f]) => [k, Array.isArray(f.d) ? f.d.slice() : f.d])), staff: !/^(koi|teahouse|powder|outrun|warm)$/.test(t.id) }; e.c = { player: {}, walk: { pace }, ...(e.c || {}) }; return repair(doc, cat).doc; }; }
+// What lies round each: air one can see depth in, ranges on the horizon, woods in layers (engine/surround.js). woods: false: only the air. (The hamlet lays its own; the last light of the evening surf and the islands in the air keep their own skies.)
 const CLEAR = { 'look.fog': 0.0026, 'look.mist': 0, 'look.contrast': 1.1 };      // (a yard is looked across, not into)
+const ROAD = { 'look.fog': 0.0022, 'look.mist': 0, 'look.contrast': 1.1, 'look.keyLight': 1.9, 'look.skyLight': 1.35, 'look.ranges': 0.9 };      // (and so is a circuit, at speed)
+// at sea: the sky's own light, far coasts, no mist; what was sown and how the land is grown stays as it is
+const SEA = (hour, more = {}) => ({ season: 'summer', woods: false, keep: ['ground.season', 'look.trees', 'look.grass', 'look.autumn', 'look.snow'], set: { 'look.fog': 0.0016, 'look.mist': 0, 'look.ranges': 0.6, 'look.airHaze': 2.2, 'look.keyLight': 1.7, 'look.skyLight': 1.3, 'look.exposure': 1.05, 'look.contrast': 1.06, 'look.warmth': 0.08, 'look.vibrance': 0.22, hour, ...more } });
 const ROUND = {
-  arena: { season: 'summer', open: 62, seed: 5 }, keeper: { season: 'autumn', open: 40, seed: 7 }, lock: { season: 'spring', open: 38, seed: 8 }, mat: { season: 'autumn', open: 34, seed: 12 }, meadow: { season: 'spring', open: 34, seed: 2 }, night: { season: 'summer', open: 34, seed: 6 },
+  arena: { season: 'summer', open: 62, seed: 5 }, keeper: { season: 'autumn', open: 40, seed: 7 }, lock: { season: 'spring', open: 38, seed: 8 }, mat: { season: 'autumn', open: 34, seed: 12 }, meadow: { season: 'spring', open: 34, seed: 2 }, night: { season: 'summer', open: 34, seed: 6, set: { 'look.lampLight': 1.05 } },
   festival: { season: 'summer', open: 40, seed: 4, set: { 'look.nights': 0.45, 'look.lampLight': 0.9, 'look.exposure': 1 } }, paddock: { season: 'summer', open: 95, wide: 220, seed: 3 }, samples: { season: 'summer', open: 44, seed: 9, set: CLEAR }, slab: { season: 'spring', open: 36, seed: 11 }, sling: { season: 'autumn', open: 52, seed: 13, set: CLEAR }, yard: { season: 'summer', open: 58, seed: 14, set: CLEAR },
   workshop: { season: 'spring', open: 44, seed: 15 }, depot: { season: 'autumn', open: 62, seed: 16, set: CLEAR }, pasture: { season: 'summer', woods: false }, settle: { season: 'summer', woods: false }, tumble: { season: 'spring', woods: false }, kawabe: { season: 'spring', woods: false }, longroad: { season: 'summer', woods: false }, circuit: { season: 'summer', woods: false, set: CLEAR },
+  kestrel: { season: 'summer', woods: false, set: ROAD }, saltmarsh: { season: 'autumn', woods: false, set: { ...ROAD, 'look.warmth': 0.18, 'look.autumn': 0.35 } }, pass: { season: 'summer', woods: false, set: { ...ROAD, 'look.fog': 0.006, 'look.mist': 0.004, 'look.warmth': 0.12 } },
+  surf: SEA(6.9, { 'look.sunHaze': 0.9 }), point: SEA(15.6), reef: SEA(11.8, { 'look.airHaze': 1.5 }), town: SEA(9.4), cove: SEA(10.4, { 'look.airHaze': 1.5 }), bank: SEA(8.3), strait: SEA(16.4, { 'look.ranges': 0.9 }), rings: SEA(14.7, { 'look.ranges': 0.9 }), dash: SEA(7.7, { 'look.ranges': 0.5 }),
+  teahouse: { season: 'spring', woods: false, set: { ...CLEAR, 'look.sunHaze': 0.7 } }, koi: { season: 'spring', woods: false, set: { 'look.fog': 0.003 } }, grove: { season: 'spring', woods: false, set: { 'look.fog': 0.0028, 'look.mist': 0.004 } }, arboretum: { season: 'autumn', woods: false, set: { 'look.autumn': 0, 'look.fog': 0.0028, 'look.mist': 0, 'look.warmth': 0.12, 'look.airHaze': 3 } },
+};
+// Who lives there (engine/surround.js, animalsFrom): [kind, how many, metres from where the player begins, to which side in degrees (0 straight ahead, + to the right), more]
+const LIVES = {
+  meadow: [['deer', 4, 17, -17, { range: 5 }], ['hare', 3, 11, 30, { range: 3 }], ['butterfly', 8, 8, -10], ['crow', 4, 24, 30, { aloft: 0.5 }]], slab: [['deer', 3, 29, 20], ['hare', 3, 19, -35]], samples: [['deer', 3, 38, -26], ['hare', 3, 30, 40]],
+  yard: [['dog', 1, 8, 50], ['pigeon', 6, 14, -35], ['deer', 3, 52, -12], ['eagle', 1, 40, 0]], workshop: [['cat', 1, 7, 55], ['hare', 3, 24, -28], ['deer', 3, 36, 18]], depot: [['pigeon', 6, 16, 30], ['dog', 1, 9, -60], ['deer', 3, 55, -10]], sling: [['deer', 3, 46, 24], ['hare', 3, 20, -48], ['crow', 5, 40, -12, { aloft: 1 }]],
+  arena: [['deer', 4, 34, 140], ['stag', 1, 30, -130], ['eagle', 1, 60, 0]], night: [['fox', 1, 24, -24], ['deer', 3, 28, 30]], mat: [['tanuki', 2, 20, 35], ['deer', 3, 28, -14], ['crow', 5, 20, -32, { aloft: 0.4 }]], toll: [['crow', 5, 15, 24, { aloft: 0.4 }], ['fox', 1, 26, -14]], keeper: [['stag', 1, 31, 16], ['crow', 5, 22, -24, { aloft: 0.4 }], ['fox', 1, 27, -38]], lock: [['cat', 1, 7, 50], ['deer', 3, 29, -18], ['hare', 3, 20, 30]],
+  festival: [['dog', 1, 6, 60], ['cat', 1, 8, -70], ['deer', 3, 36, 12]], settle: [['sheep', 7, 22, 20], ['cow', 3, 26, -30], ['deer', 4, 60, 5], ['eagle', 1, 30, 0]],
+  hamlet: [['cat', 1, 9, 38], ['dog', 1, 12, -40], ['sheep', 6, 46, 62], ['cow', 3, 48, -66], ['deer', 4, 66, 20], ['hare', 3, 34, -52], ['crow', 5, 40, 8, { aloft: 0.8 }]], kawabe: [['sheep', 6, 30, 60], ['cow', 3, 34, -66], ['dog', 1, 12, 42], ['cat', 1, 10, -50], ['crane', 3, 40, -24], ['deer', 4, 70, 30], ['crow', 5, 44, 6, { aloft: 1 }]],
+  koi: [['cat', 1, 7, 70], ['crane', 2, 18, 30, { range: 4 }]], teahouse: [['deer', 3, 20, -28], ['crane', 3, 30, 24], ['monkey', 3, 40, -12]], grove: [['deer', 4, 24, -18], ['monkey', 4, 32, 28], ['crow', 4, 26, 4, { aloft: 1 }]], arboretum: [['stag', 1, 24, -22], ['deer', 3, 28, -30], ['hare', 3, 14, 30], ['crow', 5, 30, 10, { aloft: 0.6 }]],
+  pasture: [['sheep', 7, 20, 26], ['cow', 3, 28, -30], ['dog', 1, 7, -60], ['butterfly', 8, 9, 12], ['eagle', 1, 40, 0]], paddock: [['sheep', 7, 34, 40], ['cow', 3, 40, -44], ['dog', 1, 7, 60], ['crow', 5, 30, 0, { aloft: 0.8 }]], tumble: [['sheep', 6, 26, 34], ['hare', 3, 18, -34], ['dog', 1, 8, 62], ['butterfly', 8, 10, -12]],
+  snowed: [['snowhare', 3, 14, 28], ['fox', 1, 22, -22], ['deer', 3, 32, 12], ['crow', 4, 30, -4, { aloft: 1 }]], drift: [['crow', 4, 30, -10, { aloft: 1 }], ['eagle', 1, 40, 10]], overlook: [['crow', 6, 26, 8, { aloft: 1 }]],
+  longroad: [['sheep', 5, 26, -40], ['cow', 3, 34, 40]], circuit: [['crow', 5, 60, -20, { aloft: 1 }], ['eagle', 1, 80, 20]], pass: [['deer', 4, 26, 42], ['stag', 1, 40, -34], ['eagle', 1, 90, 5]], kestrel: [['gull', 7, 50, 20, { aloft: 1 }], ['sheep', 6, 34, 44], ['eagle', 1, 90, -10]], saltmarsh: [['gull', 8, 40, -14, { aloft: 1 }], ['crane', 5, 34, 36]],
+  strait: [['gull', 8, 40, 0, { aloft: 1 }]], rings: [['gull', 8, 50, -12, { aloft: 1 }]], dash: [['gull', 7, 30, 10, { aloft: 1 }], ['cat', 1, 7, 60]],
 };
 for (const t of TEMPLATES) if (ROUND[t.id]) { const { make } = t; t.make = (cat) => around(make(cat), cat, createStore, ROUND[t.id]); }
+for (const t of TEMPLATES) if (LIVES[t.id]) { const { make } = t; t.make = (cat) => inhabit(make(cat), cat, createStore, LIVES[t.id]); }
 export const template = (id) => TEMPLATES.find((t) => t.id === id);
 // What each is like to play, for the welcome's row of kinds (one can be of several), and in which release it came.
-export const SORTS = [['adventure', 'Adventure'], ['surf', 'Surf'], ['drive', 'Drive, sail, fly, ride'], ['fight', 'Fight'], ['build', 'Build and tinker'], ['calm', 'Calm']];      // (surf: the seven places of the surf game, which lead on to one another)
-const LIKE = { adventure: 'drift hamlet teahouse pasture keeper lock overlook koi grove alley flat dash longroad night', surf: 'surf dusk point town reef bank cove', drive: 'pass kestrel saltmarsh circuit longroad rings surf point reef town bank cove dusk strait paddock yard depot', fight: 'arena toll mat night flat keeper', build: 'samples arboretum settle workshop sling yard depot tumble meadow slab', calm: 'snowed arboretum endless grove koi teahouse pasture alley overlook dusk meadow festival' };
-const SINCE = { 'alpha 28': 'hamlet', 'alpha 27': 'snowed', 'alpha 26': 'arboretum', 'alpha 25': 'drift endless samples' };      // (what the release at hand calls new on its first card)
+export const SORTS = [['adventure', 'Adventure'], ['surf', 'Surf'], ['snow', 'Snow and air'], ['drive', 'Drive, sail, fly, ride'], ['fight', 'Fight'], ['build', 'Build and tinker'], ['calm', 'Calm']];      // (surf: the seven places of the surf game, which lead on to one another)
+const LIKE = { adventure: 'deep drift hamlet teahouse pasture keeper lock overlook koi grove alley flat dash longroad night', surf: 'surf dusk point town reef bank cove', snow: 'powder outrun warm snowed', drive: 'pass kestrel saltmarsh circuit longroad rings surf point reef town bank cove dusk strait paddock yard depot', fight: 'arena toll mat night flat keeper', build: 'samples arboretum settle workshop sling yard depot tumble meadow slab', calm: 'snowed arboretum endless grove koi teahouse pasture alley overlook dusk meadow festival' };
+const SINCE = { 'alpha 32': 'deep', 'alpha 31': 'powder outrun warm', 'alpha 30': 'night', 'alpha 29': 'pasture', 'alpha 28': 'hamlet', 'alpha 27': 'snowed', 'alpha 26': 'arboretum', 'alpha 25': 'drift endless samples' };      // (what the release at hand calls new on its first card)
 SORTS.find(([id]) => id === 'surf').push(LIKE.surf.split(' '));      // (a third thing in a kind: the order its cards stand in, where that is not the order of the list above. The seven places stand as they lead on)
 for (const t of TEMPLATES) { t.like = SORTS.map(([id]) => id).filter((id) => LIKE[id].split(' ').includes(t.id)); t.since = Object.keys(SINCE).find((r) => SINCE[r].split(' ').includes(t.id)) || null; }
+// The light each has learnt (engine/light/learn.js, docs/LIGHT.md), taken from a file. To be taught again when a world is built otherwise
+const TAUGHT = 'hamlet night keeper lock mat festival yard depot workshop sling arena settle koi tumble grove arboretum snowed samples pasture paddock dash kawabe circuit'.split(' ');
+for (const t of TEMPLATES) if (TAUGHT.includes(t.id)) { const { make } = t; t.make = (cat) => { const d = make(cat); d.learned = { v: 1, file: t.id }; return d; }; }
 // a small picture of each, for the welcome's cards (taken by the engine itself)
 for (const t of TEMPLATES) { t.thumb = `assets/thumb/world_${t.id}.jpg`; t.wide = `assets/wide/${t.id}.jpg`; }      // (wide: the same view, larger, for the screen before it: studio/ui/loading.js)

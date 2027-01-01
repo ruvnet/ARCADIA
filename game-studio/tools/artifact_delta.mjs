@@ -13,7 +13,7 @@ walk('assets/tex', () => true); walk('assets/thumb', () => true);
 walk('assets/sets', () => true); walk('assets/heroes', () => true);      // baked sets and rigged heroes, in their text forms
 walk('assets/materials', () => true);      // what things can be made of: three pictures a surface, at two sizes
 walk('assets/people', () => true);      // people on Arcadia's own skeleton: text and pictures already
-walk('assets/animals', () => true);      // animals on theirs, the same
+walk('assets/critters', () => true); walk('assets/light', () => true); walk('assets/animals', () => true);      // animals on theirs, the same
 walk('vendor/rapier', () => true); walk('vendor/jolt', () => true);      // (Jolt is fetched by the page only when a world asks for it: engine/physics-jolt.js)
 // ruv-FANN's WebAssembly stays home: it is a binary nobody here can read, and the artifact's page is told to learn on the plain twin
 // (publish_page.mjs writes arcadia:minds = plain, so engine/mind/net.js never asks for these files there)

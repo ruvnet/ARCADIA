@@ -40,6 +40,7 @@ import { LOOK_IDS, DESIGN } from './play/screen.js';
 import { clothColor } from './figure/cloth.js';
 import { TREE, TREE_RESERVED, treeKinds, ownKind, repairTree } from './grow/kinds.js';
 import { MIXTURES, MIXTURE_IDS, SEASONS } from './grass/mixtures.js';
+import { unpack as readLight, isFile as lightOnFile } from './light/learn.js';
 import { strokeGroom, checkGroom, strokeName, naturalOf } from './grass/groom.js';
 import { COAT_IDS } from './animal/coats.js';
 export const FORMAT = 'arcadia.world/1';
@@ -85,7 +86,7 @@ export const SETTINGS = {
   'cloud.base': { t: 'num', d: 900, min: 50, max: 6000, step: 25, unit: 'm', label: 'Base' }, 'cloud.thickness': { t: 'num', d: 700, min: 50, max: 6000, step: 25, unit: 'm', label: 'Thickness' }, 'cloud.density': { t: 'num', d: 1, min: 0.1, max: 4, step: 0.05, label: 'Density' },
   'cloud.detail': { t: 'num', d: 0.6, min: 0, max: 1, step: 0.05, label: 'Detail' }, 'cloud.high': { t: 'num', d: 0.25, min: 0, max: 1, step: 0.05, label: 'High thin cloud' }, 'cloud.speed': { t: 'num', d: 8, min: 0, max: 60, step: 0.5, unit: 'm/s', label: 'Speed' },
   'cloud.direction': { t: 'num', d: 60, min: 0, max: 360, step: 5, unit: '\u00b0', label: 'Moving towards' }, 'cloud.shadow': { t: 'num', d: 0.8, min: 0, max: 1, step: 0.05, label: 'Shadow on the land' },
-  'look.skyLight': { t: 'num', d: 1, min: 0, max: 4, step: 0.05, label: 'Sky light' }, 'look.keyLight': { t: 'num', d: 1, min: 0, max: 4, step: 0.05, label: 'Key light' }, 'look.lampLight': { t: 'num', d: 1, min: 0, max: 4, step: 0.05, label: 'Lantern light' }, 'look.nights': { t: 'num', d: 0, min: 0, max: 2, step: 0.05, label: 'Nights one can see in' },      // (a set's light, scaled)
+  'look.skyLight': { t: 'num', d: 1, min: 0, max: 4, step: 0.05, label: 'Sky light' }, 'look.keyLight': { t: 'num', d: 1, min: 0, max: 4, step: 0.05, label: 'Key light' }, 'look.lampLight': { t: 'num', d: 1, min: 0, max: 4, step: 0.05, label: 'Lantern light' }, 'look.learned': { t: 'num', d: 1, min: 0, max: 1, step: 0.05, label: 'Learned light' }, 'look.nights': { t: 'num', d: 0, min: 0, max: 2, step: 0.05, label: 'Nights one can see in' },      // (a set's light, scaled)
   'look.tone': { t: 'pick', d: 'neutral', options: ['neutral', 'agx', 'aces'], label: 'Film' }, 'look.exposure': { t: 'num', d: 1, min: 0.1, max: 8, step: 0.05, label: 'Exposure' },
   'look.contrast': { t: 'num', d: 1, min: 0.5, max: 1.6, step: 0.01, label: 'Contrast' }, 'look.saturation': { t: 'num', d: 1, min: 0, max: 1.8, step: 0.01, label: 'Saturation' },
   'look.warmth': { t: 'num', d: 0, min: -1, max: 1, step: 0.02, label: 'Warmth' }, 'look.vignette': { t: 'num', d: 0.22, min: 0, max: 1, step: 0.01, label: 'Vignette' }, 'look.lens': { t: 'num', d: 0, min: 0, max: 1, step: 0.05, label: 'Old glass' }, 'look.halation': { t: 'num', d: 0, min: 0, max: 1, step: 0.05, label: 'Red glow of film' }, 'look.hand': { t: 'num', d: 0, min: 0, max: 1, step: 0.05, label: 'Held in the hand' },
@@ -110,7 +111,7 @@ export const SETTINGS = {
   'look.grass': { t: 'pick', d: 'tufts', options: ['tufts', 'blades'], label: 'Grass drawn as' }, 'look.trees': { t: 'pick', d: 'simple', options: ['simple', 'grown'], label: 'Trees drawn as' }, 'ground.mix': { t: 'pick', d: 'meadow', options: MIXTURE_IDS, label: 'What grows' },
   'ground.season': { t: 'pick', d: 'summer', options: SEASONS, label: 'Season of the grass' }, 'ground.drought': { t: 'num', d: 0, min: 0, max: 1, step: 0.05, label: 'Drought' },
   // the lie of the land (terrain.js): flat by default; the middle stays level for `level` metres whatever the land does further out
-  'ground.land': { t: 'pick', d: 'flat', options: ['flat', 'hills', 'valley', 'island', 'dunes', 'peaks', 'overlook', 'strait', 'coast', 'bay'], label: 'Land' }, 'ground.relief': { t: 'num', d: 6, min: 0, max: 120, step: 0.5, unit: 'm', label: 'Relief' },
+  'ground.land': { t: 'pick', d: 'flat', options: ['flat', 'hills', 'valley', 'island', 'dunes', 'peaks', 'overlook', 'strait', 'coast', 'bay', 'slope', 'reef'], label: 'Land' }, 'ground.relief': { t: 'num', d: 6, min: 0, max: 120, step: 0.5, unit: 'm', label: 'Relief' },
   'ground.scale': { t: 'num', d: 60, min: 10, max: 600, step: 5, unit: 'm', label: 'Feature size' }, 'ground.level': { t: 'num', d: 14, min: 0, max: 400, step: 1, unit: 'm', label: 'Level middle' }, 'ground.deep': { t: 'num', d: 7.5, min: 3, max: 30, step: 0.5, unit: 'm', label: 'Sea deep far out' },
   'ground.seed': { t: 'int', d: 1, min: 0, max: 9999, label: 'Seed' }, 'ground.water': { t: 'bool', d: false, label: 'Water' },
   // what was done to the land by hand, one feature a line (land/shape.js); how broad a valley's river is; and above which height snow lies on the ground whatever the season (0: nowhere)
@@ -130,7 +131,7 @@ export const SETTINGS = {
   'camera.mode': { t: 'pick', d: 'follow', options: ['follow', 'side', 'chase', 'top', 'shoulder', 'iso'], label: 'Camera' }, 'camera.card': { t: 'text', d: '', max: 90, label: 'View on its first card' },      // (card: "x y z, x y z, degrees": the eye, what it looks at, how wide. The Publish sheet writes it: cardview.js)      shoulder: close behind and a little to the right, on an arm that shortens rather than pass through a wall. iso: from one fixed side and height, for a place cut open to be looked into
   // the game: what winning is (play/components.js: GOALS), and what the player is told
   'game.goal': { t: 'pick', d: 'none', options: ['none', 'collect', 'reach', 'clear', 'survive', 'race', 'heat', 'session', 'quest', 'grow', 'song'], label: 'Goal' }, 'game.target': { t: 'int', d: 0, min: 0, max: 1000000, label: 'Target' },
-  'game.time': { t: 'num', d: 0, min: 0, max: 3600, step: 5, unit: 's', label: 'Time limit' }, 'game.lives': { t: 'int', d: 0, min: 0, max: 99, label: 'Lives' }, 'game.turns': { t: 'bool', d: false, label: 'Fights in turns' }, 'game.saves': { t: 'bool', d: false, label: 'Goes on where it was left' }, 'game.clock': { t: 'pick', d: 'at once', options: ['at once', 'at the first gate'], label: 'A race\u2019s clock starts' },
+  'game.time': { t: 'num', d: 0, min: 0, max: 3600, step: 5, unit: 's', label: 'Time limit' }, 'game.lives': { t: 'int', d: 0, min: 0, max: 99, label: 'Lives' }, 'game.turns': { t: 'bool', d: false, label: 'Fights in turns' }, 'game.balance': { t: 'bool', d: false, label: 'Balance and finishing strokes' }, 'game.saves': { t: 'bool', d: false, label: 'Goes on where it was left' }, 'game.clock': { t: 'pick', d: 'at once', options: ['at once', 'at the first gate'], label: 'A race\u2019s clock starts' },
   'game.title': { t: 'text', d: '', max: 60, label: 'Title' }, 'game.brief': { t: 'text', d: '', max: 240, label: 'Brief' }, 'game.by': { t: 'text', d: '', max: 80, label: 'Made by' }, 'game.quest': { t: 'text', d: '', max: 2400, lines: 6, label: 'Quest steps' },      // one step a line: see play/quest.js
   'game.goals': { t: 'text', d: '', max: 900, lines: 5, label: 'Goals to tick off' }, 'game.next': { t: 'text', d: '', max: 40, label: 'The place after this one' },      // goals: one a line, written as a quest's surf steps, done in any order and kept between visits (play/quest.js: parseGoals). next: the template the end card offers to go on to
   'game.fall': { t: 'num', d: -14, min: -1000, max: 1000, step: 0.5, unit: 'm', label: 'Fall line' },      // below this height the player is down: lower it for a pit, raise it and the floor is lava  // a settlement (goal "grow", play/settle.js): who and what it starts with
@@ -335,6 +336,7 @@ export function repair(doc, cat) {
   knowRules(cat, out);
   const given = doc?.entities && typeof doc.entities === 'object' ? doc.entities : {}, ids = Array.isArray(doc?.order) ? [...new Set(doc.order.filter((id) => owns(given, id)))] : []; for (const id of Object.keys(given)) if (!ids.includes(id)) ids.push(id);
   for (const id of ids) { if (SHARED.has(id)) { problems.push({ id: 'world', path: 'entities', message: `"${id}" cannot be the id of a thing; left out` }); continue; } try { out.entities[id] = normalize({ ...doc.entities[id], id }, cat, problems); out.order.push(id); } catch (err) { problems.push({ id, path: 'kind', message: err.message + '; left out' }); } }
+  if (doc?.learned != null) { const q = doc.learned; if (lightOnFile(q)) out.learned = { v: 1, file: q.file }; else if (readLight(q)) out.learned = { v: 1, middle: q.middle.slice(), reach: q.reach, high: q.high, sky: +q.sky || 0, bounce: +q.bounce || 0, ...(q.lamps > 0 ? { lamps: q.lamps | 0, lamp: +q.lamp || 0, when: q.when === 'always' ? 'always' : 'dusk' } : {}), data: q.data }; else problems.push({ id: 'world', path: 'learned', message: 'not light this can read; left out' }); }
   return { doc: out, problems };
 }
 
@@ -490,6 +492,9 @@ export function createStore(doc, cat) {
           } else { if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('a tree is a document: { species, seed, age, size, season, full, ... }'); if (!old && Object.keys(doc.trees).length >= TREES) throw new Error(`a world holds at most ${TREES} trees of its own`); doc.trees[tid] = repairTree(value).doc; }
           knowTrees(cat, doc); return { op: 'set', id: 'world', path: op.path, value: old };
         }
+        if (parts[0] === 'learned') {      // the light this world has learnt (light/learn.js pack), or null
+          if (parts.length !== 1 || (value != null && !lightOnFile(value) && !readLight(value))) throw new Error('the learned light is set whole, as the studio packs it, or to null'); const old = doc.learned ? clone(doc.learned) : null; if (value == null) delete doc.learned; else doc.learned = clone(value); return { op: 'set', id: 'world', path: op.path, value: old };
+        }
         if (parts[0] === 'groom') {
           // how the grass was mown, combed, trodden and sown (grass/groom.js): one stroke ({ do, along | at, wide, ... }) or a list of them laid on the map there is, or a whole map, or null to let everything grow back
           if (parts.length !== 1) throw new Error('the grass is groomed by setting "groom" to one stroke, for example { "do": "mow", "along": [[x, z], [x, z]], "wide": 2 }');
@@ -579,7 +584,7 @@ function spell(ops) {
 // a few words for the history list
 function describe(ops, doc, cat) {
   if (ops.length !== 1) { const adds = ops.filter((o) => o.op === 'add').length, rem = ops.filter((o) => o.op === 'remove').length; return adds && !rem ? `Add ${adds} things` : rem && !adds ? `Remove ${rem} things` : `${ops.length} changes`; }
-  if (ops[0].path === 'groom') return ops[0].said || 'Groom the grass'; const o = ops[0], name = (id) => id === 'world' ? 'the world' : doc.entities[id]?.name || id;
+  if (ops[0].path === 'learned') return 'Learn the light'; if (ops[0].path === 'groom') return ops[0].said || 'Groom the grass'; const o = ops[0], name = (id) => id === 'world' ? 'the world' : doc.entities[id]?.name || id;
   return o.op === 'add' ? `Add ${cat.kinds[o.entity.kind]?.label || o.entity.kind}` : o.op === 'remove' ? `Remove ${o.id}` : o.op === 'set' ? `Change ${String(o.path).split('.').pop()} of ${name(o.id)}` : 'Reorder';
 }
 

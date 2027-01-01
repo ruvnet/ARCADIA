@@ -12,18 +12,18 @@ import { angDiff } from './walker.js';
 
 const REACH = 1.3, BETWEEN = 0.85, STEP = 6.6, ASIDE = 0.42;      // (metres beyond the two bodies a stick reaches; seconds from one's blow to the next one's; how quick a step aside is, and how long nothing touches whoever takes it)
 export function createSpar(G, o) {
-  const { list, at, fx, rnd, radius } = o, folk = list.filter((T) => T.c.spar && T.walker && !T.walker.mover); if (!folk.length) return null; let last = -9, told = false, faced = null;
+  const { list, at, fx, rnd, radius } = o, folk = list.filter((T) => T.c.spar && T.walker && !T.walker.mover); if (!folk.length) return null; let last = -9, told = false, redTold = false, faced = null;
   for (const T of folk) T.spar = { wind: 0, of: 1, on: null, wound: 0, poise: 0, since: 9, stagger: 0, aside: 0, roll: 0, mine: false, moves: false };
   const S = { folk }, gap = (T, F) => { const p = at(T), q = at(F); return [q[0] - p[0], q[2] - p[2], Math.hypot(q[0] - p[0], q[2] - p[2]) || 1e-3, Math.abs(q[1] - p[1])]; }, me = () => (G.player && !G.player.gone && G.player.spar ? G.player : null);
   S.busy = (T) => !!T.spar && (T.spar.wind > 0 || T.spar.stagger > 0);
   S.reach = (T, F) => radius(T) + radius(F) + REACH - 0.2;
   S.begin = (T, F) => {
-    const s = T.spar; if (!s || S.busy(T) || G.time - last < BETWEEN) return false; last = G.time; s.wind = s.of = T.c.spar.wind; s.on = F; const W = T.walker; W.st = 'attack'; W.combo = (s.n = (s.n || 0) + 1) % 2; W.t = 0; W.dur = s.wind / 0.32; W.hitDone = true; W.emote = null; fx('wind', T, { by: F?.id }); return true;
+    const s = T.spar; if (!s || S.busy(T) || G.time - last < BETWEEN) return false; last = G.time; s.hard = (T.c.spar.hard || 0) > 0 && rnd() < T.c.spar.hard; s.wind = s.of = T.c.spar.wind * (s.hard ? 1.35 : 1); s.on = F; const W = T.walker; W.st = 'attack'; W.combo = (s.n = (s.n || 0) + 1) % 2; W.t = 0; W.dur = s.wind / 0.32; W.hitDone = true; W.emote = null; fx('wind', T, { by: F?.id, hard: s.hard }); if (s.hard && F === me() && !redTold) { redTold = true; G.say('A red glint cannot be turned. Step out of its way.', 5); } return true;
   };
   // the blow lands, or does not
   function land(T) {
     const s = T.spar, F = s.on, W = T.walker, b = T.c.bot || {}; s.wound = 0; W.dur = 0.85; W.t = 0.32 * W.dur; if (!F || F.gone) return; const [dx, dz, d, up] = gap(T, F); if (d > radius(T) + radius(F) + REACH || up > 1.8 || Math.abs(angDiff(Math.atan2(dx, dz), W.yaw)) > 0.95) { fx('miss', T); return; }
-    if (F.spar?.aside > 0) { fx('miss', T); s.stagger = 0.4; return; } if (guards(F, T)) { fx('block', F, { by: T.id, stick: true }); F.walker.vx += dx / d * 3.4; F.walker.vz += dz / d * 3.4; s.stagger = 0.35; return; }
+    if (F.spar?.aside > 0) { fx('miss', T); s.stagger = 0.4; return; } if (!s.hard && guards(F, T)) { fx('block', F, { by: T.id, stick: true }); F.walker.vx += dx / d * 3.4; F.walker.vz += dz / d * 3.4; s.stagger = 0.35; if (F === G.player) G.balance?.turned(T); return; }
     if (G.hurt(F, b.damage || 1, T) && F.walker && !F.gone) F.walker.knock(dx / d * 4.4, 2.2, dz / d * 4.4, 0.3);
   }
   const guards = (F, by) => { const W = F.walker, s = F.spar; if (!s || !W || s.stagger > 0 || W.st !== 'free' || W.stun > 0) return false; const [dx, dz] = gap(F, by); return !s.moves && W.amp < 0.3 && Math.abs(angDiff(Math.atan2(dx, dz), W.yaw)) < 1.25; };

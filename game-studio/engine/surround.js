@@ -12,8 +12,18 @@ export const SEASONS_OF = {
 };
 // what is the same all year. Each of these is a slider somewhere in the studio
 export const AIR = { 'look.sky': 'air', 'look.fog': 0.0036, 'look.hazeHigh': 0.5, 'look.mist': 0.007, 'look.mistTop': 7, 'look.sunHaze': 0.5, 'look.ranges': 1.1, 'look.skyLight': 1.4, 'look.keyLight': 2, 'look.saturation': 1.08, 'look.contrast': 1.08, 'look.exposure': 1.1, 'look.nights': 1, 'look.lampLight': 1.7, 'look.clouds': 0.45 };
+// who lives there: [kind, how many, how far out (as a part of how far the woods are), more]. Shy ones where the woods begin, small ones nearer, the eagle over all of it
+export const LIVING = {
+  spring: [['deer', 4, 0.74], ['hare', 3, 0.5], ['butterfly', 9, 0.3], ['crow', 4, 0.66, { aloft: 0.5 }]], summer: [['deer', 3, 0.74], ['fox', 1, 0.66], ['butterfly', 10, 0.3], ['eagle', 1, 0.5]],
+  autumn: [['stag', 1, 0.72], ['deer', 3, 0.78], ['boar', 3, 0.7], ['crow', 6, 0.55, { aloft: 0.4 }]], winter: [['snowhare', 3, 0.5], ['fox', 1, 0.66], ['deer', 2, 0.76], ['crow', 4, 0.6, { aloft: 0.5 }]],
+};
 const r1 = (v) => Math.round(v * 10) / 10, NAME = 'Country: ';
 const chance = (seed) => { let s = (Math.imul(seed | 0, 1103515245) + 12345) >>> 0; return () => { s = (Math.imul(s ^ (s >>> 15), 2246822519) + 3266489917) >>> 0; return s / 4294967296; }; };
+
+const living = (kind, count, x, z, p = {}, seed = 1) => ({ op: 'add', entity: { kind: 'creature:' + kind, name: NAME + (kind === 'snowhare' ? 'snow hares' : kind), pos: [r1(x), 0, r1(z)], p: { count, seed, ...p } } });
+// animals by where somebody stands: [[kind, how many, how far off, to which side (degrees; 0 is straight ahead, + to the right), more], ...], from: [x, z, turn in degrees]
+export const animalsFrom = (list, from, seed = 1) => (list || []).map(([kind, count, far, side = 0, p], i) => { const a = (from[2] - side) * Math.PI / 180; return living(kind, count, from[0] + Math.sin(a) * far, from[1] + Math.cos(a) * far, p, (seed + i * 7) % 9999); });
+const off = (ways, x, z) => Math.min(99, ...ways.flatMap((w) => w.slice(1).map((b, i) => { const a = w[i], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); })));
 
 export function country(o = {}) {
   const Y = SEASONS_OF[o.season] || SEASONS_OF.spring, [mx, mz] = o.middle || [0, 0], open = Math.max(12, o.open ?? 44), wide = Math.max(open + 30, o.wide ?? 165), seed = o.seed ?? 3, R = chance(seed), ops = [];
@@ -27,14 +37,15 @@ export function country(o = {}) {
   Y.edge.forEach(([species, many, age], i) => wood(species === 'azalea' ? 'bushes' : 'edge of the wood' + (i ? ', ' + species : ''), species, many, open * 1.5, open * (species === 'azalea' ? 0.72 : 0.86), { gap: species === 'azalea' ? 2.5 : 8, kinds: 3, age }));
   if (Y.low) wood('ferns', Y.low, 150, open * 1.45, open * 0.8, { gap: 1.5, kinds: 3, age: 60 });
   wood('the wood', Y.deep, Math.min(500, Math.round(o.trees ?? 420)), wide, open * 1.12, { gap: 5, kinds: 4, age: 70, season: Y.season === 'winter' ? 'winter' : 'own' });
+  if (o.life !== 0 && o.life !== false) { let a = R() * 6.283; LIVING[Y.season].forEach(([kind, many, far, p], i) => { let x = 0, z = 0; for (let k = 0; k < 9; k++) { a += 2.4; x = mx + Math.cos(a) * open * far; z = mz + Math.sin(a) * open * far; if (off(o.ways || [], x, z) > 5) break; } ops.push(living(kind, Math.max(1, Math.round(many * (o.life ?? 1))), x, z, p, (seed + i * 7) % 9999)); }); }
   return ops;
 }
 // what an earlier go has put there, to be taken away before another one
-export const clearing = (doc) => Object.values(doc.entities || {}).filter((e) => e.kind === 'tree:wood' && String(e.name || '').startsWith(NAME)).map((e) => ({ op: 'remove', id: e.id }));
-export const laidIn = (doc) => { const y = doc.settings?.ground?.season; return clearing(doc).length ? (SEASONS_OF[y] ? y : 'spring') : null; };
+export const clearing = (doc) => Object.values(doc.entities || {}).filter((e) => (e.kind === 'tree:wood' || e.kind.startsWith('creature:')) && String(e.name || '').startsWith(NAME)).map((e) => ({ op: 'remove', id: e.id }));
+export const laidIn = (doc) => { const y = doc.settings?.ground?.season; return Object.values(doc.entities || {}).some((e) => e.kind === 'tree:wood' && String(e.name || '').startsWith(NAME)) ? (SEASONS_OF[y] ? y : 'spring') : null; };
 // how far from the middle a world is lived in: past nine in ten of its things, and some room beside
 export function roomOf(doc) {
-  const far = Object.values(doc.entities || {}).filter((e) => !/^(tree|nature|water|mark|effect):/.test(e.kind) && !e.hidden).map((e) => Math.hypot(e.pos[0], e.pos[2])).sort((a, b) => a - b); if (!far.length) return 34;
+  const far = Object.values(doc.entities || {}).filter((e) => !/^(tree|nature|water|mark|effect|creature):/.test(e.kind) && !e.hidden).map((e) => Math.hypot(e.pos[0], e.pos[2])).sort((a, b) => a - b); if (!far.length) return 34;
   return Math.round(Math.max(30, Math.min(120, far[Math.floor((far.length - 1) * 0.9)] + 16)));
 }
 // one step, from the studio, the chat or a program: { season, woods, open, ways, ... }. What was laid before goes first
@@ -47,6 +58,10 @@ export function lay(doc, o = {}) {
 
 // the same for a world that is already made: only its air (woods: false), or all of it. Whatever `keep` names stays as the world has it
 export function around(doc, cat, make, o = {}) {
-  const st = make(doc, cat), keep = new Set(o.keep || []), ops = country(o).filter((q) => (q.op === 'set' && q.path !== 'groom' ? !keep.has(q.path.slice(9)) : o.woods !== false));
+  const st = make(doc, cat), keep = new Set(o.keep || []), ops = country({ ...o, life: 0 }).filter((q) => (q.op === 'set' && q.path !== 'groom' ? !keep.has(q.path.slice(9)) : o.woods !== false));
   st.apply(ops, { label: 'A country round it' }); return st.doc;
+}
+// animals for a world that is already made, by where its player begins (from the middle where it has none)
+export function inhabit(doc, cat, make, list, seed = 3) {
+  const st = make(doc, cat), who = Object.values(st.doc.entities).find((e) => e.c?.player); st.apply(animalsFrom(list, who ? [who.pos[0], who.pos[2], who.rot?.[1] || 0] : [0, 0, 180], seed), { label: 'Animals' }); return st.doc;
 }

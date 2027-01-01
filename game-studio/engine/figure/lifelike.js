@@ -38,6 +38,8 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) =>
 const turned = (q, v) => { const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]; };
 const fixed = (v, n) => +v.toFixed(n);
 const hash = (s) => { let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x85ebca6b) + 0x9e3779b9 | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+// a ball through points and the ways out of it: its middle and how large it is
+export function ballOf(P, N, from, to) { const pm = [0, 0, 0], nm = [0, 0, 0], n = to - from; for (let i = from; i < to; i++) for (let k = 0; k < 3; k++) { pm[k] += P[i * 3 + k] / n; nm[k] += N[i * 3 + k] / n; } let a = 0, b = 0; for (let i = from; i < to; i++) for (let k = 0; k < 3; k++) { const d = N[i * 3 + k] - nm[k]; a += (P[i * 3 + k] - pm[k]) * d; b += d * d; } const r = a / (b || 1); return [...pm.map((v, k) => v - r * nm[k]), r]; }
 export const idOf = (look) => 'lifelike-' + hash(lookKey(look));
 
 // What the kit asks of a renderer, kept instead of drawn: the bytes it hands over are remembered, and read when a look is done
@@ -85,6 +87,7 @@ export function personOf(kit, look, fine = 0, name = idOf(look), suit = null) {
   const info = { format: 'arcadia.person/1', name, label: 'Lifelike', credit: 'The open character kit of Kawabe (MIT, (c) 2026 rUv); its body is derived from Meta\u2019s Momentum Human Rig (Apache 2.0)', height: fixed(top, 3), bones: S.names.map((b, i) => ({ name: b, parent: S.parent[i], pos: S.R[b].map((v) => fixed(v, 4)) })), scale: fixed(S.hip / 0.78, 4),
     bind: { pos: S.names.map((b) => S.place[b].map((v) => fixed(v, 4))), turn: S.names.map((b) => S.turn[b].map((v) => fixed(v, 5))) }, material: {}, cloth: null, curl, collar, cor: true, whole: true, lifelike: true, face,
     // (kit: this body as the Kawabe page's puppet knows it: its 26 joints and the two places a hand holds, in the kit's own measure; grown: how much larger it stands here; bones: which bone stands for each joint)
+    eyes: D.pieces.filter((p) => p.kind === 'eye').map((p) => ballOf(P, N, nB + p.base, nB + p.base + p.v).map((v) => fixed(v, 5))).sort((a, b) => b[0] - a[0]),      // (the middle of each eye and how large it is: render/eyes.js)
     kit: { joints: Array.from(j, (v) => fixed(v, 5)), grip: body.grip.map((g) => g.map((v) => fixed(v, 5))), tall: body.tall, grown: fixed(k, 5), bones: MAP.slice() }, lods: [{ name: 'lod' + fine, triangles: I.length / 3, vertices: n }] };
   return { info, lod: { P, N, U, J, W, C, I, H }, skeleton: S };
 }
@@ -95,7 +98,7 @@ const ROOM = 1.25; let cut = 0; export const armourOf = (kit, look) => (look.arm
 export const under = (look) => ({ head: !!look.armour?.head, body: !!look.armour?.body, legs: !!look.armour?.legs });      // (what the kit leaves off beneath it: hair under a helmet, wide trousers under shin guards)
 
 // which paint a look has: two looks that agree in this wear the same picture
-const paintKey = (L) => [L.face, L.sandals ? 1 : 0, L.tone, L.lip, L.hairCol, Math.min(2, L.brows), L.under, L.socks, L.botCol, L.hair ? 1 : 0, L.topCol, L.trim, L.sash, L.eye, L.armour ? JSON.stringify(L.armour) : ''].join();
+const paintKey = (L) => [L.face, L.sandals ? 1 : 0, L.tone, L.lip, L.hairCol, Math.min(2, L.brows), L.under, L.socks, L.botCol, L.hair || L.mane ? 1 : 0, L.topCol, L.trim, L.sash, L.eye, L.armour ? JSON.stringify(L.armour) : ''].join();
 
 export function createLifelike(E, o = {}) {
   const base = o.base || '', wait = o.patience, texture = o.texture, people = o.people || E.people, small = !!o.small, fine = o.fine | 0;

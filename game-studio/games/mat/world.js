@@ -33,7 +33,7 @@ export function matWorld(cat) {
   ops.push({ op: 'set', id: 'world', path: 'models.rice', value: RICE });
   const quest = ['clear 1 | Reed is waiting on the mat. Press to strike, again for the next blow', 'clear 2 | Ash is bigger. High blows go over you when you duck', 'clear 3 | Old Crane sees them coming. Wait, then strike'].join('\n');
   for (const [k, v] of Object.entries({ 'ground.type': 'meadow', 'ground.size': 160, 'ground.grass': 9000, hour: 16.9, 'look.fog': 0.003, 'look.bloom': 0.5, 'look.dof': 0.15, 'look.mist': 0.005, 'look.mistTop': 1.2, 'look.warmth': 0.12, 'look.split': 0.45, 'look.contrast': 1.12, 'look.saturation': 1.05,
-    'camera.mode': 'follow', 'camera.dist': 7.5, 'camera.pitch': 17, 'game.goal': 'quest', 'game.quest': quest, 'game.lives': 2, 'game.title': 'The mat', 'game.brief': 'Three rounds before the light goes.', 'sound.music': 'village', 'sound.tune': 1, 'sound.air': 'meadow' })) ops.push({ op: 'set', id: 'world', path: 'settings.' + k, value: v });
+    'camera.mode': 'follow', 'camera.dist': 7.5, 'camera.pitch': 17, 'game.goal': 'quest', 'game.balance': true, 'game.quest': quest, 'game.lives': 2, 'game.title': 'The mat', 'game.brief': 'Three rounds before the light goes.', 'sound.music': 'village', 'sound.tune': 1, 'sound.air': 'meadow' })) ops.push({ op: 'set', id: 'world', path: 'settings.' + k, value: v });
 
   // -- the mat: a low deck of boards, and sixteen straw mats laid on it, end to side
   add('shape:box', 0, 0, { name: 'Deck', body: 'fixed', p: { size: [9.6, 0.16, 9.6], color: [0.24, 0.15, 0.09], mat: 'wood' } });

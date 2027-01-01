@@ -14,6 +14,8 @@ import { buildModel, clone } from '../engine/model/index.js';
 import { fromBuilt } from '../engine/render/geometry.js';
 import { FIGURE } from '../engine/world.js';
 import { mountIcons } from './ui/icons.js';
+import { createManeMaker } from './mane.js';
+import { save as saveFile } from './files.js';
 import { lifeRows, lifeBrief, lifeTiles, moveAsk, MOVES as LIFE_MOVES, TAB as LIFE, CSS as LIFE_CSS } from './lifelike.js';
 import { newLook, anyLook } from '../engine/character/look.js';
 
@@ -45,7 +47,7 @@ body.designing #shelf { --tile-min: 68px; }
 export function createDesigner(ctx) {
   const { E, store, scene, cat, el, $, field, toast } = ctx, { THREE, stage, mats } = E.three;
   const D = { open: false, id: null, part: 'body', move: 'idle' };
-  let doc = null, body = null, was = null, mine = false, n = 0, fineT = 0, phase = 0, moved = 0, pics = new Map(), picRun = 0, picT = 0;
+  let doc = null, body = null, was = null, mine = false, n = 0, fineT = 0, phase = 0, moved = 0, pics = new Map(), picRun = 0, picT = 0, maker = null;
   const anim = createPlayer({ idle: 'hero_idle', walk: 'hero_walk', run: 'hero_run' });
   document.head.append(el('style', { text: CSS + LIFE_CSS }));
 
@@ -87,10 +89,12 @@ export function createDesigner(ctx) {
     body.place(0, 0, 0, turn); body.pose(J, amp);
   });
   const hidden = () => { const H = Math.max(1, E.canvas.clientHeight), top = Math.min(0.3, (bar.getBoundingClientRect().bottom + 6) / H); if (matchMedia('(min-width: 900px)').matches) return [top, 0]; const p = document.querySelector('.panel.open'); return [top, p ? Math.max(0, Math.min(0.62, (H - p.getBoundingClientRect().top) / H)) : 0.09]; };
+  // (a lifelike stance leans: the middle of the head as it is now, and not as it is at rest)
+  const headNow = (at) => { const i = who && body.bones ? body.bones.findIndex((b) => b.name === 'head') : -1, inv = i >= 0 && E.people.inverses?.(who)?.[i]; if (!inv) return at; body.root.updateMatrixWorld(true); const v = new THREE.Vector3(...at).applyMatrix4(inv).applyMatrix4(body.bones[i].matrixWorld); return [v.x, v.y, v.z].every(Number.isFinite) ? [v.x, v.y, v.z] : at; };
   // see all of them, or (near: true) the head and shoulders, between the toolbar and whatever sheet is open
   function frame(near = D.part === 'face' || D.part === 'hair') {
     if (!body) return; const head = headOf(), tall = body.rig.height * (0.92 + 0.12 * body.rig.head), [top, bottom] = hidden(), th = Math.tan(E.cam.fov / 2), asp = E.canvas.clientWidth / Math.max(1, E.canvas.clientHeight);
-    const c = near ? head.center : [0, tall / 2, 0], r = near ? head.radius * 1.9 : Math.max(0.3, tall * 0.56), dist = Math.max(0.2, r / (th * Math.min(1 - top - bottom, asp)) * 1.08);
+    const c = near ? headNow(head.center) : [0, tall / 2, 0], r = near ? head.radius * 1.9 : Math.max(0.3, tall * 0.56), dist = Math.max(0.2, r / (th * Math.min(1 - top - bottom, asp)) * 1.08);
     Object.assign(E.cam, { tx: c[0], ty: c[1] + (top - bottom) * dist * th / Math.max(0.35, Math.cos(E.cam.pitch)), tz: c[2], dist });
   }
 
@@ -204,7 +208,7 @@ export function createDesigner(ctx) {
     const part = D.part, sh = SHELF[part], box = $('shelf'), L = lifelike(), life = L && LIFE[part] ? lifeTiles(L, part) : null; let tiles = [], tab = partsNow()[part].label;
     // which body: the one sculpted here, or the lifelike one (the first two tiles of the Body shelf, whichever it is)
     const kinds = () => [['Sculpted', false, 'character', 'A body shaped here from simple forms'], ['Lifelike', true, 'body', 'A lifelike body, shaped by sliders: the open character kit of Kawabe']].map(([label, on, icon, title]) => { const b = tile(label, !!doc.lifelike?.on === on, () => D.kind(on), null, icon, title); b.dataset.kind = on ? 'lifelike' : 'sculpted'; return b; });
-    if (life) { tab = life.label; tiles = life.tiles.map((t) => { const b = tile(t.label, t.on, () => { if (change({ ['lifelike.' + life.key]: t.value }, `${life.label} of ${doc.name}: ${t.label.toLowerCase()}`)) { store.mark(); render(); } }, null, t.ink || t.pic ? null : partsNow()[part].icon); if (t.pic) b.querySelector('.tile-pic').replaceWith(el('img', { src: t.pic, alt: '' })); if (t.ink) b.querySelector('.tile-pic').style.background = `rgb(${t.ink.join(',')})`; b.dataset.option = String(t.id ?? t.value); return b; }); if (part === 'body') tiles.unshift(...kinds()); }
+    if (life) { tab = life.label; tiles = life.tiles.map((t) => { const b = tile(t.label, t.on, () => { if (change({ ['lifelike.' + life.key]: t.value, ...(life.key === 'hair' && L.mane ? { 'lifelike.mane': null } : {}) }, `${life.label} of ${doc.name}: ${t.label.toLowerCase()}`)) { store.mark(); render(); } }, null, t.ink || t.pic ? null : partsNow()[part].icon); if (t.pic) b.querySelector('.tile-pic').replaceWith(el('img', { src: t.pic, alt: '' })); if (t.ink) b.querySelector('.tile-pic').style.background = `rgb(${t.ink.join(',')})`; b.dataset.option = String(t.id ?? t.value); return b; }); if (part === 'body') tiles.unshift(...kinds()); }
     else if (part === 'body') { tab = 'Start from'; tiles = Object.entries(PRESETS).map(([id, p]) => { const b = tile(p.name, false, () => D.usePreset(id), null, 'character', `Start again from the ${p.name.toLowerCase()}; the name and what is worn are kept`); b.dataset.preset = id; return b; }); tiles.unshift(...kinds()); }
     else if (sh) { const f = PARTS[part].fields[sh.path], now = getPath(doc, sh.path); tab = f.label; tiles = f.options.map((o) => { const b = tile(nice(o), o === now, () => { if (change({ [sh.path]: o }, `${f.label}: ${o}`)) { store.mark(); render(); } }, { over: { [sh.path]: o }, part: sh.part }, PARTS[part].icon); b.dataset.option = o; return b; }); }
     else if (part === 'moves') tiles = LIFE_MOVES[0][1].map(([id, label]) => { const b = tile(label, D.move === id, () => setMove(id), null, 'play'); b.dataset.option = id; return b; });
@@ -229,7 +233,7 @@ export function createDesigner(ctx) {
       : part === 'outfit' ? [['Top', ['outfit.top', 'outfit.sleeves', 'colors.top']], ['Bottom', ['outfit.bottom', 'colors.bottom', 'outfit.shoes', 'colors.shoes']], ['Details', ['outfit.belt', 'outfit.gloves', 'outfit.neck', 'colors.trim']]]
       : part === 'abilities' ? [['When placed', ['abilities.role', 'abilities.says']], ['Moves', ['abilities.pace', 'abilities.jump', 'abilities.strike']], ['Lasts', ['abilities.hp']], ['As a bot', ['abilities.bot', 'abilities.sight', 'abilities.damage']]] : [];
     const L = lifelike(), life = L && LIFE[part];
-    if (life) rows.push(...lifeRows({ el, field, look: L, part, name: doc.name, move: D.move, play: (m) => setMove(m), again: () => renderInspect(), set: (patch, label, merge, done) => { if (change(patch, label, merge || undefined) && done) { store.mark(); if (!merge) { renderParts(); renderShelf(); } } } }));
+    if (life) rows.push(...lifeRows({ el, field, look: L, part, name: doc.name, mane: (maker ||= createManeMaker({ el, toast, save: saveFile })), move: D.move, play: (m) => setMove(m), again: () => renderInspect(), set: (patch, label, merge, done) => { if (change(patch, label, merge || undefined) && done) { store.mark(); if (!merge) { renderParts(); renderShelf(); } } } }));
     else for (const [legend, paths] of groups) rows.push(el('fieldset', {}, el('legend', { class: 'cap', text: legend }), ...paths.map((p) => { const f = P.fields[p], row = any(f.label, f, getPath(doc, p), setter(p, `${f.label} of ${doc.name}`)); row.dataset.path = p; return row; })));
     if (part === 'body') { const id = 'dk' + (++n), s = el('select', { id }, el('option', { value: '0', text: 'Sculpted here', selected: !doc.lifelike?.on }), el('option', { value: '1', text: 'Lifelike', selected: !!doc.lifelike?.on })); s.addEventListener('change', () => D.kind(s.value === '1'));
       rows.unshift(el('fieldset', { data: { body: doc.lifelike?.on ? 'lifelike' : 'sculpted' } }, el('legend', { class: 'cap', text: 'Body' }), el('div', { class: 'f' }, el('label', { for: id, text: 'Kind' }), s),

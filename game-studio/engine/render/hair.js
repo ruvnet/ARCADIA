@@ -9,6 +9,7 @@
 // mirror would throw it since the scales are tilted; in, off the far wall and out again, in the hair's colour, broader, to the other side; and straight through, seen with the light behind it.
 // Skin lets some light in at one place and out at another: past the line where light turns to shade it is still lit a little, redder than where the light falls.
 import { THREE, TSL } from './lib.js';
+import { eyesOn } from './eyes.js';
 const { Fn, If, float, vec2, vec3, attribute, uniform, uniformArray, mix, smoothstep, clamp, fract, floor, sin, cos, asin, dot, cross, length, max, min, pow, sqrt, exp, abs, log2, normalize, select, sign, varying, texture, uv, positionView, positionWorld, positionGeometry, normalGeometry, normalViewGeometry, normalView, positionViewDirection,
   cameraViewMatrix, diffuseColor, screenCoordinate } = TSL;
 const dice = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
@@ -35,7 +36,8 @@ export function hairOn(m, map, U, o = {}) {
   const own = paint.rgb.div(max(paint.a, 0.08)), strandColor = vec3(own.x, min(own.y, own.x.mul(1.03)), min(own.z, min(own.x, own.y).mul(1.02))), look = { isHair, color: (c) => select(isHair, strandColor, c) }; if (bare) return look;
 
   // (a card is lit by the way out of the head at its place, from whichever side it is seen: the engine would turn that round on its back)
-  m.normalNode = select(isHair, normalViewGeometry, m.normalNode || normalView);
+  const eyes = o.eyes === false ? null : eyesOn(m, map, place, isHair, U); m.normalNode = select(isHair, normalViewGeometry, eyes ? eyes.normal(m.normalNode || normalView) : m.normalNode || normalView);
+  if (eyes) { if (m.roughnessNode) m.roughnessNode = eyes.rough(m.roughnessNode); const color = look.color; look.color = (c) => eyes.color(color(c)); m.receivedShadowPositionNode = positionWorld.add(normalize(U.sunDir).mul(select(isHair, 0.12, eyes.thin.mul(0.06)))); }      // (an ear does not stand in its own light)
   const eyeSun = normalize(cameraViewMatrix.mul(TSL.vec4(U.sunDir, 0)).xyz), N = normalView;
   // the way the strands run: along the paint, from root to end (on the shell the paint runs the other way), laid along the head's own curve: taken flat from each triangle the shine would jump from one to the next
   const along = Fn(() => {
@@ -49,7 +51,7 @@ export function hairOn(m, map, U, o = {}) {
       T ||= along.toVar(); const l = q.lightDirection, R = q.reflectedLight, alb = diffuseColor.rgb, light = q.lightColor, hair = light.mul(select(isHair, 1, 0)), nl = dot(N, l); direct({ ...q, lightColor: light.mul(select(isHair, 0, 1)) }, b);
       // (a fibre is lit most when the light is square to it, whichever way its card happens to face)
       const wrap = clamp(nl.add(0.3).div(1.3), 0, 1), tl = dot(T, l), on = mix(wrap, sqrt(max(tl.mul(tl).oneMinus(), 0)), 0.5).mul(smoothstep(-0.7, 0.25, nl).mul(0.75).add(0.25)), far = vec3(0.20, 0.07, 0.035), spread = max(clamp(vec3(nl).add(far).div(far.add(1)), 0, 1).sub(max(nl, 0)), 0);
-      R.directDiffuse.addAssign(hair.mul(on).mul(alb).mul(1 / Math.PI).add(light.mul(spread).mul(alb).mul(skin).mul(0.7 / Math.PI))); R.directSpecular.addAssign(hair.mul(fibre(T, positionViewDirection, l, alb, jit)).mul(1.7 / Math.PI));
+      if (eyes) R.directDiffuse.addAssign(eyes.through(l, light, alb)); R.directDiffuse.addAssign(hair.mul(on).mul(alb).mul(1 / Math.PI).add(light.mul(spread).mul(alb).mul(skin).mul(0.7 / Math.PI))); R.directSpecular.addAssign(hair.mul(fibre(T, positionViewDirection, l, alb, jit)).mul(1.7 / Math.PI));
     };
     L.indirectSpecular = (b) => { shine(b); const R = b.context.reflectedLight; R.indirectSpecular.assign(mix(R.indirectSpecular, R.indirectSpecular.mul(0.22), select(isHair, 1, 0))); };
     return L;

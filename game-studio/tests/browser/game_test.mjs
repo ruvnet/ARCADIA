@@ -40,7 +40,7 @@ ok('and removing it takes the card away', !(await ev((id) => 'hazard' in window.
 await ev(() => window.__studio.store.undo()); ok('undo brings the behaviour back', await ev((id) => 'hazard' in window.__studio.store.get(id).c, coin));
 await ev(() => window.__studio.scene.select(null));
 const game = await ev(() => { const f = [...document.querySelectorAll('#insp fieldset')].find((x) => x.querySelector('legend')?.textContent === 'Game'); return f ? { hint: f.querySelector('.hint').textContent, fields: [...f.querySelectorAll('.f label')].map((l) => l.textContent) } : null; });
-ok('with nothing selected the inspector holds the game\u2019s rules', game && /No goal/.test(game.hint) && game.fields.length === 10 && ['Fights in turns', 'Goes on where it was left', 'Made by'].every((f) => game.fields.includes(f)), game && game.fields.join(', '));
+ok('with nothing selected the inspector holds the game\u2019s rules', game && /No goal/.test(game.hint) && game.fields.length === 11 && ['Balance and finishing strokes', 'Fights in turns', 'Goes on where it was left', 'Made by'].every((f) => game.fields.includes(f)), game && game.fields.join(', '));
 if (PHONE) await page.tap('#dock [data-panel="pInspect"]');
 
 // ---- 2. a template with a goal
