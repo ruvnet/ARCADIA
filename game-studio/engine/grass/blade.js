@@ -24,7 +24,7 @@ import { KIND_ROWS } from './mixtures.js';
 import { POINT, MARGIN, HIGH, THICK, OWN, LUMP } from './field.js';
 import { TUSSOCK, SINK, HEADS, STALK, CLOSER, BESIDE, LONE, WIDEST } from './sow.js';
 import { TURNED, WORN, FARTHER } from './turf.js';
-const { Fn, If, float, int, uint, vec2, vec3, vec4, ivec2, uvec3, uniform, attribute, texture, textureLoad, mix, smoothstep, clamp, select, floor, sin, cos, dot, cross, max, min, abs, sign, sqrt, pow, exp, length, normalize, varyingProperty, instanceIndex, cameraPosition, positionPrevious, normalView, positionViewDirection,
+const { fract, step, Fn, If, float, int, uint, vec2, vec3, vec4, ivec2, uvec3, uniform, attribute, texture, textureLoad, mix, smoothstep, clamp, select, floor, sin, cos, dot, cross, max, min, abs, sign, sqrt, pow, exp, length, normalize, varyingProperty, instanceIndex, cameraPosition, positionPrevious, normalView, positionViewDirection,
   positionWorld, normalWorldGeometry, diffuseColor, cameraViewMatrix, pmremTexture, fwidth } = TSL;
 
 const TAU = Math.PI * 2, CLAY = vec3(0.45, 0.445, 0.435), SNOW = vec3(0.865, 0.888, 0.915), RIME = vec3(0.66, 0.73, 0.82), num = (v) => uint(v >>> 0);
@@ -201,7 +201,13 @@ export function createBladeShader(E, T) {
     // Round whatever stands there the grass is trodden, or never came up: earth, browner and darker than the meadow (the land's own colour is lighter than a meadow seen from above, and stood round everything as a
     // pale rim), and its edge as ragged as tufts make it
     const by = smoothstep(1.3, 0.1, lay.z.mul(2).sub(0.5)).mul(inside).toVar(), torn = smoothstep(0.42, 0.88, sn0.a.add(one.x.mul(0.40).add(two.x.mul(0.30)).mul(sn0.a.mul(sn0.a.oneMinus()).mul(4)))), sn = vec4(sn0.rgb, mix(sn0.a, torn, by)).toVar(), full = sn.a.mul(G.afar).toVar();
-    const bare = mix(base, mix(base, G.earth.mul(one.x.mul(0.45).add(1.15)), 0.9), by.mul(G.afar)).toVar();
+    const bare0 = mix(base, mix(base, G.earth.mul(one.x.mul(0.45).add(1.15)), 0.9), by.mul(G.afar)).toVar();
+    // a way worn through it: earth of its own colour, uneven, with small stones pressed into it. (Only where turf would be: sand and snow are what they are.)
+    const bare = o.plain ? bare0 : Fn(() => { const out = bare0.toVar(), worn = full.oneMinus().mul(inside).mul(by.oneMinus()).mul(smoothstep(-0.012, 0.012, base.g.sub(base.b))).toVar(), away = length(w.sub(cameraPosition)).toVar(); If(worn.greaterThan(0.02), () => {
+      const soil = vec3(0.150, 0.106, 0.064).mul(two.x.mul(0.55).add(1)).mul(one.x.mul(0.5).add(1)).toVar();
+      If(away.lessThan(22), () => { const near = smoothstep(22, 9, away).toVar(); for (const [size, few, k] of [[4.2, 0.55, 1], [10.5, 0.35, 0.7]]) { const q = p.mul(size).add(one.xy.mul(0.10)).toVar(), c = floor(q).toVar(), at = q.sub(c), h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))).mul(43758.5453)).toVar(), off = at.sub(h.xy.mul(0.4).add(0.3)).toVar(), r = h.z.mul(0.18).add(0.14), e = length(off.mul(vec2(1, h.x.mul(0.6).add(0.9)))).div(r).toVar(), is = step(few, fract(h.z.mul(7.13).add(h.x))).mul(near).mul(k).toVar();
+        soil.mulAssign(smoothstep(1.5, 0.9, e).mul(is).mul(-0.45).add(1)); soil.assign(mix(soil, vec3(0.235, 0.215, 0.185).mul(h.y.mul(0.7).add(0.6)).mul(off.y.div(r).mul(-0.28).add(1)), smoothstep(1, 0.72, e).mul(is))); } });
+      out.assign(mix(out, soil, worn.mul(0.85))); }); return out; })().toVar();
     const tint = vec3(0.30, 0.10, -0.20).mul(one.y.add(two.y).mul(0.6).mul(rough)).add(1).toVar(), bold = rough.mul(G.fill.mul(0.4).add(0.6)).toVar(), above = (steep) => one.x.mul(FARTHER[0]).mul(steep.mul(0.5).add(0.5)).mul(bold).add(1).mul(two.x.mul(FARTHER[1]).mul(steep.mul(-0.65).add(1.15)).mul(bold).add(1)).max(0.12);
     if (o.plain) { m.colorNode = mix(bare, mix(sn.rgb.mul(above(float(0.6))).mul(tint), SNOW, snow), full.mul(U.clay.oneMinus())); if (from.emissiveNode) m.emissiveNode = from.emissiveNode; m.setupEnvironment = () => null; return m; }
     const d = length(w.sub(cameraPosition)).toVar(), see = normalize(cameraPosition.sub(w)).toVar(), steep = max(dot(normalWorldGeometry, see), 0).toVar(), far = max(max(loneAt(d.mul(G.zoom), steep), G.bare), inside.oneMinus()).toVar(), here = far.mul(full).toVar();

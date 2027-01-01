@@ -31,6 +31,7 @@ import { createFields } from './field/draw.js';
 import { createLod } from './render/lod.js';
 import { clothColor } from './figure/cloth.js';
 import { createUnderfoot } from './render/underfoot.js';
+import { createSoftly } from './render/softly.js';
 import { createSkids } from './render/skids.js';
 import { treeDef } from './grow/kinds.js';
 import { createSofts } from './render/soft.js';
@@ -109,7 +110,7 @@ export async function createEngine(opts = {}) {
     wind: { x: 0.84, z: 0.54, power: 0.35 },      // where the wind blows to (a unit, on the ground) and how hard it pushes what hangs loose on a figure
     look: { dof: 1.0, bloom: 0.55, fog: 0.0058, sway: 1, twos: false, shadowReach: null, blossom: 1, autumn: 0, snow: 0,
       air: null, cloud: null, beyond: null,      // (the world's own air and its clouds, as settings, or null; what the land is like beyond its edge: { color, floor, rim, wet })
-      mist: 0, mistTop: 3, mistBase: 0, mistWide: 5.3, mistDrift: 0, ranges: 0, sunHaze: 0, hazeLight: 1, ink: 0, line: 1, band: 0, bands: 5, paint: 0, halftone: 0, paper: 0, shafts: 0, fogMax: 1, tone: 'neutral', exposure: 1, envGain: 1, keyGain: 1, lampGain: 1, focus: null, grade: null },      // (the second line: what a world lit as a set was baked can also ask for)
+      mist: 0, mistTop: 3, mistBase: 0, mistWide: 5.3, mistDrift: 0, ranges: 0, sunHaze: 0, hazeLight: 1, ink: 0, line: 1, band: 0, bands: 5, paint: 0, halftone: 0, paper: 0, shafts: 0, fogMax: 1, tone: 'neutral', exposure: 1, envGain: 1, keyGain: 1, lampGain: 1, nights: 0, focus: null, grade: null },      // (the second line: what a world lit as a set was baked can also ask for)
     rig: null, fixedCam: null, far: 900,                      // a set's own light in place of the clock; a camera held where it is put ({ eye, target, fov in degrees }); how far the camera sees
     may: { get air() { return tech.on('air'); }, get clouds() { return tech.on('clouds'); }, get cloudShade() { return tech.on('cloudshade') && !(room <= 16 && !viaGL && E.terrain?.eroded && E.meadow?.on); } },       // what of the sky may be drawn: false shows the picture (and what it costs) without it from the next frame on. The world keeps its settings, and cloudAt its answer
     hero: null, lamp: null, lampCol: null,                    // set by a game: [x, y, z, r] of who the camera follows; a carried light
@@ -126,6 +127,7 @@ export async function createEngine(opts = {}) {
   E.underfoot = createUnderfoot(E, world); tech.uses('contact', () => E.underfoot.on && E.underfoot.count > 0);      // the dark under what stands on something, where the picture has no ambient occlusion (render/underfoot.js)
   E.buildings = createBuildings(E);      // houses raised by rules, at three levels (build/draw.js)
   E.tech = tech; E.see = createSeeing(E); for (const [id, f] of Object.entries(E.see.uses)) tech.uses(id, f); tech.listen((id) => { E.wake?.(); E.see.shade.again(); if (REBUILDS.has(id)) pipe.rebuild(); });
+  E.softly = createSoftly(E, world, mats); tech.uses('softground', () => E.softly.on);      // snow, sand, clay and mud that give way underfoot (render/softly.js)
   E.world3 = world; E.cars = createCars(E, { mats, lit: (m, cast) => lit(m, cast), cheap: SOFT }); E.fields = createFields(E, { mats, U, lit: (m, cast) => lit(m, cast), cheap: SOFT }); E.crowd = createCrowd(E); tech.uses('instances', () => E.crowd.known.size > 0); E.lod = createLod(E); E.afar = createAfar(E); E.compiled = createCompiled(renderer); tech.uses('lod', () => E.crowd.known.size > 0 || E.afar.stats.people > 0);      // many of the same in one go (render/crowd.js): every thing's picture, once it has one, is drawn there
   { const L = () => E.look, fine = () => pipe.tier !== 'minimal', set = () => E.entities.find((e) => e.set)?.set;      // which of them this world is using, for the list a person sees
     for (const [id, f] of Object.entries({ shadows: () => !SOFT, ao: () => pipe.tier !== 'minimal' && pipe.tier !== 'low', ibl: () => !SOFT, lamps: () => E.lamps.wanted > 0 || !!set()?.lamps.length, shafts: () => (pipe.tier === 'high' || pipe.tier === 'ultra') && (L().shafts || 0) > 0,
@@ -371,7 +373,7 @@ export async function createEngine(opts = {}) {
   // ------------------------------------------------------------------ camera (Kawabe's: a target, a distance, a yaw and a pitch)
   function camVectors() {
     if (E.riding) { const v = E.riding(); if (v) return v; }      // (from inside a car, or a post beside the road: race/show.js, race/film.js)
-    if (E.fixedCam) return { eye: E.fixedCam.eye, target: E.fixedCam.target };
+    if (E.fixedCam) return { eye: [...E.fixedCam.eye], target: [...E.fixedCam.target] };
     const cam = E.cam, cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     const eye = [cam.tx + Math.sin(cam.yaw) * cp * cam.dist, cam.ty + sp * cam.dist, cam.tz + Math.cos(cam.yaw) * cp * cam.dist];
     if (E.terrain) eye[1] = Math.max(eye[1], E.terrain.heightAt(eye[0], eye[2]) + 0.45, E.mayDive ? -1e9 : (E.sea ? E.sea.heightAt(eye[0], eye[2]) + 0.15 : E.waterY) + 0.3);      // the camera stays above the hills and the water
@@ -449,6 +451,8 @@ export async function createEngine(opts = {}) {
     E.alpha = alpha; fit(); sync(alpha); E.softs.frame(alpha); syncXray(); E.surfaces.keep();
     const cam = E.cam, { eye, target, up = UP } = camVectors(), asp = canvas.clientWidth / Math.max(1, canvas.clientHeight), near = Math.max(E.nearMin ?? 0.06, cam.dist * 0.02), late = clouds?.on ? clouds.haze - (E.look.cloud?.fog || 0) : 0, L = tech.on('fog') ? (late ? { ...E.look, fog: Math.max(0, E.look.fog + late) } : E.look) : { ...E.look, fog: 0, mist: 0 };      // (late: the fog that comes with rain and snow comes and goes with their clouds)
     const fov = fovNow();
+    // held in the hand: the camera is never quite still. Slow drifts of a fraction of a degree, and a quicker tremor ten times as small; more of it while it follows somebody who runs
+    if ((L.hand || 0) > 0.01 && !E.steadyHand) { const t = E.time, h = L.hand, w = (a, b, c) => Math.sin(t * a + c) * 0.6 + Math.sin(t * b + c * 1.7) * 0.4, d = Math.hypot(target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]) || 1, k = h * d * 0.012, q = h * d * 0.0011; target[0] += w(0.71, 1.63, 0) * k + w(7.3, 11.9, 2) * q; target[1] += w(0.83, 1.37, 4) * k * 0.7 + w(8.9, 12.7, 1) * q; target[2] += w(0.67, 1.51, 2) * k; eye[1] += w(0.53, 1.13, 3) * h * 0.012; }
     VP = M.mul(M.persp(fov, asp, near, E.far), M.lookAt(eye, target, up));
     camera.fov = fov * 180 / Math.PI; camera.near = near; camera.far = E.far; camera.updateProjectionMatrix(); camera.position.set(eye[0], eye[1], eye[2]); camera.up.set(up[0], up[1], up[2]); camera.lookAt(target[0], target[1], target[2]); camera.updateMatrixWorld();
     sky.far = E.far; sky.eye = eye; sky.viewer = camera; sky.update(E.hour, target, L.shadowReach ?? clamp((cam.full || cam.dist) * 1.25 + 2.5, 6, 62), L, E.rig); if (!tech.on('ibl')) scene.environmentIntensity = 0; sky.shade(tech.on('shadows') ? 1 : 0); E.night = sky.night; E.lamps.update(E.hero || target, E.paused ? 0 : dt, sky.night); sky.setLamp(E.lamp, E.lampCol || [0, 0, 0]); renderer.toneMappingExposure = (opts.exposure ?? 1) * sky.exposure * (L.exposure ?? 1);
@@ -481,7 +485,7 @@ export async function createEngine(opts = {}) {
     pipe.setOverlay(any || !!E.overlayHold);      // (overlayHold: a game whose marks come and go many times a second keeps the pass, rather than have the picture rebuilt each time)
     if (E.blind) return;      // time passes and everything moves, but no picture is made: for checks that walk a long way on a machine that draws slowly
     // motion blur: the shutter stays open for up to a thirtieth of a second, whatever the frame rate, so what is seen of a frame's movement is the more the quicker the frames come
-    const blur = (L.motion || 0) > 0.01 && E.motion !== false && tech.on('motion'); pipe.setMotion(blur); E.cars.look(L); E.fields.update(eye); E.lod.update(); E.crowd.update(camera); E.afar.update(E.crowd.views[0]);
+    const blur = (L.motion || 0) > 0.01 && E.motion !== false && tech.on('motion'); pipe.setMotion(blur); pipe.setGlass((L.lens || 0) > 0.01 && tech.on('lens')); pipe.set({ glass: L.lens || 0, halo: L.halation || 0, rods: Math.min(1, (L.nights || 0) * sky.night) }); E.cars.look(L); E.fields.update(eye); E.lod.update(); E.crowd.update(camera); E.afar.update(E.crowd.views[0]);
     E.see.begin(E.paused ? 0 : dt);      // what of all this can be seen, and which shadows must be drawn again (render/see.js)
     if (dry) return;      // (E.prepare)
     if (E.sea?.mirrors && E.see.on) E.sea.glass.draw(E.sea.level, E.sea.waves.crest); else E.sea?.glass?.rest();      // what stands above the water, as the water mirrors it (render/mirror.js)

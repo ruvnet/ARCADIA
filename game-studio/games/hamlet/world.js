@@ -5,13 +5,14 @@
 import { newWorld, createStore } from '../../engine/world.js';
 import { createTerrain } from '../../engine/terrain.js';
 import { cast } from '../cast.js';
+import { country } from '../../engine/surround.js';
 
 export function hamletWorld(cat) {
   const store = createStore(newWorld('Kawabe hamlet'), cat), ops = [], r1 = (v) => +v.toFixed(1);
-  const ground = { type: 'meadow', size: 320, grass: 24000, land: 'valley', relief: 16, scale: 70, level: 30, seed: 4, water: true };
+  const ground = { type: 'meadow', size: 320, grass: 24000, land: 'valley', relief: 24, scale: 70, level: 30, seed: 4, water: true };
   const quest = ['talk Elder Sato | Speak with Elder Sato at the bell house', 'collect 8 | Gather eight coins about the hamlet', 'reach Bridge | Cross the river by the bridge',
     'clear | Break the hush thorns at the standing stones', 'reach Shrine | Bring word to the shrine'].join('\n');
-  for (const [k, v] of Object.entries({ ...Object.fromEntries(Object.entries(ground).map(([k, v]) => ['ground.' + k, v])), hour: 16.6, 'look.fog': 0.004, 'look.dof': 0.18, 'look.bloom': 0.55,
+  for (const [k, v] of Object.entries({ ...Object.fromEntries(Object.entries(ground).map(([k, v]) => ['ground.' + k, v])), hour: 16.2, 'look.dof': 0.18, 'look.bloom': 0.55,
     'camera.mode': 'follow', 'camera.dist': 9.5, 'camera.pitch': 22, 'camera.card': '1.7 2.3 31, -0.7 2.5 6, 50', 'game.goal': 'quest', 'game.quest': quest, 'game.lives': 0, 'game.title': 'Kawabe hamlet',
     'game.brief': 'The hush has taken the standing stones. Find the elder, then do as you are asked.', 'sound.music': 'village', 'sound.tune': 7, 'sound.air': 'meadow' })) ops.push({ op: 'set', id: 'world', path: 'settings.' + k, value: v });
   const T = createTerrain(ground), h = (x, z) => Math.max(T.heightAt(x, z), T.water ?? -1e9);
@@ -78,8 +79,11 @@ export function hamletWorld(cat) {
   add('tree:cherry', -6.6, 21.4, { p: { seed: 3, age: 62, size: 0.78, shed: 6 } }); add('tree:cherry', 7.4, 24.6, { p: { seed: 11, age: 50, size: 0.72, shed: 4 } }); add('tree:maple', 9.6, -13.4, { p: { seed: 2, age: 55, season: 'autumn' } });
   add('tree:willow', r1(xm - 4.6), 1.5, { p: { seed: 3, age: 60, size: 0.85 } }); add('tree:willow', r1(xp - 7), 33.5, { p: { seed: 7, age: 52, size: 0.8 } });
   add('tree:blackpine', xs - 4.2, zb - 8.4, { p: { seed: 4, age: 88, size: 1.05 } }); add('tree:bamboo', xs + 5.6, zb + 7.6, { p: { seed: 2, size: 0.85 } }); add('tree:bamboo', xs + 7.4, zb + 3.4, { p: { seed: 5, size: 0.8 } });
-  // -- the woods round it all (they keep off the houses, the river and the ways between)
-  add('nature:belt', 0, 0, { name: 'Woods', locked: true, p: { inner: 46, outer: 150, far: 158, trees: 90, boulders: 40, shrubs: 220, flowers: 420, farTrees: 60, seed: 9 } });
+  // -- the country round it: the ways people walk, trodden into the grass, woods in layers, hills behind them, soft air (engine/surround.js)
+  const ways = [[[0, 40], [0.5, 26], [-1.5, 12], [-3.5, 1], [-3, -10], [0, -24], [0, -33]], [[-3.5, 1], [-10, 3.5]], [[-1.5, 12], [-14, 10], [-23, 18]], [[-3, -6], [6, -5], [16, -3], [xb - 6, zb]], [[0, 19], [10, 13], [xm - 7, 12]], [[0.5, 26], [12, 27], [xp - 8, 26]], [[xb + 6, zb], [xs - 6, zb - 1]], [[xb + 10, zb - 1], [sx - 3, sz + 8]], [[-3, -10], [9, -18], [16, -18]]];
+  ops.push(...country({ season: 'spring', ways, open: 50, wide: 158, seed: 9 }));
+  for (const [x, z, t] of [[-3.4, 30.5, 90], [-3.4, 33.6, 90], [3.6, 36.4, 90]]) add('road:fence', x, z, { rot: [0, t, 0], body: 'fixed' });
+  add('nature:belt', 0, 0, { name: 'Woods', locked: true, p: { inner: 46, outer: 150, far: 158, trees: 0, boulders: 40, shrubs: 220, flowers: 420, farTrees: 60, seed: 9 } });
   store.apply(ops, { label: 'Raise the hamlet' });
   store.doc.meta.notes = 'Kawabe\u2019s hamlet as a template. The quest is five lines of text in the game settings; every building, lantern, animal and thorn is a thing you can move, copy or delete.';
   return store.doc;

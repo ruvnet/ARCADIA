@@ -1,5 +1,6 @@
 // The templates: worlds to start from. A place is somewhere to be; a game has a goal. Each is built through the command layer,
 // so a template is nothing a person or Claude could not have made in the studio, and all of it can be changed.
+import { around } from '../engine/surround.js';
 import { newWorld, createStore, repair } from '../engine/world.js';
 import { yardWorld } from './yard/world.js';
 import { dashWorld } from './dash/world.js';
@@ -10,6 +11,7 @@ import { passWorld } from './pass/world.js';
 import { driftWorld, hallWorld } from './drift/world.js';
 import { samplesWorld } from './samples/world.js';
 import { arboretumWorld } from './arboretum/world.js';
+import { snowedWorld } from './snowed/world.js';
 import { ringsWorld } from './rings/world.js';
 import { workshopWorld } from './workshop/world.js';
 import { alleyWorld } from './alley/world.js';
@@ -81,6 +83,7 @@ export const TEMPLATES = [
   { id: 'overlook', name: 'The overlook', kind: 'game', blurb: 'A spur high on a mountainside in late light: hills in a sea of cloud, a walled town on the plain, ranges to the horizon. Walk out to the cairn and look.', make: overlookWorld, bot: 'quester' },
   { id: 'tumble', name: 'Tumbledown', kind: 'game', blurb: 'A village street that is one long stair, and everything carried up it is coming down again. Climb through curtains, barrels, beams and logs to the bell; if you are hit, you go down with them.', make: tumbleWorld, bot: 'climber' },
   { id: 'flat', name: 'The flat', kind: 'game', blurb: 'The top floor of an old town block on the day of a move, cut open like a model and lit by a low sun. Three things are still to be fetched before the van comes, and the furniture does not want you to have them. Fights are played in turns.', make: flatWorld, bot: 'housemate' },
+  { id: 'snowed', name: 'The light in the window', kind: 'game', blurb: 'A winter\u2019s night, new snow a hand deep, and a house with its lamp left on. Find three logs, go up to the door; your trail stays behind you until the snow has filled it.', make: snowedWorld, bot: 'quester' },
   { id: 'arboretum', name: 'The arboretum', kind: 'game', blurb: 'Sixteen trees in a park, each grown from a page of numbers by the way of EZ-Tree. Walk the gravel, read the posts, find eight gold leaves; then open a tree and change its numbers.', make: arboretumWorld, bot: 'finder' },
   { id: 'samples', name: 'The sample room', kind: 'place', blurb: 'Twelve materials put together from blocks, on walls, balls and steps. Look at them closely, open the blocks of one, and change it.', make: samplesWorld },
   { id: 'meadow', name: 'Empty meadow', kind: 'place', blurb: 'Grass, trees and a wayfarer. Somewhere to start from nothing.',
@@ -97,15 +100,23 @@ const GREEN = {
 for (const t of TEMPLATES) if (GREEN[t.id]) { const { make } = t, [mix, tall] = GREEN[t.id]; t.make = (cat) => { const doc = make(cat), s = doc.settings; if (s.look.grass !== 'blades') { s.look.grass = 'blades'; s.ground.mix = mix; s.ground.grassTall = tall; s.ground.grass = Math.max(s.ground.grass, 24000); } s.look.trees = 'grown'; return doc; }; }
 // Who is played, where a world only says "somebody with a staff" (figure:wayfarer): one of the people who came with surfaces of their own (cast.js), staff in hand. A build
 // without them keeps the wayfarer.
-const WHO = { arboretum: 'traveller', samples: 'courier', yard: 'dockhand', depot: 'dockhand', slab: 'dockhand', dash: 'reed', workshop: 'courier', pasture: 'reed', hamlet: 'traveller', keeper: 'scout', lock: 'reed', night: 'swordsman', koi: 'weaver', teahouse: 'traveller', meadow: 'traveller' };
+const WHO = { snowed: 'traveller', arboretum: 'traveller', samples: 'courier', yard: 'dockhand', depot: 'dockhand', slab: 'dockhand', dash: 'reed', workshop: 'courier', pasture: 'reed', hamlet: 'traveller', keeper: 'scout', lock: 'reed', night: 'swordsman', koi: 'weaver', teahouse: 'traveller', meadow: 'traveller' };
 for (const t of TEMPLATES) if (WHO[t.id]) { const { make } = t; t.make = (cat) => {
   const doc = make(cat), kind = 'figure:' + WHO[t.id], e = doc.order.map((id) => doc.entities[id]).find((x) => x.kind === 'figure:wayfarer'); if (!e || !cat.kinds[kind]?.person) return doc;
   const pace = e.p?.pace || 5.2; e.kind = kind; e.p = { ...Object.fromEntries(Object.entries(cat.kinds[kind].params).map(([k, f]) => [k, Array.isArray(f.d) ? f.d.slice() : f.d])), staff: !/^(koi|teahouse)$/.test(t.id) }; e.c = { player: {}, walk: { pace }, ...(e.c || {}) }; return repair(doc, cat).doc; }; }
+// What lies round each: air one can see depth in, ranges on the horizon, woods in layers (engine/surround.js). woods: false: only the air. (The hamlet lays its own; places at sea, circuits and what is looked at from above are left as they are.)
+const CLEAR = { 'look.fog': 0.0026, 'look.mist': 0, 'look.contrast': 1.1 };      // (a yard is looked across, not into)
+const ROUND = {
+  arena: { season: 'summer', open: 62, seed: 5 }, keeper: { season: 'autumn', open: 40, seed: 7 }, lock: { season: 'spring', open: 38, seed: 8 }, mat: { season: 'autumn', open: 34, seed: 12 }, meadow: { season: 'spring', open: 34, seed: 2 }, night: { season: 'summer', open: 34, seed: 6 },
+  festival: { season: 'summer', open: 40, seed: 4, set: { 'look.nights': 0.45, 'look.lampLight': 0.9, 'look.exposure': 1 } }, paddock: { season: 'summer', open: 95, wide: 220, seed: 3 }, samples: { season: 'summer', open: 44, seed: 9, set: CLEAR }, slab: { season: 'spring', open: 36, seed: 11 }, sling: { season: 'autumn', open: 52, seed: 13, set: CLEAR }, yard: { season: 'summer', open: 58, seed: 14, set: CLEAR },
+  workshop: { season: 'spring', open: 44, seed: 15 }, depot: { season: 'autumn', open: 62, seed: 16, set: CLEAR }, pasture: { season: 'summer', woods: false }, settle: { season: 'summer', woods: false }, tumble: { season: 'spring', woods: false }, kawabe: { season: 'spring', woods: false }, longroad: { season: 'summer', woods: false }, circuit: { season: 'summer', woods: false, set: CLEAR },
+};
+for (const t of TEMPLATES) if (ROUND[t.id]) { const { make } = t; t.make = (cat) => around(make(cat), cat, createStore, ROUND[t.id]); }
 export const template = (id) => TEMPLATES.find((t) => t.id === id);
 // What each is like to play, for the welcome's row of kinds (one can be of several), and in which release it came.
 export const SORTS = [['adventure', 'Adventure'], ['surf', 'Surf'], ['drive', 'Drive, sail, fly, ride'], ['fight', 'Fight'], ['build', 'Build and tinker'], ['calm', 'Calm']];      // (surf: the seven places of the surf game, which lead on to one another)
-const LIKE = { adventure: 'drift hamlet teahouse pasture keeper lock overlook koi grove alley flat dash longroad night', surf: 'surf dusk point town reef bank cove', drive: 'pass kestrel saltmarsh circuit longroad rings surf point reef town bank cove dusk strait paddock yard depot', fight: 'arena toll mat night flat keeper', build: 'samples arboretum settle workshop sling yard depot tumble meadow slab', calm: 'arboretum endless grove koi teahouse pasture alley overlook dusk meadow festival' };
-const SINCE = { 'alpha 26': 'arboretum', 'alpha 25': 'drift endless samples' };      // (what the release at hand calls new on its first card)
+const LIKE = { adventure: 'drift hamlet teahouse pasture keeper lock overlook koi grove alley flat dash longroad night', surf: 'surf dusk point town reef bank cove', drive: 'pass kestrel saltmarsh circuit longroad rings surf point reef town bank cove dusk strait paddock yard depot', fight: 'arena toll mat night flat keeper', build: 'samples arboretum settle workshop sling yard depot tumble meadow slab', calm: 'snowed arboretum endless grove koi teahouse pasture alley overlook dusk meadow festival' };
+const SINCE = { 'alpha 28': 'hamlet', 'alpha 27': 'snowed', 'alpha 26': 'arboretum', 'alpha 25': 'drift endless samples' };      // (what the release at hand calls new on its first card)
 SORTS.find(([id]) => id === 'surf').push(LIKE.surf.split(' '));      // (a third thing in a kind: the order its cards stand in, where that is not the order of the list above. The seven places stand as they lead on)
 for (const t of TEMPLATES) { t.like = SORTS.map(([id]) => id).filter((id) => LIKE[id].split(' ').includes(t.id)); t.since = Object.keys(SINCE).find((r) => SINCE[r].split(' ').includes(t.id)) || null; }
 // a small picture of each, for the welcome's cards (taken by the engine itself)

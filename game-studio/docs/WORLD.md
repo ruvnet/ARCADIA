@@ -43,7 +43,7 @@ A behaviour set to `null` is taken off.
 
 ## Settings
 
-181 of them. `settings.game` is what makes a world a game.
+187 of them. `settings.game` is what makes a world a game.
 
 ### The world itself
 
@@ -104,12 +104,16 @@ A behaviour set to `null` is taken off.
 | `settings.look.skyLight` | Sky light | a number from 0 to 4 | 1 |
 | `settings.look.keyLight` | Key light | a number from 0 to 4 | 1 |
 | `settings.look.lampLight` | Lantern light | a number from 0 to 4 | 1 |
+| `settings.look.nights` | Nights one can see in | a number from 0 to 2 | 0 |
 | `settings.look.tone` | Film | `neutral`, `agx`, `aces` | "neutral" |
 | `settings.look.exposure` | Exposure | a number from 0.1 to 8 | 1 |
 | `settings.look.contrast` | Contrast | a number from 0.5 to 1.6 | 1 |
 | `settings.look.saturation` | Saturation | a number from 0 to 1.8 | 1 |
 | `settings.look.warmth` | Warmth | a number from -1 to 1 | 0 |
 | `settings.look.vignette` | Vignette | a number from 0 to 1 | 0.22 |
+| `settings.look.lens` | Old glass | a number from 0 to 1 | 0 |
+| `settings.look.halation` | Red glow of film | a number from 0 to 1 | 0 |
+| `settings.look.hand` | Held in the hand | a number from 0 to 1 | 0 |
 | `settings.look.grain` | Grain | a number from 0 to 0.1 | 0.012 |
 | `settings.look.split` | Cool shadows, warm lights | a number from -1 to 1 | 0 |
 | `settings.look.shafts` | Light shafts in mist | a number from 0 to 2 | 0 |
@@ -150,6 +154,8 @@ A behaviour set to `null` is taken off.
 | `settings.ground.type` | Ground | `meadow`, `concrete`, `sand`, `snow`, `none` | "meadow" |
 | `settings.ground.size` | Ground size | a number from 20 to 2000 m | 240 |
 | `settings.ground.vista` | Land beyond the edge | a number from 0 to 2000 m | 0 |
+| `settings.ground.soft` | Gives way like | `none`, `snow`, `sand`, `clay`, `mud` | "none" |
+| `settings.ground.softDeep` | How deep (0: as usual) | a number from 0 to 40 cm | 0 |
 | `settings.ground.surface` | Made of | text, up to 40 characters | (empty) |
 | `settings.ground.grass` | Grass tufts | a whole number from 0 to 60000 | 26000 |
 | `settings.ground.grassTall` | Grass height | a number from 0.2 to 2.5 | 1 |
@@ -400,6 +406,16 @@ bark and seasons. `docs/TREES.md` says more.
 
 `sky` holds one, set whole: `{ name, by, image, sun: { dir, color, strength }, fog, night }`, where `image` is a JPEG of the whole sky without its sun, coded (`engine/haven/hdr.js`). The studio makes it
 from an `.hdr`. `settings.look.sky` "photo" lights the world by it, `settings.look.skyTurn` turns it; `null` takes it away, and the hour lights the world again. `docs/HAVEN.md` says more.
+
+## A country round it
+
+Soft air, mountains, woods in layers, worn ways: ordinary settings and a few `tree:wood` things, laid in one step by `lay(doc, { season, ways, woods, open })` (`engine/surround.js`), by the studio's Land and water, by the chat's `build` tool
+(`do: "country"`) and by `arcadia_country`. `look.nights` (0 to 2) makes nights one can see in. `docs/COUNTRY.md` says more.
+
+## Ground that gives way, and cloth laid over things
+
+`settings.ground.soft` "snow", "sand", "clay" or "mud" lets feet, wheels and things leave marks (`ground.softDeep`: how deep, in centimetres; 0 is the usual). `shape:throw` is a cloth that is
+dropped over whatever stands at its place and keeps the folds. `look.lens`, `look.halation` and `look.hand` make the camera less than perfect. `docs/SOFT.md` says more.
 
 ## Goals
 
@@ -980,7 +996,7 @@ Put here by the rules that dress a place. "Clear" takes everything with this mar
 
 ## Kinds
 
-369 kinds of thing, by the shelf they are on in the studio.
+370 kinds of thing, by the shelf they are on in the studio.
 
 ### Models (45)
 
@@ -1122,7 +1138,7 @@ Real things at their true size and weight, from NVIDIA's SimReady dataset; `docs
 
 **`set:flat`** The flat. Body: fixed. No settings.
 
-### Shapes (6)
+### Shapes (7)
 
 **`shape:box`** Box. Body: dynamic.
 
@@ -1130,6 +1146,15 @@ Real things at their true size and weight, from NVIDIA's SimReady dataset; `docs
 |---|---|---|
 | `size` | three numbers, each from 0.05 to 200 m | [1, 1, 1] |
 | `color` | three numbers from 0 to 1: red, green, blue | [0.74, 0.7, 0.62] |
+| `mat` | `plain`, `wood`, `stone`, `plaster`, `tile`, `thatch`, `metal`, `rubber`, `ice`, `glass`, `paint`, a surface of the library or `mat:<id>` (see Materials) | "plain" |
+
+**`shape:throw`** Cloth laid over. Body: none.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `size` | two numbers, each from 0.3 to 8 m | [1.8, 1.8] |
+| `stiff` | a number from 0.02 to 0.9 | 0.16 |
+| `color` | three numbers from 0 to 1: red, green, blue | [0.72, 0.66, 0.54] |
 | `mat` | `plain`, `wood`, `stone`, `plaster`, `tile`, `thatch`, `metal`, `rubber`, `ice`, `glass`, `paint`, a surface of the library or `mat:<id>` (see Materials) | "plain" |
 
 **`shape:ball`** Ball. Body: dynamic.

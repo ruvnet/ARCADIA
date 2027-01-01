@@ -100,7 +100,7 @@ shown only what it knows: before 2025-06-18 a tool has no title or output schema
 has no hints either; "resource not found" is `-32002` before 2026-07-28 and `-32602` from it on; only 2025-03-26 may send several
 messages at once.
 
-## Tools (47)
+## Tools (48)
 
 Every tool that works on a world takes `world`: the id that `arcadia_new_world` and `arcadia_open_world` answer with. Nothing is
 remembered between calls but the open worlds themselves. An answer is data (`structuredContent`, an object) and the same data as
@@ -636,6 +636,26 @@ Put what belongs there round the houses, along the ways and at the water: barrel
 | `clear` (optional) | true or false | true to take all of it away again. |
 
 Gives: `world` (text), `things` (a whole number). Sometimes also: `added` (a list of texts), `undo_steps` (a whole number), `cleared` (a whole number), `dressing` (a whole number), `strewn` (a whole number), `rules` (text), `why` (a list of objects).
+
+Changes things, by adding only. Calling it again with the same arguments changes nothing more.
+
+### `arcadia_country`: Lay a country round a world
+
+Everything round a place out of doors, in one step: soft air, mountains on the horizon, woods in layers, bushes, ferns and flowers, moonlit nights, and ways worn into the grass. season is one of spring (Cherries in flower at the edge of a spruce wood, soft haze.); summer (Oaks and birches, deep green, clear air with a glow in it.); autumn (Maples and birches turning, gold in the haze.); winter (Snow on the spruces, bare crowns, pale light.). What is planted keeps off what is built, off the water and off the ways. Laying it again replaces what was laid before; clear takes the woods away. All of it is ordinary settings and things that can be changed afterwards.
+
+| Takes | May be | |
+|---|---|---|
+| `world` | text | The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it. |
+| `season` (optional) | one of `spring`, `summer`, `autumn`, `winter` | The time of year. The default is spring. |
+| `open` (optional) | a number, 12 to 280 | How many metres of the middle stay free. Left out, it goes by what stands there. |
+| `wide` (optional) | a number, 40 to 300 | How far the woods go, in metres from the middle. |
+| `ways` (optional) | a list of things, up to 24 | Lines people walk, each a list of places on the ground, [x, z] in metres. |
+| `woods` (optional) | true or false | false: only the air, the light and the mountains. |
+| `hour` (optional) | a number, 0 to 24 | The hour of the day. |
+| `seed` (optional) | a whole number | Another number, other trees. The default is 3. |
+| `clear` (optional) | true or false | true to take the woods away again. |
+
+Gives: `world` (text), `things` (a whole number). Sometimes also: `added` (a list of texts), `undo_steps` (a whole number), `cleared` (a whole number).
 
 Changes things, by adding only. Calling it again with the same arguments changes nothing more.
 

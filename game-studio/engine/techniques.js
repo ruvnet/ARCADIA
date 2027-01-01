@@ -45,6 +45,7 @@ export const TECHNIQUES = {
   cutout: { label: 'Alpha masking', group: 'Growth', about: 'Leaves are cut out of their cards by a picture that keeps its cover at every size.' },
   translucency: { label: 'Translucency', group: 'Growth', about: 'Light that comes through a leaf from behind.' },
   grooming: { label: 'Groomed grass', group: 'Growth', about: 'Mown, combed, trodden and sown where somebody has been over it with a brush.' },
+  softground: { label: 'Ground that gives way', group: 'Growth', about: 'Snow, sand, clay and mud keep the marks of feet, wheels and whatever lies in them.' },
   trodden: { label: 'Trodden grass', group: 'Growth', about: 'Grass lies down under feet and wheels, and rises again.' },
   farGrass: { label: 'Far meadow', group: 'Growth', about: 'Beyond the last blades the ground wears the meadow\u2019s colour, its sheen and the wind crossing it.' },
   jolt: { label: 'Jolt physics', group: 'Physics', fixed: true, about: 'This world is moved by Jolt, not Rapier. A world\u2019s own choice (Physics, in its settings): it cannot be switched here.' },

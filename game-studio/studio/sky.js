@@ -1,12 +1,18 @@
 // The two groups of the inspector for a world's sky: the air it is lit through, and its clouds. Each has a row of samples to start from,
 // and shows its fields only once there is something for them to do. What the settings are: engine/world.js; the samples: engine/render/skies.js.
 import { AIRS, SKIES, skyOps, worn } from '../engine/render/skies.js';
+import { SEASONS_OF, lay, clearing, laidIn } from '../engine/surround.js';
 
 // a row of samples: each a handful of settings picked in one step of Undo (engine/render/skies.js)
 const samples = (table, id, label) => ({ el, store, settings, refresh }) => { const now = worn(table, settings);
   return el('div', { class: 'cluster', id, role: 'group', 'aria-label': label }, ...Object.entries(table).map(([k, v]) => el('button', { class: 'tb', type: 'button', data: { sample: k }, 'aria-pressed': String(k === now), title: v.about, text: v.label, onclick: () => { store.apply(skyOps(table, k), { label: `${label}: ${v.label}` }); refresh(); } }))); };
 const about = (table, s, other) => { const id = worn(table, s); return id ? table[id].about : other; };
 
+// a country round the world, in one go (engine/surround.js, docs/COUNTRY.md)
+export const countrySection = { id: 'country', legend: 'A country round it', tab: 'place', first: true, hint: () => 'Soft air, mountains on the horizon, woods in layers, bushes and flowers, by the season. It keeps off what is built. One step of Undo takes it back.', keys: ['look.nights', 'look.ranges'],
+    extra: ({ el, store, refresh }) => { const now = laidIn(store.doc), go = (ops, label) => () => { store.apply(ops(), { label }); refresh(); };
+      return el('div', { class: 'cluster', id: 'country', role: 'group', 'aria-label': 'A country round it' }, ...Object.entries(SEASONS_OF).map(([k, v]) => el('button', { class: 'tb', type: 'button', data: { season: k }, 'aria-pressed': String(k === now), title: v.about, text: v.label, onclick: go(() => lay(store.doc, { season: k }), `A country in ${k}`) })),
+        el('button', { class: 'tb btn--quiet', type: 'button', id: 'countryAir', text: 'Only the air', title: 'The light, the haze and the mountains, and nothing planted', onclick: go(() => lay(store.doc, { season: now || 'summer', woods: false }), 'Country air') }), now ? el('button', { class: 'tb btn--danger', type: 'button', id: 'countryGone', text: 'Take the woods away', onclick: go(() => clearing(store.doc), 'Take the woods away') }) : null); } };
 export const airSection = { id: 'air', legend: 'Sky and air', tab: 'place', first: true, hint: (s) => about(AIRS, s, s.look.sky === 'set' ? 'Lit as the place in this world was baked. Pick an air to light it by the hour instead.' : 'A sky worked out from sunlight and air: the hour says where the sun stands, and the rest follows.'),
     keys: (s) => (s.look.sky === 'air' ? ['look.airAmount', 'look.airHaze', 'look.airFar', 'look.airSun', 'look.airOzone', 'look.airGround', 'look.airTint', 'look.airDust'] : []), extra: samples(AIRS, 'airs', 'Air') };
 // a sky from a photograph (engine/haven/hdr.js), and what can be done with it once it is there

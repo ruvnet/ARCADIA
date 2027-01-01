@@ -15,8 +15,8 @@ const LEVEL = 0.9;      // a face that leans less than this from the level (its 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 
-// which of the two ways a surface lies on a thing of a given form: 'flat' (boxes, walls, ramps, slabs), 'land', 'ball', 'cylinder', 'free'
-export const wayOf = (s, form) => (form === 'flat' || form === 'land' ? 'own' : form === 'free' ? 'tri' : s.lay === 'laid' ? 'own' : 'tri');
+// which of the two ways a surface lies on a thing of a given form: 'flat' (boxes, walls, ramps, slabs), 'land', 'ball', 'cylinder', 'free' (it brings how it is laid with it), 'cloth' (from three sides, whatever it is)
+export const wayOf = (s, form) => (form === 'flat' || form === 'land' ? 'own' : form === 'free' || form === 'cloth' ? 'tri' : s.lay === 'laid' ? 'own' : 'tri');
 // everything about a surface that what follows depends on: while this stays the same, a thing need not be laid again
 export const layKey = (s, form) => `${wayOf(s, form)} ${s.run} ${s.grain} ${s.lay} ${(form === 'ball' || form === 'cylinder') && s.lay === 'laid' ? s.tile : ''}`;
 

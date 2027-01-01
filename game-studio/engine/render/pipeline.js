@@ -52,7 +52,7 @@ export function createPipeline(renderer, scene, camera, overlayScene, o = {}) {
   const pipe = new THREE.RenderPipeline(renderer); pipe.outputColorTransform = false;        // tone mapping happens here, at a place of our choosing
   const U = { bloom: uniform(0.4), threshold: uniform(1.0), dof: uniform(0), focus: uniform(10), range: uniform(8), vignette: uniform(0.22), grain: uniform(0.012), time: uniform(0),
     // the grade, in display values: white balance, contrast about mid grey, saturation, a tint for the dark end and one for the bright, lifted blacks
-    shafts: uniform(0), shaftColor: uniform(new THREE.Vector3(1, 1, 1)),
+    glass: uniform(0), halo: uniform(0), rods: uniform(0), shafts: uniform(0), shaftColor: uniform(new THREE.Vector3(1, 1, 1)),
     // the tracing: how much the brush runs colours together, how far light is put into bands and how many, the ink's strength, its line's half-width in pixels (of a picture 760 high) and how far it wavers; the camera's near and far, for reading distances
     paint: uniform(0), band: uniform(0), bands: uniform(5), ink: uniform(0), line: uniform(1), boil: uniform(0.7), halftone: uniform(0), paper: uniform(0), near: uniform(0.1), far: uniform(900),
     balance: uniform(new THREE.Vector3(1, 1, 1)), contrast: uniform(1), saturation: uniform(1), shadows: uniform(new THREE.Vector3(0, 0, 0)), highlights: uniform(new THREE.Vector3(0, 0, 0)), fade: uniform(0) };
@@ -86,11 +86,18 @@ export function createPipeline(renderer, scene, camera, overlayScene, o = {}) {
       return vec4(c, 1);
     })();
   };
+  // an eye in the dark sees light and hardly any colour: what is dim at night goes a pale blue, and what a lamp warms keeps its own (look.nights)
+  const dark = (c) => { const l = dot(c, LUMA).toVar(), k = U.rods.mul(smoothstep(0.62, 0.10, l)).mul(smoothstep(0.16, 0.0, c.r.sub(c.b))).mul(0.72); return mix(c, vec3(0.80, 0.97, 1.32).mul(l), k); };
   // the lens: darker corners, a breath of grain; both in display values, after the film
   const lens = (c) => {
     const d = screenUV.sub(0.5), v = float(1).sub(smoothstep(0.35, 0.95, length(d).mul(1.25)).mul(U.vignette));
     const n = fract(sin(dot(screenUV.add(fract(U.time)), vec2(12.9898, 78.233))).mul(43758.5453)).sub(0.5).mul(U.grain);
     return vec4(c.rgb.mul(v).add(n), 1);
+  };
+  // old glass: the picture bulges a little, colours part towards the corners (red is drawn larger than blue), and the corners are soft. One look a colour in the middle, six in all
+  const glassy = (node, keep) => {
+    const t = keep(convertToTexture(node)), d = screenUV.sub(0.5), r2 = dot(d.mul(vec2(size.x.div(size.y), 1)), d.mul(vec2(size.x.div(size.y), 1))), bulge = U.glass.mul(0.13), full = float(1).add(bulge.mul(r2)).div(float(1).add(bulge.mul(0.62))), part = U.glass.mul(0.0085).mul(r2), at = (k) => d.mul(full).mul(float(1).add(k)).add(0.5), soft = U.glass.mul(r2).mul(2.6).div(size.y), a = vec2(soft, soft.mul(0.6)), b = vec2(soft.mul(-0.6), soft);
+    const two = (k, o) => t.sample(at(k).add(o)).rgb.add(t.sample(at(k).sub(o)).rgb).mul(0.5); return vec4(two(part, a).r, two(float(0), b).g, two(part.negate(), a).b, 1);
   };
   // 8: the tracing. A rotoscope look, as if every picture had been drawn over by hand. Three things, each with its own amount:
   //   the brush  each pixel takes the average colour of whichever of the four quarters round it is the calmest (Kuwahara's
@@ -204,12 +211,13 @@ export function createPipeline(renderer, scene, camera, overlayScene, o = {}) {
     else if (bare) out = vec4(grade(renderOutput(col, TONES[P.tone] ?? THREE.NeutralToneMapping, THREE.SRGBColorSpace).rgb), 1);      // 7 alone: the film and the grade, in the one pass that puts the picture on the screen
     else {
       const glow = !may('bloom') ? null : keep(bloom(col.min(vec3(6)), U.bloom, 0.55, U.threshold)); if (glow && tier === 'low') glow.setResolutionScale(0.25); parts.bloom = glow;      // 6 (capped: a glint should sparkle, not whiten a quarter of the screen)
-      out = renderOutput(glow ? col.add(glow) : col, TONES[P.tone] ?? THREE.NeutralToneMapping, THREE.SRGBColorSpace);                               // 7
-      out = vec4(grade(out.rgb), 1);
+      // (halation: light goes through the film, comes back from behind it, and has lost all but its red by then)
+      out = renderOutput(glow ? col.add(glow.mul(vec4(vec3(1, 1, 1).add(vec3(1.5, 0.28, 0.06).mul(U.halo)), 1))) : col, TONES[P.tone] ?? THREE.NeutralToneMapping, THREE.SRGBColorSpace);                               // 7
+      out = vec4(grade(dark(out.rgb)), 1);
       if (traced) { out = trace(out, geo, tier === 'low' ? 2 : 3, keep); parts.trace = true; }      // 8 (a phone's brush is a size smaller: nine samples a quarter)
     }
     if (P.overlay) { const ov = keep(pass(overlayScene, overCam)); parts.overlay = ov; const t = ov.getTextureNode('output'); out = vec4(mix(out.rgb, sRGBTransferOETF(t.rgb.div(t.a.max(0.0001))), t.a), 1); }      // (what the pass holds is colour times cover: divided back, or anything see-through would be laid on as grey)
-    if ((view === 'final' || view === 'clay') && !bare) { out = temporal ? keep(sharpen(out, 1.1)) : tier === 'low' ? smoothed(out, keep) : keep(fxaa(out)); if (may('lens')) out = lens(out); }
+    if ((view === 'final' || view === 'clay') && !bare) { out = temporal ? keep(sharpen(out, 1.1)) : tier === 'low' ? smoothed(out, keep) : keep(fxaa(out)); if (P.glass && may('lens')) out = glassy(out, keep); if (may('lens')) out = lens(out); }
     pipe.outputNode = out; pipe.needsUpdate = true; if (o.steady) o.steady.value = temporal ? 1 : 0;
     // 3, still: the clouds' shade is taken off the sun's light and nothing else
     if (parts.clouds && P.cloudShade) beauty.contextNode = builtinShadowContext(P.clouds.shade(), P.sunLight, beauty.contextNode);
@@ -228,6 +236,8 @@ export function createPipeline(renderer, scene, camera, overlayScene, o = {}) {
   P.setClouds = (clouds, air, sun, shade = true) => { clouds = clouds || null; if (clouds === (P.clouds || null) && (!clouds || (air === P.air && sun === P.sunLight && shade === P.cloudShade))) return; P.clouds = clouds; P.air = air; P.sunLight = sun; P.cloudShade = shade; if (clouds) clouds.air = air; if (P.tier && P.tier !== 'minimal') build(); };
   // the tracing, on or off (it is built only for a world that asks for it: look.roto, look.paint)
   P.setTrace = (on, inked = on) => { on = !!on; inked = on && !!inked; if (on === !!P.traced && inked === !!P.inked) return; P.traced = on; P.inked = inked; if (P.tier && P.tier !== 'minimal') build(); };      // (inked: there are lines to draw, so the picture must be measured for them)
+  // old glass, built only where a world asks for it (look.lens)
+  P.setGlass = (on) => { on = !!on; if (on === !!P.glass) return; P.glass = on; if (P.tier && P.tier !== 'minimal') build(); };
   // motion blur, built only where a world asks for it; how much of a frame's movement is seen is `shutter`, any frame
   P.setMotion = (on) => { on = !!on; if (on === P.motion) return; P.motion = on; if (P.tier && P.tier !== 'minimal') build(); };
   // the grade as a table (render/grade.js bake: n by n by n colours, red fastest), or null for the plain one

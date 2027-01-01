@@ -22,7 +22,7 @@ await ev(() => { const E = window.__arcadia, S = window.__studio, wait = (ms) =>
   set: async (o) => { S.store.apply(Object.entries(o).map(([k, value]) => ({ op: 'set', id: 'world', path: 'settings.' + k, value })), { label: 'sky' }); await wait(30); },
   // a part of the sky drawn or not (engine.js: E.may; or the technique's own switch, where the engine has those)
   allow: (part, on) => { try { E.may[part] = on; } catch {} if (E.may[part] !== on) E.tech.set({ air: 'air', clouds: 'clouds', cloudShade: 'cloudshade' }[part], on); },
-  blank: async () => { S.startFrom('meadow'); S.store.apply(S.store.list().map((e) => ({ op: 'remove', id: e.id })), { label: 'clear' }); await wait(500); },
+  blank: async () => { S.store.replace((await import('./engine/world.js')).newWorld('Nothing yet')); S.scene.open(); await wait(500); },
   view: (eye, target, fov = 55) => { E.fixedCam = { eye, target, fov }; },
   // (three.js counts a frame once for each beat of the screen, however often it is asked to draw: here every picture is told to be a new one)
   draw: async (n = 1) => { let u; for (let i = 0; i < n; i++) { E.three.renderer._nodes.nodeFrame.update(); u = await E.capture(1); } return u; },

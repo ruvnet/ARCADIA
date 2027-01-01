@@ -26,7 +26,7 @@ const shelf = () => ev(async () => { const im = [...document.querySelectorAll('#
   const row = document.getElementById('shelfFindRow'), none = document.getElementById('shelfNone'); return { tiles: [...document.querySelectorAll('#shelf > button[data-kind]:not([data-else])')].map((b) => b.dataset.kind), names: [...document.querySelectorAll('#shelf > button[data-kind]:not([data-else]) span')].map((s) => s.textContent), pictures: im.filter((i) => i.complete && i.naturalWidth > 0).length, images: im.length,
     find: !row.hidden, placeholder: document.getElementById('shelfFind').placeholder, value: document.getElementById('shelfFind').value, none: none.hidden ? null : none.textContent }; });
 const type = async (text) => { await ev((t) => { const i = document.getElementById('shelfFind'); i.focus(); i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); }, text); await wait(150); };
-await tab('Models'); let s = await shelf();
+await tab('Models'); let s = await shelf(); for (let i = 0; i < 40 && s.pictures < models.length; i++) { await wait(250); s = await shelf(); }      // (pictures out of a pack take a moment longer)
 ok(`the Models shelf has a tile and a picture for each of the ${models.length} models`, s.tiles.length === models.length && s.pictures === models.length && models.every((m) => s.tiles.includes('asset:' + m)), JSON.stringify([s.tiles.length, s.pictures, s.images]));
 ok('a shelf this long has a search box that says what it searches', s.find && s.placeholder === 'Find anything' && s.value === '' && s.none === null, JSON.stringify([s.find, s.placeholder]));
 await page.screenshot({ path: path.join(OUT, '01_models.png') });

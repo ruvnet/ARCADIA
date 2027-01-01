@@ -5,6 +5,7 @@
 //
 //   const scene = createScene(E, store);          // store: see world.js. The scene listens to it and follows every change.
 //   scene.load('edit');   scene.select(id);   scene.play();   scene.stop();
+import { glowsOf } from './render/glows.js';
 import { KIT, defaults, footprints, outside, spreadCtx } from './kit.js';
 import { restAt } from './world.js';
 import { MB } from './mesh.js';
@@ -21,6 +22,7 @@ import { hasWaves } from './land/waves.js';
 import { surf, hasBreaks, hasSurfers, breaksFor, KIND, isBreak } from './surf/bring.js';
 import { createRig } from './land/rigging.js';
 import { createPhotoSky } from './render/photosky.js';
+import { piecesOf } from './drape.js';
 import { THING, thingDef, fileOf as thingFile, unpackThing } from './haven/thing.js';
 import { floats } from './play/float.js';
 import { dress } from './figure/wayfarer.js';
@@ -60,7 +62,7 @@ const GROUND = {                                                // per ground ty
   meadow: [[0.33, 0.44, 0.20], [0.46, 0.53, 0.26], [0.47, 0.41, 0.29]], concrete: [[0.52, 0.52, 0.50], [0.62, 0.61, 0.58], [0.50, 0.49, 0.46]],
   sand: [[0.76, 0.66, 0.46], [0.86, 0.77, 0.56], [0.70, 0.62, 0.45]], snow: [[0.84, 0.87, 0.92], [0.94, 0.95, 0.98], [0.74, 0.76, 0.80]],
 };
-const FORM = { 'shape:ball': 'ball', 'shape:cylinder': 'cylinder' };      // (how a surface is laid on a thing: material/lay.js. Everything else is made of flat faces)
+const FORM = { 'shape:ball': 'ball', 'shape:cylinder': 'cylinder', 'shape:throw': 'cloth' };      // (how a surface is laid on a thing: material/lay.js. Everything else is made of flat faces)
 const SPREAD = /^(nature:belt|tree:wood)$/;      // (what follows the ground wherever it goes: made again when the ground changes)
 const FLAT = /^(build:slab|mark:|water:|effect:(campfire|fountain)$)/;                              // lies on the ground: grass and plants keep off it
 
@@ -100,7 +102,9 @@ export function createScene(E, store) {
       };
       ground = T.flat ? E.flatGround({ size, cell: Math.max(2, Math.round(size / 80)), color }) : yield* E.shapingGround(lie = { terrain: T, color, water: w, breaks: breakers(), kind: g.type, snow: T.land === 'peaks' ? [T.relief * 1.4, T.relief * 0.28] : g.snowLine > 0 ? [g.snowLine, 2.5] : null }); if (cover) E.surfaces.cover(ground.mesh, g.surface, 'land');
       ground.key = key;
-    }
+      // (what gives way lies over it: not on slabs and floors, and not where water stands)
+      E.softly.lay(g.soft === 'none' || !g.soft ? null : g.soft, (g.softDeep || 0) / 100, { heightAt: T.heightAt, color: (x, z, h) => color(x, z, h, T.flat ? 1 : T.normalAt?.(x, z, 0.5)?.[1] ?? 1), keep: (x, z) => clamp((outside(rects, x, z) - 0.02) / 0.35, 0, 1) * (W == null ? 1 : clamp((T.heightAt(x, z) - W - 0.02) / 0.2, 0, 1)), ref: cover ? g.surface : null });
+    } else E.softly.lay(null);
     // (no grass on a processor: tens of thousands of tufts are more than it can draw)
     const want = g.type === 'meadow' && (!cover || cover.grows) && !bladed() ? Math.round(g.grass * (E.SOFT ? 0 : E.LOW ? 0.35 : 1)) : 0, dry = (x, z) => T.water == null || T.heightAt(x, z) > T.water + 0.25 + (w?.height || 0) * 1.1 + (T.sand || 0);
     if (want > 0) { const gr = scatterGrass(want, { half: Math.min(g.size / 2, 46), tall: g.grassTall ?? 1, heightAt: T.heightAt, keep: (x, z) => outside(rects, x, z) > 0.35 && dry(x, z) && (T.flat || T.normalAt(x, z)[1] > 0.8) }); E.grass(gr.data, gr.count); } else E.grass(new Float32Array(9), 0);
@@ -143,6 +147,10 @@ export function createScene(E, store) {
   E.onPlanted = () => stand();      // (a grown tree has come: its shade is asked for now)
   // who is on foot, on wheels, or lying in it
   const treading = () => { tread.begin(); const at = S.heightAt; for (const n of S.nodes.values()) { const H = n.hero || n.fig; if (H) { if (!H.hidden && !H.steed && !H.riding) tread.walker(H, at); continue; } const ent = n.ent; if (!ent) continue; if (S.mode === 'edit') { if (store.get(n.id)?.body === 'dynamic') tread.thing(ent, at, true); } else { const car = S.game?.things.get(n.id)?.car; if (car?.wheels && !car.boat) ent.wheels ||= car.wheels.map((q) => q.at); tread.thing(ent, at); } } for (const e of shots) if (!e.fixed) tread.thing(e, at); };
+  // ground that gives way (render/softly.js): the same who tread the grass down leave their marks in it
+  const sinking = (dt) => { const F = E.softly, at = S.heightAt; for (const n of S.nodes.values()) { const H = n.hero || n.fig; if (H) { if (!H.hidden && !H.riding && H.x != null) F.walker(n.id, H); continue; } const ent = n.ent; if (!ent || ent.fixed) continue; const car = S.game?.things.get(n.id)?.car; if (car?.wheels && !car.boat) ent.wheels ||= car.wheels.map((q) => q.at); F.thing(n.id, ent, at); } const l = doc().settings.look; F.tick(dt, cam.tx, cam.tz, l.weather === 'snow' ? 1 : 0); };
+  // what a cloth laid over things comes to lie on: whatever stands within its reach, and is not cloth itself
+  const underIt = (c) => store.list().filter((e) => e !== c && e.id !== c.id && !e.hidden && e.kind !== 'shape:throw' && !/^(figure|animal|creature|effect|water|mark|tree|nature|set):/.test(e.kind) && Math.hypot(e.pos[0] - c.pos[0], e.pos[2] - c.pos[2]) < 14).map((e) => ({ def: S.nodes.get(e.id)?.ent?.def || (KIT[e.kind] && e.kind !== 'math:shape' ? KIT[e.kind].make(worn(e.p, E.assets.manifest.materials, doc().materials).p, {}).def : E.assets.def(e.kind.replace(/^asset:/, ''))), pos: e.pos, quat: eulerQuat(e.rot), scale: e.scale || 1 })).filter((q) => q.def?.collider);
   // the dark under people and things, where the picture has no ambient occlusion of its own (render/underfoot.js): under what stands still (paving and kerbs do not count), laid once; under the rest, every frame
   const DOWN = [0, -1, 0], floorAt = (x, y, z) => { const d = E.P.wall([x, y, z], DOWN, 1.1); return d === null ? null : y - d; }; let patched = 0;      // (patched: when what stands still was last laid, by the things there were)
   const underStill = () => { if (!E.underfoot.on) { patched = 0; return; } if (patched === S.nodes.size + 1) return; patched = S.nodes.size + 1; const T = S.terrain, h = S.heightAt, flat = !T || T.flat;
@@ -179,7 +187,7 @@ export function createScene(E, store) {
     const quat = eulerQuat(e.rot), body = S.mode === 'edit' ? (e.body === 'none' ? 'none' : 'fixed') : e.body, yaw = e.rot[1] * RAD, node = { id: e.id, kind: e.kind };
     if (e.kind.startsWith('asset:')) node.ent = E.spawn(e.kind.slice(6), { def: drivenDef(E.assets.def(e.kind.slice(6)), e), pos: e.pos, quat, scale: e.scale, body, sleeping: true, name: e.name, paint: e.p?.paint }), seatIn(node, e);
     else if (KIT[e.kind]) {
-      const w = worn(e.p, E.assets.manifest.materials, doc().materials), ctx = { ...spreadCtx(e, S.rects || [], S.terrain), ...troddenOf(e, doc().groom) }; if (PLANTED.test(e.kind) && grownOnes()) { const look = doc().settings.look, at = e.kind === 'nature:belt' ? null : e.pos; ctx.grown = (name, x, z, size, k = 0) => { const t = insteadOf(name, x + (at ? at[0] + k * 0.37 : 0), z + (at ? at[2] : 0), { size, look, few: E.LOW || E.SOFT }); t.pos = [x, 0, z]; return t; }; } ctx.blades = bladed();
+      const w = worn(e.p, E.assets.manifest.materials, doc().materials), ctx = { ...spreadCtx(e, S.rects || [], S.terrain), ...troddenOf(e, doc().groom) }; if (PLANTED.test(e.kind) && grownOnes()) { const look = doc().settings.look, at = e.kind === 'nature:belt' ? null : e.pos; ctx.grown = (name, x, z, size, k = 0) => { const t = insteadOf(name, x + (at ? at[0] + k * 0.37 : 0), z + (at ? at[2] : 0), { size, look, few: E.LOW || E.SOFT }); t.pos = [x, 0, z]; return t; }; } ctx.blades = bladed(); if (e.kind === 'shape:throw') ctx.under = () => ({ at: e.pos, yaw: e.rot[1] * RAD, floor: S.terrain ? (x, z) => S.terrain.heightAt(x, z) : (x, z) => Math.min(e.pos[1], 0), pieces: piecesOf(underIt(e)) });
       const made = KIT[e.kind].make(w.p, ctx);      // a belt of trees follows the ground and keeps off slabs and out of water
       if (made.build && e.c?.dressing) made.build.dressing = true;      // (so that the switch for dressing knows it: build/draw.js)
       if (made.trees && !made.mesh.count) node.ent = E.grow(made.trees, { def: made.def, pos: e.pos, quat, body, kind: e.kind, name: e.name, sleeping: true, loose: e.body === 'dynamic' }); else node.ent = E.make(made, { pos: e.pos, quat, body, kind: e.kind, name: e.name, sleeping: true, loose: e.body === 'dynamic', wear: w.ref ? { ref: w.ref, form: FORM[e.kind], loose: e.body === 'dynamic', lying: KIT[e.kind].mode === 3, seed: e.id } : null }); if (made.trees && !node.ent.trees) E.growOn(node.ent, made.trees); node.flat = FLAT.test(e.kind) || e.kind.startsWith('build:'); if (made.def?.seat) seatIn(node, e);
@@ -240,8 +248,8 @@ export function createScene(E, store) {
     const above = live.sky(skyLook(s)); Object.assign(E.look, above);      // (the world's own air, and clouds with depth, or none; and what rain or snow brings with it)
     if (S.mode === 'edit' || all) E.setHour(s.hour, true);
     const k = s.look, st = styleLook(k.style, k.styleAmount);      // (the world's creative style, as amounts the engine understands)
-    Object.assign(E.look, { fog: k.fog, dof: S.mode === 'edit' ? 0 : k.dof, bloom: k.bloom, autumn: k.autumn, snow: k.snow, living: k.living || 0, blossom: k.blossom, turning: live.on(), mist: live.mist(k.mist), mistTop: k.mistTop, mistBase: k.mistBase || 0, mistWide: k.mistWide || 5.3, mistDrift: k.mistDrift, reach: k.reach || 0, most: k.phone || 0, sway: k.wind ?? 1, clouds: k.clouds ?? 0.38, ranges: k.ranges || 0, sunHaze: k.sunHaze || 0, hazeLight: k.hazeLight ?? 1, hazeHigh: k.hazeHigh || 0, canopy: k.canopy || 0, shadowReach: k.shadowFar || null, ink: st.ink, line: st.line, band: st.band, bands: st.bands, paint: st.paint, halftone: st.halftone, paper: st.paper, twos: st.twos, shafts: k.shafts || 0, tone: k.tone, exposure: k.exposure, envGain: k.skyLight, keyGain: k.keyLight, lampGain: k.lampLight,
-      petals: k.petals ?? 1, motion: k.motion || 0, shutter: S.mode !== 'edit', ...gradeOf(k, st), ...(above.fog != null ? { fog: above.fog } : {}) });
+    Object.assign(E.look, { fog: k.fog, dof: S.mode === 'edit' ? 0 : k.dof, bloom: k.bloom, autumn: k.autumn, snow: k.snow, living: k.living || 0, blossom: k.blossom, turning: live.on(), mist: live.mist(k.mist), mistTop: k.mistTop, mistBase: k.mistBase || 0, mistWide: k.mistWide || 5.3, mistDrift: k.mistDrift, reach: k.reach || 0, most: k.phone || 0, sway: k.wind ?? 1, clouds: k.clouds ?? 0.38, ranges: k.ranges || 0, sunHaze: k.sunHaze || 0, hazeLight: k.hazeLight ?? 1, hazeHigh: k.hazeHigh || 0, canopy: k.canopy || 0, shadowReach: k.shadowFar || null, ink: st.ink, line: st.line, band: st.band, bands: st.bands, paint: st.paint, halftone: st.halftone, paper: st.paper, twos: st.twos, shafts: k.shafts || 0, tone: k.tone, exposure: k.exposure, envGain: k.skyLight, keyGain: k.keyLight, lampGain: k.lampLight, nights: k.nights || 0,
+      petals: k.petals ?? 1, motion: k.motion || 0, lens: k.lens || 0, halation: k.halation || 0, hand: less ? 0 : k.hand || 0, shutter: S.mode !== 'edit', ...gradeOf(k, st), ...(above.fog != null ? { fog: above.fog } : {}) });
     if (E.LOW && !!k.phone !== !!thrifty) { thrifty = !!k.phone; E.crowd.cut = thrifty ? 96 : null; E.crowd.shadeCut = thrifty ? 32 : null; }      // (what stands still is laid together in squares of that size, so that on a phone what is behind one's back is not drawn, nor what the shadows' map does not reach: render/purse.js)
     if (E.meadow?.on) regrass(all);
     E.P.setGravity(s.gravity); applyRig(); if (S.mode === 'edit' && !E.physics.here(engineOf())) E.physics.fetch(engineOf()).then(arrived); life.settings(k, live.over(), live.falls());
@@ -409,6 +417,7 @@ export function createScene(E, store) {
 
   // ------------------------------------------------------------------------------------------------ following the document
   const afresh = new Set();      // things that follow the ground and have been moved
+  let relay = 0;      // (when the cloths that lie over things are to be laid again)
   let lampsDirty = true;      // which things give light has changed: the list is made again before the next frame
   store.on((ch) => { E.wake(); lampsDirty = true;      // (engine.js, 'a still picture sharpens': a change to the world is drawn at once)
     if (ch.all) { S.selected = null; put('edit', 'world'); S.on.select?.(null); tidy(false); return; }
@@ -442,6 +451,8 @@ export function createScene(E, store) {
       else if (root === 'scale' || root === 'p' || root === 'body') { rebuild(op.id); trimSurfaces(4000); if (FLAT.test(e.kind) || e.kind.startsWith('build:') || KIT[e.kind]?.follows) groundDirty = true; }
     }
     if (ground && lie && !groundDirty && (E.sea?.breaks || hasBreaks(doc())) && ch.ops.some((o) => o.id !== 'world' && isBreak(store.get(o.id)?.kind || o.entity?.kind || KIND))) fill();      // (a line of breaking waves came, went or was moved)
+    // (what stands under a cloth was moved, or the cloth itself: it is laid again once the hand rests)
+    if (ch.ops.some((o) => o.id !== 'world' && !/^(c|name|locked)\b/.test(String(o.path || ''))) && [...S.nodes.values()].some((n) => n.kind === 'shape:throw')) relay = performance.now() + 320;
     patched = 0; if (groundDirty) dirtyAt = performance.now(); else if (E.meadow?.on) stand();
   });
 
@@ -565,7 +576,7 @@ export function createScene(E, store) {
   function lightList() {
     const out = [];
     for (const n of S.nodes.values()) {
-      const e = store.get(n.id), c = e?.c?.light; if (!c) continue; const own = n.ent?.def?.light, size = S.sizeOf(n.id), up = c.up || 0, T = () => S.game?.things.get(n.id);
+      const e = store.get(n.id), c = e?.c?.light; if (!c) { if (e && !e.hidden && n.ent?.node && !n.ent.set) for (const q of glowsOf(n.ent.node)) { const v = [0, 0, 0], k = Math.min(1, q.area / 0.6); out.push({ cheap: true, color: null, linear: q.color, strength: 1.5 + 4.5 * k, range: 5 + 3.5 * k, flicker: 0, dusk: true, at() { const m = n.ent.node.matrixWorld.elements, [x, y, z] = q.at; for (let i = 0; i < 3; i++) v[i] = m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12]; return v; }, on: () => { const t = S.game?.things.get(n.id); return !t || !t.gone; } }); } continue; } const own = n.ent?.def?.light, size = S.sizeOf(n.id), up = c.up || 0, T = () => S.game?.things.get(n.id);
       const local = own ? [own.at[0], own.at[1] + up, own.at[2]] : [0, (n.fig || n.hero ? size[1] : size[1] * 0.75) + up, 0], v = [0, 0, 0];
       const f = { color: c.color, strength: c.strength, range: c.range, flicker: c.flicker, dusk: c.when === 'at dusk',
         at() {
@@ -686,8 +697,9 @@ export function createScene(E, store) {
   }
   S.marks = () => ({ bolts: flying.filter((m) => m.visible).length, ring: wall.on, mark: markDot.visible, turn: { ground: !!onGround.mesh, up: !!onGround.rings.up?.visible, meant: !!onGround.rings.meant?.visible } });      // what of a fight is being drawn just now (for whoever checks it)
   E.onDraw((dt) => {
+    if (relay && performance.now() > relay && S.mode === 'edit') { relay = 0; for (const n of [...S.nodes.values()]) if (n.kind === 'shape:throw') rebuild(n.id); }
     if (doc().settings.look.sky === 'photo' || S.photo) applyRig();
-    for (const n of S.nodes.values()) { n.fig?.draw(dt); n.hero?.draw(dt); n.rig?.rigUp(); n.driver?.draw(dt); } afloat(); if (E.meadow?.on && !E.paused && E.tech.on('trodden')) treading(); underMoving();
+    for (const n of S.nodes.values()) { n.fig?.draw(dt); n.hero?.draw(dt); n.rig?.rigUp(); n.driver?.draw(dt); } afloat(); if (E.meadow?.on && !E.paused && E.tech.on('trodden')) treading(); if (E.softly.on) sinking(E.paused ? 0 : dt); underMoving();
     aimDots(S.mode === 'play' && S.game ? S.game.aim() : null); fightMarks(); turnMarks(); if (S.mode === 'play') { S.sound?.frame(dt); E.stir(); }      // (a game being played is something happening: engine.js, 'a still picture sharpens')
     const h = S.handles(); for (const k in G) G[k].visible = false; if (!h) return;
     G.ring.visible = true; G.ring.position.set(h.center[0], h.center[1] + 0.014, h.center[2]); G.ring.scale.set(h.r, 1, h.r);

@@ -5,7 +5,7 @@ The studio edits it by hand or through chat with Claude, a fixed runtime plays i
 with three.js on WebGPU (WebGL 2 where there is none), physics by Rapier, real-world models from NVIDIA's SimReady dataset,
 people and places lifted from Kawabe.
 
-## The models and pictures are not in this branch
+## The models and pictures are not in the repository
 
 `assets/` here holds only the catalogue, the material blocks and the licences. The rest (models, surfaces, baked places, people: about 275 MB) is kept
 apart, in *Arcadia assets.zip*: it unpacks into a folder called `arcadia`. Put what is in

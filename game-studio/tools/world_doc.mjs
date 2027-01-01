@@ -129,6 +129,16 @@ ${EZ_FIELDS.map(([p, name, lo, hi, , unit]) => `| \`${p}\` | ${name}${unit ? ` (
 \`sky\` holds one, set whole: \`{ name, by, image, sun: { dir, color, strength }, fog, night }\`, where \`image\` is a JPEG of the whole sky without its sun, coded (\`engine/haven/hdr.js\`). The studio makes it
 from an \`.hdr\`. \`settings.look.sky\` "photo" lights the world by it, \`settings.look.skyTurn\` turns it; \`null\` takes it away, and the hour lights the world again. \`docs/HAVEN.md\` says more.
 
+## A country round it
+
+Soft air, mountains, woods in layers, worn ways: ordinary settings and a few \`tree:wood\` things, laid in one step by \`lay(doc, { season, ways, woods, open })\` (\`engine/surround.js\`), by the studio's Land and water, by the chat's \`build\` tool
+(\`do: "country"\`) and by \`arcadia_country\`. \`look.nights\` (0 to 2) makes nights one can see in. \`docs/COUNTRY.md\` says more.
+
+## Ground that gives way, and cloth laid over things
+
+\`settings.ground.soft\` "snow", "sand", "clay" or "mud" lets feet, wheels and things leave marks (\`ground.softDeep\`: how deep, in centimetres; 0 is the usual). \`shape:throw\` is a cloth that is
+dropped over whatever stands at its place and keeps the folds. \`look.lens\`, \`look.halation\` and \`look.hand\` make the camera less than perfect. \`docs/SOFT.md\` says more.
+
 ## Goals
 
 \`settings.game.goal\` is one of:

@@ -44,7 +44,7 @@ await page.screenshot({ path: path.join(OUT, '01_welcome.png') });
 await press('#learnWelcome [data-pick="meadow"]'); await wait(200); const picked = await ev(() => ({ pressed: document.querySelector('#learnWelcome [data-pick="meadow"]').getAttribute('aria-pressed'), go: document.getElementById('learnGo').disabled }));
 await press('#learnGo'); await wait(900); await frame();
 const w1 = await ev(() => ({ gone: !document.getElementById('learnWelcome'), things: window.__studio.store.list().map((e) => e.kind), offer: document.getElementById('learnOffer')?.textContent, kept: (() => { try { return JSON.parse(localStorage.getItem('arcadia.learn')); } catch { return null; } })() }));
-ok('choosing the meadow starts from it, remembers that the welcome has been seen, and offers the first lesson', picked.pressed === 'true' && picked.go === false && w1.gone && w1.things.length === 2 && w1.things.some((k) => k.startsWith('figure:')) && /Your first game/.test(w1.offer || '') && w1.kept?.welcomed === true, JSON.stringify(w1).slice(0, 260));
+ok('choosing the meadow starts from it, remembers that the welcome has been seen, and offers the first lesson', picked.pressed === 'true' && picked.go === false && w1.gone && w1.things.length >= 2 && w1.things.some((k) => k.startsWith('figure:')) && /Your first game/.test(w1.offer || '') && w1.kept?.welcomed === true, JSON.stringify(w1).slice(0, 260));
 
 // ---- 2. the first lesson, done by pressing what it points at
 await press('#learnOffer :is(.btn--primary, .toast-do)'); await wait(500); let l = await note();

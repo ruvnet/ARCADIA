@@ -24,7 +24,7 @@ const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 
 export const KEY_SHADOW_ONLY = 4, MOVING_SHADOW = 5, LAMP_LAYER = 10;      // (5: one merged mesh for a figure that is drawn in many: every light that throws shadows looks at it, the picture does not)
 
 export function createSky(renderer, scene, U, o = {}) {
-  const S = { night: 0, dusk: 0, dir: [0.5, 0.7, 0.4], gain: uniform(o.gain ?? 0.05), envEvery: o.envEvery ?? 0.25, envSize: o.envSize ?? 128 };
+  const S = { night: 0, dusk: 0, dir: [0.5, 0.7, 0.4], gain: o.gain ?? 0.05, envEvery: o.envEvery ?? 0.25, envSize: o.envSize ?? 128 };
 
   // ---- the dome: three's atmosphere by day, a deep gradient with stars and a moon by night ----
   const dome = new SkyMesh(); dome.scale.setScalar(4000); dome.frustumCulled = false; dome.userData.unmirrored = true; dome.renderOrder = 100;      // (after everything solid: only what is still open is painted. The farthest ranges come after it, and what can be seen through comes after those)
@@ -53,6 +53,7 @@ export function createSky(renderer, scene, U, o = {}) {
       s.addAssign(vec3(0.85, 0.92, 1.0).mul(smoothstep(0, max(px.mul(1.4), 0.006), length(rel.add(way.mul(along)))).oneMinus()).mul(along.div(0.24).oneMinus()).mul(sin(u.mul(Math.PI))).mul(3.5)); });
     return s;
   });
+  const clockGain = uniform(o.gain ?? 0.05);      // (the clock's own sky, always the same: S.gain is what the air of this hour asks for, and a shader that reads it is made for that hour only)
   const nightSky = Fn(() => {
     const d = normalize(positionWorld.sub(cameraPosition)), up = smoothstep(-0.02, 0.6, d.y);
     const base = mix(vec3(0.012, 0.018, 0.04), vec3(0.002, 0.004, 0.014), up);
@@ -74,7 +75,7 @@ export function createSky(renderer, scene, U, o = {}) {
   const lost = (d) => max(exp(max(d.y, 0).mul(hazeRise)).mul(hazeBand).mul(smoothstep(0.0, 0.0025, fogDensity)), lid(d));
   // (stars and the hour's fire are worked out only while there are any)
   const domeColor = (node, stars) => Fn(() => {
-    const d = normalize(positionWorld.sub(cameraPosition)), c = nodeObject(node).rgb.mul(S.gain).mul(float(1).sub(nightU.mul(0.985))).toVar();
+    const d = normalize(positionWorld.sub(cameraPosition)), c = nodeObject(node).rgb.mul(clockGain).mul(float(1).sub(nightU.mul(0.985))).toVar();
     If(duskU.greaterThan(0.0005), () => { c.addAssign(duskSky().mul(duskU)); }); if (!stars) c.addAssign(vec3(0.004, 0.007, 0.018).mul(nightU)); else If(nightU.greaterThan(0.0005), () => { c.addAssign(nightSky().mul(nightU)); });
     return vec4(mix(c, fogColor, lost(d)), 1);
   })();
@@ -295,6 +296,8 @@ export function createSky(renderer, scene, U, o = {}) {
     if (aired) { airLight(look, el, moon); if (S.eye) dome.position.set(S.eye[0], S.eye[1], S.eye[2]); }
     { const t = through(S.dir[1], fogDensity.value); if (t < 0.999) { sun.intensity *= 0.12 + 0.88 * t; fogSun.value.multiplyScalar(t); } }      // (little of the sun comes through thick fog, and no shadow is hard in it)
     underCloud(look, moon);
+    // nights one can see in (look.nights): the moon is brighter, the haze takes its blue, and the eye opens wider
+    if (look.nights > 0 && S.night > 0) { const n = look.nights * S.night; if (moon) { sun.intensity *= 1 + 1.6 * n; const c = sun.color, k = Math.min(1, n); c.setRGB(c.r + (0.36 - c.r) * k, c.g + (0.50 - c.g) * k, c.b); } { const c = fill.color, k = Math.min(1, n) * 0.6; c.setRGB(c.r + (0.16 - c.r) * k, c.g + (0.20 - c.g) * k, c.b + (0.52 - c.b) * k); } S.exposure *= 1 + 0.75 * n; const f = fogColor.value; f.setRGB(f.r * (1 + 0.7 * n), f.g * (1 + 1.5 * n), f.b * (1 + 1.3 * n)); }
     scene.environmentIntensity = look.envIntensity ?? 1;
     // the sky's own light is remade when the sun has moved enough to see, and not too often
     if (v.distanceToSquared(envSun) > (aired && Math.abs(v.y) < 0.3 ? 0.00008 : 0.0006) && performance.now() - envAt > S.envEvery * 1000) remakeEnv(v);      // (through the world's own air a low sun changes everything within a degree)

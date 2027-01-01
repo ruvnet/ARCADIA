@@ -15,6 +15,7 @@ import { CREATURES } from './creatures/kinds.js';
 import { ROAD } from './roadkit.js';
 import { YARD } from './animal/yard.js';
 import { SOFT } from './soft/kinds.js';
+import { piecesOf, settle, sheet } from './drape.js';
 import { BUILDINGS } from './build/kinds.js';
 import { BREAKS } from './surf/kinds.js';
 import { MATHS } from './field/kit.js';
@@ -46,6 +47,10 @@ export const KIT = {
   'shape:box': { label: 'Box', group: 'Shapes', body: 'dynamic', params: { size: f.size3([1, 1, 1]), color: f.color([0.74, 0.70, 0.62]), mat: f.mat() },
     make(p) { const [w, h, d] = p.size, mb = begin(p.mat); mb.ao = 0.12; mb.box(0, h / 2, 0, w, h, d, p.color);
       return { mesh: mb.finish(), def: phys('Box', [w, h, d], w * h * d, p.mat, { type: 'box', half: [w / 2, h / 2, d / 2], center: [0, h / 2, 0] }) }; } },
+  // a cloth let fall over whatever stands under it (drape.js). ctx.under: the pieces there are, where it hangs over them and which way it is turned; without that it lies over a stool of its own
+  'shape:throw': { label: 'Cloth laid over', group: 'Shapes', body: 'none', params: { size: { t: 'vec2', d: [1.8, 1.8], min: 0.3, max: 8, step: 0.05, unit: 'm' }, stiff: f.num(0.16, 0.02, 0.9, 0.02), color: f.color([0.72, 0.66, 0.54]), mat: f.mat('plain') },
+    make(p, ctx) { const U = ctx?.under?.() || { at: [0, 0, 0], yaw: 0, pieces: piecesOf([{ def: { collider: { type: 'cylinder', axis: 'y', halfHeight: 0.31, radius: 0.27, center: [0, 0.31, 0] } }, pos: [0, 0, 0], quat: { x: 0, y: 0, z: 0, w: 1 } }]) }, S = settle({ size: p.size, stiff: p.stiff, ...U }), mb = begin(p.mat); sheet(mb, S, p.color); const h = Math.max(0.05, S.high - S.low);
+      return { mesh: mb.finish(), leaf: false, def: phys('Cloth laid over', [p.size[0], Math.max(0.05, S.high), p.size[1]], p.size[0] * p.size[1] * 0.002, p.mat, { type: 'box', half: [p.size[0] * 0.3, h / 2, p.size[1] * 0.3], center: [0, S.low + h / 2, 0] }) }; } },
   'shape:ball': { label: 'Ball', group: 'Shapes', body: 'dynamic', params: { radius: f.num(0.5, 0.03, 50, 0.05, 'm'), color: f.color([0.85, 0.36, 0.26]), mat: f.mat('rubber') },
     make(p) { const r = p.radius, mb = begin(p.mat); const fine = MATERIALS[p.mat]?.id === DRESSED; mb.ball(0, r, 0, r, r, r, p.color, mb.sw, fine ? 24 : 10, fine ? 44 : 18);      // (one that wears a surface is looked at closely: rounder)
       return { mesh: mb.finish(), def: phys('Ball', [2 * r, 2 * r, 2 * r], 4.18879 * r * r * r, p.mat, { type: 'ball', radius: r, center: [0, r, 0] }) }; } },

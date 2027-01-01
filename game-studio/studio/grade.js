@@ -68,7 +68,7 @@ export function gradeSection({ save = null } = {}) {
     return box;
   }
   return { id: 'grade', tab: 'look', legend: 'Colour grade', first: true, hint: (s) => { const n = nowGrade(s.look); return n && n !== 'clean' ? `${GRADES[n].label}. ${GRADES[n].note}. The controls below start from there.` : 'What is done to the colours once the picture is taken. Start from a finished look, or turn the wheels.'; },
-    keys: ['look.exposure', 'look.tone', 'look.warmth', 'look.tint', 'look.contrast', 'look.saturation', 'look.vibrance', 'look.split', 'look.fade', 'look.vignette', 'look.grain'], extra, tail: (s) => (s.look.lut ? ['look.lutMix'] : []) };
+    keys: ['look.exposure', 'look.tone', 'look.warmth', 'look.tint', 'look.contrast', 'look.saturation', 'look.vibrance', 'look.split', 'look.fade', 'look.vignette', 'look.grain', 'look.lens', 'look.halation', 'look.hand'], extra, tail: (s) => (s.look.lut ? ['look.lutMix'] : []) };
 }
 // what the lens and the shutter do: beside the grade, because they are chosen by the same eye
 export const lensSection = { id: 'lens', tab: 'look', legend: 'Lens and shutter', keys: ['look.motion', 'look.bloom', 'look.dof'], hint: 'Motion blur is seen in play: 0.5 is a film camera. A person who has asked their device for less motion does not get it.' };
