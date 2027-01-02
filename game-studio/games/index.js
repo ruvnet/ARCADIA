@@ -33,6 +33,7 @@ import { keeperWorld } from './keeper/world.js';
 import { lockWorld } from './lock/world.js';
 import { nightWorld } from './night/world.js';
 import { straitWorld } from './strait/world.js';
+import { lifeboatWorld } from './lifeboat/world.js';
 import { surfWorld } from './surf/world.js';
 import { pointWorld, reefWorld, townWorld, duskWorld, bankWorld, coveWorld } from './surf/places.js';
 import { koiWorld } from './koi/world.js';
@@ -64,6 +65,7 @@ export const TEMPLATES = [
   { id: 'bank', name: 'Thunder bank', kind: 'game', blurb: 'Waves as high as a house, far out over a bank on a cold bright morning, and a ski to tow you in: nobody paddles into these. Hold the rope as the set comes, let go as the wave lifts you, and stay ahead of it. Four minutes; your best two waves count.', make: bankWorld, bot: 'surfer', goals: 5 },
   { id: 'dusk', name: 'Last light', kind: 'game', blurb: 'Low, slow rollers as the sun goes down behind the land, a long board, and a fire on the beach. Four minutes, long rides, and nothing to hurry for.', make: duskWorld, bot: 'surfer', goals: 5 },
   { id: 'strait', name: 'The strait', kind: 'game', blurb: 'Sail a small boat round a channel between two islands, through the gates and past the rocks, against two others. Late light, real waves.', make: straitWorld, bot: 'driver' },
+  { id: 'lifeboat', name: 'Lifeboat', kind: 'game', blurb: 'A gale, a ship on the rocks, and her people in five rafts on the far side of an island. Take the lifeboat out round the head, steer for the orange smoke, and bring them all home.', make: lifeboatWorld, bot: 'skipper' },
   { id: 'pasture', name: 'The high pasture', kind: 'game', blurb: 'Tall summer grass that parts as you walk, a mown path to a hut, a stream. A girl has lost three things in it, and where she ran it still lies flat.', make: pastureWorld, bot: 'quester' },
   { id: 'paddock', name: 'The paddock', kind: 'game', blurb: 'A bay horse, a ring with six low fences and a clock. Mount, find your pace, and jump the round; then gallop out over the open land.', make: paddockWorld, bot: 'rider' },
   { id: 'teahouse', name: 'The tea house', kind: 'game', blurb: 'You are asked to tea: down a lane of townhouses, over a red bridge, through a garden gate. Every house was built by rules.', make: teahouseWorld, bot: 'quester' },
@@ -101,7 +103,7 @@ export const TEMPLATES = [
 // What grows in each: blades and grown trees (engine/grass, engine/grow), by the mixture that suits the place. mix, tall and season as in settings.ground. (A world that
 // says for itself how its ground is grown, such as the high pasture, is left as it is; nobody's own worlds are touched: this is only what these are made with.)
 const GREEN = {
-  arboretum: ['lawn', 1.1], samples: ['lawn', 1.2],  yard: ['meadow', 0.8], rings: ['pasture', 1.4], strait: ['alpine', 1.6], paddock: ['pasture', 0.9], depot: ['pasture', 1.2], workshop: ['lawn', 1.6], sling: ['lawn', 1.8], arena: ['pasture', 1.1], settle: ['pasture', 0.8], hamlet: ['pasture', 1.3],
+  arboretum: ['lawn', 1.1], samples: ['lawn', 1.2],  yard: ['meadow', 0.8], rings: ['pasture', 1.4], strait: ['alpine', 1.6], lifeboat: ['alpine', 1.3], paddock: ['pasture', 0.9], depot: ['pasture', 1.2], workshop: ['lawn', 1.6], sling: ['lawn', 1.8], arena: ['pasture', 1.1], settle: ['pasture', 0.8], hamlet: ['pasture', 1.3],
   keeper: ['meadow', 0.75], lock: ['meadow', 0.7], night: ['meadow', 0.8], koi: ['lawn', 1.5], teahouse: ['lawn', 1.2], mat: ['lawn', 1.3], grove: ['pasture', 1.3], overlook: ['alpine', 1.7], tumble: ['pasture', 1.2], meadow: ['meadow', 1], slab: ['meadow', 0.9],
 };
 for (const t of TEMPLATES) if (GREEN[t.id]) { const { make } = t, [mix, tall] = GREEN[t.id]; t.make = (cat) => { const doc = make(cat), s = doc.settings; if (s.look.grass !== 'blades') { s.look.grass = 'blades'; s.ground.mix = mix; s.ground.grassTall = tall; s.ground.grass = Math.max(s.ground.grass, 24000); } s.look.trees = 'grown'; return doc; }; }
@@ -117,6 +119,7 @@ const ROAD = { 'look.fog': 0.0022, 'look.mist': 0, 'look.contrast': 1.1, 'look.k
 // at sea: the sky's own light, far coasts, no mist; what was sown and how the land is grown stays as it is
 const SEA = (hour, more = {}) => ({ season: 'summer', woods: false, keep: ['ground.season', 'look.trees', 'look.grass', 'look.autumn', 'look.snow'], set: { 'look.fog': 0.0016, 'look.mist': 0, 'look.ranges': 0.6, 'look.airHaze': 2.2, 'look.keyLight': 1.7, 'look.skyLight': 1.3, 'look.exposure': 1.05, 'look.contrast': 1.06, 'look.warmth': 0.08, 'look.vibrance': 0.22, hour, ...more } });
 const ROUND = {
+  lifeboat: SEA(17.3, { 'look.ranges': 0, 'look.airHaze': 4, 'look.fog': 0.0022, 'look.keyLight': 1.9 }),
   arena: { season: 'summer', open: 62, seed: 5 }, keeper: { season: 'autumn', open: 40, seed: 7 }, lock: { season: 'spring', open: 38, seed: 8 }, mat: { season: 'autumn', open: 34, seed: 12 }, meadow: { season: 'spring', open: 34, seed: 2 }, night: { season: 'summer', open: 34, seed: 6, set: { 'look.lampLight': 1.05 } },
   festival: { season: 'summer', open: 40, seed: 4, set: { 'look.nights': 0.45, 'look.lampLight': 0.9, 'look.exposure': 1 } }, paddock: { season: 'summer', open: 95, wide: 220, seed: 3 }, samples: { season: 'summer', open: 44, seed: 9, set: CLEAR }, slab: { season: 'spring', open: 36, seed: 11 }, sling: { season: 'autumn', open: 52, seed: 13, set: CLEAR }, yard: { season: 'summer', open: 58, seed: 14, set: CLEAR },
   workshop: { season: 'spring', open: 44, seed: 15 }, depot: { season: 'autumn', open: 62, seed: 16, set: CLEAR }, pasture: { season: 'summer', woods: false }, settle: { season: 'summer', woods: false }, tumble: { season: 'spring', woods: false }, kawabe: { season: 'spring', woods: false }, longroad: { season: 'summer', woods: false }, circuit: { season: 'summer', woods: false, set: CLEAR },
@@ -135,15 +138,15 @@ const LIVES = {
   pasture: [['sheep', 7, 20, 26], ['cow', 3, 28, -30], ['dog', 1, 7, -60], ['butterfly', 8, 9, 12], ['eagle', 1, 40, 0]], paddock: [['sheep', 7, 34, 40], ['cow', 3, 40, -44], ['dog', 1, 7, 60], ['crow', 5, 30, 0, { aloft: 0.8 }]], tumble: [['sheep', 6, 26, 34], ['hare', 3, 18, -34], ['dog', 1, 8, 62], ['butterfly', 8, 10, -12]],
   snowed: [['snowhare', 3, 14, 28], ['fox', 1, 22, -22], ['deer', 3, 32, 12], ['crow', 4, 30, -4, { aloft: 1 }]], drift: [['crow', 4, 30, -10, { aloft: 1 }], ['eagle', 1, 40, 10]], overlook: [['crow', 6, 26, 8, { aloft: 1 }]],
   longroad: [['sheep', 5, 26, -40], ['cow', 3, 34, 40]], circuit: [['crow', 5, 60, -20, { aloft: 1 }], ['eagle', 1, 80, 20]], pass: [['deer', 4, 26, 42], ['stag', 1, 40, -34], ['eagle', 1, 90, 5]], kestrel: [['gull', 7, 50, 20, { aloft: 1 }], ['sheep', 6, 34, 44], ['eagle', 1, 90, -10]], saltmarsh: [['gull', 8, 40, -14, { aloft: 1 }], ['crane', 5, 34, 36]],
-  strait: [['gull', 8, 40, 0, { aloft: 1 }]], rings: [['gull', 8, 50, -12, { aloft: 1 }]], dash: [['gull', 7, 30, 10, { aloft: 1 }], ['cat', 1, 7, 60]],
+  strait: [['gull', 8, 40, 0, { aloft: 1 }]], lifeboat: [['gull', 9, 46, 0, { aloft: 1 }]], rings: [['gull', 8, 50, -12, { aloft: 1 }]], dash: [['gull', 7, 30, 10, { aloft: 1 }], ['cat', 1, 7, 60]],
 };
 for (const t of TEMPLATES) if (ROUND[t.id]) { const { make } = t; t.make = (cat) => around(make(cat), cat, createStore, ROUND[t.id]); }
 for (const t of TEMPLATES) if (LIVES[t.id]) { const { make } = t; t.make = (cat) => inhabit(make(cat), cat, createStore, LIVES[t.id]); }
 export const template = (id) => TEMPLATES.find((t) => t.id === id);
 // What each is like to play, for the welcome's row of kinds (one can be of several), and in which release it came.
 export const SORTS = [['adventure', 'Adventure'], ['surf', 'Surf'], ['snow', 'Snow and air'], ['drive', 'Drive, sail, fly, ride'], ['fight', 'Fight'], ['build', 'Build and tinker'], ['calm', 'Calm']];      // (surf: the seven places of the surf game, which lead on to one another)
-const LIKE = { adventure: 'deep drift hamlet teahouse pasture keeper lock overlook koi grove alley flat dash longroad night', surf: 'surf dusk point town reef bank cove', snow: 'powder outrun warm snowed', drive: 'pass kestrel saltmarsh circuit longroad rings surf point reef town bank cove dusk strait paddock yard depot', fight: 'arena toll mat night flat keeper', build: 'samples arboretum settle workshop sling yard depot tumble meadow slab', calm: 'snowed arboretum endless grove koi teahouse pasture alley overlook dusk meadow festival' };
-const SINCE = { 'alpha 32': 'deep', 'alpha 31': 'powder outrun warm', 'alpha 30': 'night', 'alpha 29': 'pasture', 'alpha 28': 'hamlet', 'alpha 27': 'snowed', 'alpha 26': 'arboretum', 'alpha 25': 'drift endless samples' };      // (what the release at hand calls new on its first card)
+const LIKE = { adventure: 'lifeboat deep drift hamlet teahouse pasture keeper lock overlook koi grove alley flat dash longroad night', surf: 'surf dusk point town reef bank cove', snow: 'powder outrun warm snowed', drive: 'pass kestrel saltmarsh circuit longroad rings surf point reef town bank cove dusk lifeboat strait paddock yard depot', fight: 'arena toll mat night flat keeper', build: 'samples arboretum settle workshop sling yard depot tumble meadow slab', calm: 'snowed arboretum endless grove koi teahouse pasture alley overlook dusk meadow festival' };
+const SINCE = { 'alpha 34': 'lifeboat', 'alpha 32': 'deep', 'alpha 31': 'powder outrun warm', 'alpha 30': 'night', 'alpha 29': 'pasture', 'alpha 28': 'hamlet', 'alpha 27': 'snowed', 'alpha 26': 'arboretum', 'alpha 25': 'drift endless samples' };      // (what the release at hand calls new on its first card)
 SORTS.find(([id]) => id === 'surf').push(LIKE.surf.split(' '));      // (a third thing in a kind: the order its cards stand in, where that is not the order of the list above. The seven places stand as they lead on)
 for (const t of TEMPLATES) { t.like = SORTS.map(([id]) => id).filter((id) => LIKE[id].split(' ').includes(t.id)); t.since = Object.keys(SINCE).find((r) => SINCE[r].split(' ').includes(t.id)) || null; }
 // The light each has learnt (engine/light/learn.js, docs/LIGHT.md), taken from a file. To be taught again when a world is built otherwise

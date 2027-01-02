@@ -88,7 +88,7 @@ export function* carvingGround(E, T, o = {}) {
   // ---- how high the country is, for the maps: the mesh's own corners, so that nothing is asked of the filter twice
   const heightAt = (x, z) => { const d = Math.max(Math.abs(x), Math.abs(z)); if (d <= half || !rings.length) return T.heightAt(clamp(x, -half, half), clamp(z, -half, half)); const r = rings.find((q) => d <= q.outer) || rings[rings.length - 1], u = clamp((x + r.outer) / r.cell, 0, r.m - 1e-6), w = clamp((z + r.outer) / r.cell, 0, r.m - 1e-6), i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j, k = j * (r.m + 1) + i, y = r.y;
     return (y[k] * (1 - a) + y[k + 1] * a) * (1 - b) + (y[k + r.m + 1] * (1 - a) + y[k + r.m + 2] * a) * b; };
-  yield; const maps = createMaps(T, { heightAt, size: E.LOW ? 384 : 512, paint: (x, z, y, ny) => paint(x, z, y, ny, 0), shade: !cheap, shadeSize: 256 }); yield;
+  yield; const maps = createMaps(T, { heightAt, size: E.LOW ? 384 : 512, paint: (x, z, y, ny) => paint(x, z, y, ny, 0), shade: !cheap && !E.tight, shadeSize: 256 }); yield;
 
   const G = { maps, paint, heightAt, tris: f / 3, rings: rings.length, show: Object.fromEntries(PARTS.map((id) => [id, true])), off: '', light: () => {} };
   if (cheap) { G.mesh = new THREE.Mesh(geo, mats.ground); G.dispose = () => { maps.dispose(); }; return G; }
@@ -143,7 +143,7 @@ export function* carvingGround(E, T, o = {}) {
   if (crust) glitter(m2, U, cold);
   m2.aoNode = sky.mul(sky).mul(0.8).add(0.2).mul(bed.mul(-0.3).add(1));
   // (the sun's shadow maps end some tens of metres off; the shadow of the land itself does not)
-  m2.receivedShadowNode = (shadow) => shadow.mul(maps.lit());
+  m2.receivedShadowNode = (shadow) => (maps.lit ? shadow.mul(maps.lit()) : shadow);
   return m2; };
   G.material = material(G.off); G.mesh = new THREE.Mesh(geo, G.material); G.mesh.receiveShadow = true; G.mesh.castShadow = false; G.uniforms = u;
   G.lapUp = (h) => { lap.value = 0.06 + h; };

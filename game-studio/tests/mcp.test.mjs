@@ -183,7 +183,7 @@ test('stdio: a name that tries to leave the workspace is refused, and nothing is
   assert.equal(await Promise.race([stopped.then(() => 'answered'), sleep(700).then(() => 'silent')]), 'silent', 'a build that was cancelled is not answered'); assert.match(C.err.slice(errAt), /cancelled: tools\/call arcadia_build after \d+ ms \(the test stops a build half way\)/);
   assert.deepEqual(hidden(), [], 'nothing half made is left behind'); assert.equal(fs.readFileSync(marker, 'utf8'), 'the build that was there'); assert.ok(fs.existsSync(path.join(WS, 'builds/errand/build.json')), 'and the build that was there still stands');
   const rebuilt = await tool(C, 'arcadia_build', { world: lock, name: 'errand' }); assert.ok(rebuilt.files > 50); assert.ok(!fs.existsSync(marker), 'built again, the folder is replaced whole'); assert.deepEqual(hidden(), []);
-  assert.ok(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8').startsWith('# Arcadia'));
+  assert.ok(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8').includes('docs/images/banner.svg'));
 });
 test('stdio: apply is all or nothing, says what it had to fit, and undo and redo walk the history', async () => {
   const w = (await tool(C, 'arcadia_new_world', { template: 'meadow' })).world, n0 = (await tool(C, 'arcadia_look', { world: w })).things;

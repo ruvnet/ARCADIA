@@ -100,12 +100,33 @@ rubble or lush grass, ridges are pale and dry, gentle ground is turf, steep grou
 | `water.level` | 0 m | Higher or lower than the water usually lies in this land |
 | `water.float` | off | Loose things float in still water too. With waves they always do |
 
-The studio has a row of buttons that set the first few together, each one step of Undo: Still, Calm (2 cm), Lake (12 cm), Breeze (40 cm), Sea (1.1 m), Storm (3 m).
+| `water.sea` | `plain` | `plain`: the ten waves below. `wind`: all the waves that wind raises over open water (see *The sea that wind raises*) |
+| `water.spread` | 0.1 | In a wind's sea: how much its waves come from all sides, 0 to 1 |
+| `water.swell`, `water.swellLength`, `water.swellDirection` | 0 m, 90 m, 20° | In a wind's sea: long waves from a storm far away that run through it, how high, how long, and where to |
 
-**One description.** `waves.js` turns the settings into a table of ten trochoidal waves: each speck of water goes round in a circle, so that crests are sharp and troughs are
+The studio has a row of buttons that set the first few together, each one step of Undo: Still, Calm (2 cm), Lake (12 cm), Breeze (40 cm), Sea (1.1 m), Storm (3 m); and three seas of the other kind: Long swell, Open sea, Gale.
+
+**One description.** With `water.sea` at `plain`, `waves.js` turns the settings into a table of ten trochoidal waves: each speck of water goes round in a circle, so that crests are sharp and troughs are
 broad. The long ones run nearly with the wind, so crests are long and lie across it; only the short ones fan out. Each travels at the speed deep water gives a wave of its length.
 The shader raises the surface from that table and `heightAt(x, z, t)` answers from the same table. The first five waves carry the sea on every device and are all that
 things float on, so a race is the same race on a phone, on a desktop and in a check with no screen. In a river the water also goes somewhere, and what lies in it goes along. A picture at medium or better draws five more, shorter, a few centimetres high.
+
+### The sea that wind raises
+
+With `water.sea` at `wind` the same height, length, direction, choppiness and foam make another sea (`engine/land/ocean.js`, `swell.js`; ADR-055). Its methods are those of
+[NVIDIA WaveWorks](https://github.com/NVIDIA-RTX/WaveWorks) 2.2 (MIT, © 2026 NVIDIA Corporation), written again for a page.
+
+- **Waves.** About 2,300 of them, each as high as a wind over so much open water makes it (the JONSWAP spectrum), spread about the wind as they are at sea. A swell from far away may run through them. `windFor(height, length)` says what wind, over how much water, would raise such a sea.
+- **Four squares of water** hold them, each a 64 by 64 sheet that repeats: two large ones turned against each other, so that one does not see them repeat, one for the waves between, one for the small ones. A Fourier transform adds them up twenty times a second; from one to the next it is drawn across.
+- **One sea for everybody.** It is worked out by the processor as a function of the time alone. What floats asks the same sheets that the picture is made from, and the two agree to within about a hundredth of the sea's height. So a race is the same race on every device here too.
+- **Far off**, where many waves fall into one pixel, smaller copies of the sheets say how the water leans on the whole and how much the leans differ that can no longer be seen. That makes the sheen on the horizon.
+- **Foam stays.** Where the water is drawn together too far a crest breaks. That is written down on a sheet about the camera (144 m wide, 96 m on a phone), spreads, and dies away in some seconds, so a crest leaves white lace on the water it has crossed, and the water under it is pale with air.
+- In a world with waves that break and are surfed, the sea between them stays plain.
+
+### Wakes and rings
+
+In either kind of sea, boats, swimmers, things that bob and things that fall in make waves (`engine/land/wakes.js`), and those are real: a hull presses on the water and goes on, and what the water does about it is a wake. Its arms stand 19 to 20 degrees to either side, and the waves straight behind are as long as the boat's speed says. They
+cross each other, stop at land, and lift what floats. They live on a square of water that goes along with whoever plays (40 m for swimmers, 15 boat's lengths for boats, 192 m at most), and rest while nobody stirs them. A boat does not feel wakes itself, so that how it handles stays as it was tuned. Without a graphics card, and on a surf beach, there are none.
 
 **The surface.** Squares laid out afresh each frame, small near the eye and doubling outwards to the horizon, with corners that always lie on the same places of the world, so
 the waves do not swim when the view moves. Waves too small for a square, and then too small for a pixel, are left out, and what they would have done
@@ -169,6 +190,10 @@ Counted on "The strait". How long a picture takes on a real graphics card has no
 
 Carved ground takes 0.3 to 0.7 s to make on a desktop's processor when a world opens or its land is changed; going from editing to playing keeps it.
 Asking it for 100,000 heights takes 20 ms on that processor, less than uncarved land takes (143). Sixty floating crates take 0.5 to 0.7 ms a step.
+
+A sea that wind raises costs the processor 0.7 to 1 ms twenty times a second, and the card four small pictures with their copies, three smaller ones and one sheet of foam each frame. A wake costs 1.5 ms twenty times a second (0.4 on a phone, whose square is coarser), and only while the water is stirred. Measured on the processor of a small server; on a real phone or graphics card it has not been measured. Drawn in software, where every sum counts, a picture of the strait takes 17 to 24 % longer than with the plain sea at a phone's settings, and 3 to 10 % at medium.
+
+A graphics card may allow no more than 16 pictures for one surface. There the far hills lay no shadow beyond the reach of the sun's own, and while somebody stirs the water the second, mirrored picture is left out; and carved land goes without a light it has learnt (`E.tight`).
 
 ## Checked by
 

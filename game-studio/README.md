@@ -45,17 +45,17 @@ If something will not load, **World → This page** shows what went wrong, with 
 
 ## What you can play
 
-49 worlds come with it: 43 games and six places to build in. Each can be opened, played, taken apart and changed. Some of them:
+50 worlds come with it: 44 games and six places to build in. Each can be opened, played, taken apart and changed. Some of them:
 
 | | | |
 |:---:|:---:|:---:|
 | <img src="assets/wide/hamlet.jpg" alt="Kawabe hamlet" width="270"><br>**Kawabe hamlet**<br>A quest in a riverside village | <img src="assets/wide/alley.jpg" alt="The alley" width="270"><br>**The alley**<br>A misty lane at dawn | <img src="assets/wide/kawabe.jpg" alt="Kawabe" width="270"><br>**Kawabe**<br>Twelve people with days of their own |
 | <img src="assets/wide/pass.jpg" alt="Fernholt Pass" width="270"><br>**Fernholt Pass**<br>Racing on a mountain road | <img src="assets/wide/reef.jpg" alt="Glass reef" width="270"><br>**Glass reef**<br>Surfing a hollow wave | <img src="assets/wide/powder.jpg" alt="First chair" width="270"><br>**First chair**<br>Snowboard tricks in new snow |
 | <img src="assets/wide/warm.jpg" alt="Leaf fall" width="270"><br>**Leaf fall**<br>A hang glider over autumn woods | <img src="assets/wide/deep.jpg" alt="One breath" width="270"><br>**One breath**<br>Diving for pearls | <img src="assets/wide/drift.jpg" alt="Driftstone" width="270"><br>**Driftstone**<br>Islands made of nothing but maths |
-| <img src="assets/wide/night.jpg" alt="The long night" width="270"><br>**The long night**<br>Three waves come for the shrine | <img src="assets/wide/strait.jpg" alt="The strait" width="270"><br>**The strait**<br>A sailing race between islands | <img src="assets/wide/flat.jpg" alt="The flat" width="270"><br>**The flat**<br>A fetch quest in an open doll's house |
+| <img src="assets/wide/night.jpg" alt="The long night" width="270"><br>**The long night**<br>Three waves come for the shrine | <img src="assets/wide/lifeboat.jpg" alt="Lifeboat" width="270"><br>**Lifeboat**<br>A rescue in a gale | <img src="assets/wide/flat.jpg" alt="The flat" width="270"><br>**The flat**<br>A fetch quest in an open doll's house |
 
 <details>
-<summary><b>All 49, by kind</b></summary>
+<summary><b>All 50, by kind</b></summary>
 
 **Adventure**
 
@@ -110,6 +110,7 @@ If something will not load, **World → This page** shows what went wrong, with 
 | The long road | `?game=longroad` | Five letters, five gates, three and a half kilometres: fields, a river, woods, a pass, and the light is going. |
 | Island rings | `?game=rings` | A seaplane and eleven rings: up a channel between cliffs, round the head of an island, and home over its hills. |
 | The strait | `?game=strait` | Sail a small boat round a channel between two islands, through the gates and past the rocks, against two others. |
+| Lifeboat | `?game=lifeboat` | A gale, a ship on the rocks, and her people in five rafts on the far side of an island. |
 | The paddock | `?game=paddock` | A bay horse, a ring with six low fences and a clock. |
 
 **Fight**
@@ -179,7 +180,7 @@ The whole studio is there: building, finding, playing. Games have touch controls
 
 | To make | There is | Guide |
 |---|---|---|
-| Land and weather | Carved hills, rivers, sea, seasons, snow, clouds, a country to the horizon | [LAND](docs/LAND.md) · [COUNTRY](docs/COUNTRY.md) · [SKY](docs/SKY.md) |
+| Land and weather | Carved hills, rivers, a sea that wind raises, seasons, snow, clouds, a country to the horizon | [LAND](docs/LAND.md) · [COUNTRY](docs/COUNTRY.md) · [SKY](docs/SKY.md) |
 | Things that grow | Trees grown from a seed, meadows of real blades | [TREES](docs/TREES.md) · [GRASS](docs/GRASS.md) |
 | Buildings and models | Streets by rules, a modeler, shapes made of maths, Poly Haven | [BUILDINGS](docs/BUILDINGS.md) · [MATHS](docs/MATHS.md) · [HAVEN](docs/HAVEN.md) |
 | Cars and races | Tyres that slip and wear, a garage, licence tests, replays | [DRIVING](docs/DRIVING.md) · [RACING](docs/RACING.md) |
@@ -245,7 +246,7 @@ The browser suites need `puppeteer-core` and a Chrome with WebGPU: [tests/browse
 
 ## What has not been tried
 
-This is **alpha 33**. What each release added is in [CHANGES.md](docs/CHANGES.md).
+This is **alpha 34**. What each release added is in [CHANGES.md](docs/CHANGES.md).
 
 Everything was checked in headless Chrome with a software renderer. Its maker, Claude, has not tried it on a real phone, in Safari, or on
 a graphics card, and nobody has listened to its sound in those checks (it is measured). Nothing has been deployed to Cloudflare, and the
@@ -260,6 +261,7 @@ desktop and phone apps have never been built.
 | Drawing | three.js | MIT |
 | Physics | Rapier by Dimforge; Jolt Physics | Apache 2.0; MIT |
 | Trees and blocks | [EZ-Tree](https://github.com/dgreenheck/ez-tree); [Material Maker](https://github.com/RodZill4/material-maker) | MIT |
+| The sea that wind raises, and wakes: its methods | [NVIDIA WaveWorks](https://github.com/NVIDIA-RTX/WaveWorks) | MIT |
 | Hair; ideas for eyes and skin | [mesh-2-hair](https://github.com/vibegameengine/mesh-2-hair); [charbaby](https://github.com/directed-games/charbaby) | MIT |
 | The car that learns | ruv-FANN | in `vendor/ruv-fann` |
 | Surfaces and skies you bring in | Powered by [Poly Haven](https://polyhaven.com) | CC0 |

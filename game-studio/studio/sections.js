@@ -11,7 +11,7 @@ import { save } from './files.js';
 import { parseEvents } from '../engine/race/events.js';
 import { seenPanel } from './seen.js';
 
-import { SEAS, SEA_KEYS, seaOf, hasWaves } from '../engine/land/waves.js';
+import { SEAS, SEA_KEYS, OPEN, OPEN_KEYS, openOf, isOpen, seaOf, hasWaves } from '../engine/land/waves.js';
 
 const hilly = (s) => s.ground.land !== 'flat', circuits = () => !!globalThis.__studio?.store?.list().some((e) => e.kind === 'race:course');
 
@@ -31,12 +31,12 @@ export const SECTIONS = [
   { id: 'sea', tab: 'place', legend: 'Water', keys: [], hint: (s) => (hilly(s) ? 'Real waves, which loose things float on and boats sail on. Start from one of these, then change what you like. For waves that curl over and can be surfed, put Waves that break (Effects) into the sea.' : 'Flat ground holds no water. Choose another land above, such as an island or a strait, and there is water to set here.'),
     extra: ({ el, store, settings: s, toast, refresh }) => {
       if (!hilly(s)) return null;
-      const now = s.ground.water ? (hasWaves(s.water) ? seaOf(s.water) : 'still') : null, sail = (label, ops) => { try { store.apply(ops.map(([path, value]) => ({ op: 'set', id: 'world', path: 'settings.' + path, value })), { label }); } catch (err) { toast(err.message, 3500); } refresh(); }, wet = s.ground.water ? [] : [['ground.water', true]];
+      const now = s.ground.water ? (hasWaves(s.water) ? openOf(s.water) || seaOf(s.water) : 'still') : null, sail = (label, ops) => { try { store.apply(ops.map(([path, value]) => ({ op: 'set', id: 'world', path: 'settings.' + path, value })), { label }); } catch (err) { toast(err.message, 3500); } refresh(); }, wet = s.ground.water ? [] : [['ground.water', true]];
       const one = (id, label, about, to) => el('button', { class: 'tb', type: 'button', data: { sea: id }, 'aria-pressed': String(now === id), title: about, text: label, onclick: () => { if (now !== id) sail('Water: ' + label.toLowerCase(), [...wet, ...to]); } });
-      return el('div', { class: 'cluster', id: 'seas', role: 'group', 'aria-label': 'Water' }, one('still', 'Still', 'A flat sheet, as worlds had before there were waves.', [['water.height', 0]]), ...Object.entries(SEAS).map(([id, q]) => one(id, q.label, q.about, SEA_KEYS.map((k) => ['water.' + k, q[k]]))));
+      return el('div', { class: 'cluster', id: 'seas', role: 'group', 'aria-label': 'Water' }, one('still', 'Still', 'A flat sheet, as worlds had before there were waves.', [['water.height', 0], ...(isOpen(s.water) ? [['water.sea', 'plain']] : [])]), ...Object.entries(SEAS).map(([id, q]) => one(id, q.label, q.about, [...(isOpen(s.water) ? [['water.sea', 'plain']] : []), ...SEA_KEYS.map((k) => ['water.' + k, q[k]])])), ...Object.entries(OPEN).map(([id, q]) => one(id, q.label, q.about, [['water.sea', 'wind'], ...OPEN_KEYS.map((k) => ['water.' + k, q[k]])])));
     } },
-  { id: 'waves', tab: 'place', legend: 'Waves', when: (s) => hilly(s) && s.ground.water, hint: 'Wave height is from trough to crest. With waves, loose things float; without, only if Things float is on.',
-    keys: ['water.height', 'water.length', 'water.direction', 'water.chop', 'water.foam', 'water.clear', 'water.colour', 'water.level', 'water.float'] },
+  { id: 'waves', tab: 'place', legend: 'Waves', when: (s) => hilly(s) && s.ground.water, hint: 'Wave height is from trough to crest. With waves, loose things float; without, only if Things float is on. A sea of the kind “wind” has all the waves that wind raises over open water, foam that stays behind a crest, and may have a swell from far away running through it.',
+    keys: (s) => ['water.sea', ...(isOpen(s.water) ? ['water.spread', 'water.swell', 'water.swellLength', 'water.swellDirection'] : []), 'water.height', 'water.length', 'water.direction', 'water.chop', 'water.foam', 'water.clear', 'water.colour', 'water.level', 'water.float'] },
   // what level ground is made of: a surface of the library or a material of this world (studio/materials.js)
   { id: 'surface', tab: 'place', legend: 'What the ground is made of', hint: 'Boards, cobbles, sand, a floor you photographed. For level ground; grass comes up only through what it can grow in.', keys: [], when: (s) => s.ground.type !== 'none' && s.ground.land === 'flat', extra: ({ materials }) => materials?.ground() },
   { id: 'seen', tab: 'device', legend: 'What is drawn', hint: 'A world holds more than a picture shows. What nobody can see is not drawn, so that a frame costs what is in the picture and not what is in the world.', keys: ['look.reach', 'look.phone'], extra: seenPanel },

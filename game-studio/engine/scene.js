@@ -18,7 +18,7 @@ import { atOnce } from './steps.js';
 import { drivenDef, beastDef, steedOf } from './sim.js';
 import { styleLook } from './render/styles.js';
 import { amounts, plain, bake, unpackLut } from './render/grade.js';
-import { hasWaves } from './land/waves.js';
+import { hasWaves, isOpen } from './land/waves.js';
 import { createFlyers } from './air/flyers.js';
 import { createDivers } from './deep/divers.js';
 import { createOthers } from './together/others.js';
@@ -264,7 +264,7 @@ export function createScene(E, store) {
     if (ground && lie && !groundDirty) { lie.water = s.water; fill(); }
   }
   // the water's settings are only numbers to it; from none to some waves it is made anew
-  const fill = () => { const list = breakers(); if (S.terrain?.water != null && ((hasWaves(lie.water) || !!list) !== !!E.sea || !!list !== !!E.sea?.breaks)) { lie.breaks = list; E.fillWater(ground, lie); seeFar(); } else { if (list) E.sea?.breaks?.set(list); E.sea?.set(lie.water); } };
+  const fill = () => { const list = breakers(); if (S.terrain?.water != null && ((hasWaves(lie.water) || !!list) !== !!E.sea || !!list !== !!E.sea?.breaks || (!list && !!E.sea && isOpen(lie.water) !== !!E.sea.open))) { lie.breaks = list; E.fillWater(ground, lie); seeFar(); } else { if (list) E.sea?.breaks?.set(list); E.sea?.set(lie.water); } };
   // lines in the sea along which waves break (surf/), as numbers. What works them out is fetched when a world first has some; the water is made again with them in it when it is here
   function breakers() { const d = doc(); if (hasBreaks(d) && !surf.is) { surf.need(hasSurfers(d)).then(() => { if (hasBreaks(doc()) && ground && lie && !groundDirty) fill(); for (const e of store.list()) if (e.c?.surf && S.mode === 'edit' && S.nodes.has(e.id)) rebuild(e.id); arrived(true); }, (err) => { console.error('could not fetch the breaking waves', err); failed = true; arrived(true); }); return null; } return breaksFor(d); }
   let failed = false;
@@ -366,7 +366,7 @@ export function createScene(E, store) {
       forgets: 3000,      // (a game that goes on for hours does not hold on to everything that ever happened in it)
       dice: S.dice?.(),      // (given by the page: what falls by chance falls otherwise each time a person plays; a check always has the same luck)
       mine: S.mine ? { ...S.mine } : null,      // (what whoever plays has chosen for themselves, given by the page: { sea, board, eyes }, play/surf.js)
-      P: E.P, doc: doc(), things, terrain: S.terrain, source: sourceOf(doc().settings), weather: () => E.weather, clock: () => S.sound?.clock?.() || null, late: () => E.soundLate || 0, sea: E.sea ? { waves: E.sea.waves, now: () => E.sea.clock } : null, defOf: (T) => T.node?.ent?.def, fx: (name, T, data) => { life.fx(name, T, data); if (S.divers && T?.swim && (name === 'bubbles' || name === 'dive' || name === 'kick')) S.divers.breathes(T, name === 'bubbles' ? 1 : 2); if (name === 'struck') return; landed(name, T); S.sound?.event(name, T, data); S.on.fx?.(name, T, data); },
+      P: E.P, doc: doc(), things, terrain: S.terrain, source: sourceOf(doc().settings), weather: () => E.weather, clock: () => S.sound?.clock?.() || null, late: () => E.soundLate || 0, sea: E.sea ? { waves: E.sea.waves, now: () => E.sea.clock, wake: (o) => E.sea?.wake(o), stir: (x, z, r, much) => E.sea?.open?.stir(x, z, r, much) } : null, defOf: (T) => T.node?.ent?.def, fx: (name, T, data) => { life.fx(name, T, data); if (S.divers && T?.swim && (name === 'bubbles' || name === 'dive' || name === 'kick')) S.divers.breathes(T, name === 'bubbles' ? 1 : 2); if (name === 'struck') return; landed(name, T); S.sound?.event(name, T, data); S.on.fx?.(name, T, data); },
       input: () => S.hands || { move: I.move(), a: I.held.a, b: I.held.b, camYaw: cam.yaw, go: I.pad?.go || 0, stop: I.pad?.stop || 0 },      // (S.hands: somebody else plays, as the test player does: { move, a, b, camYaw })
       // someone to answer for the people in it (play/voice.js): S.voice({ messages, signal, who }) -> text, given by whoever made the scene
       voice: (req) => (S.voice ? S.voice(req) : null), canVoice: () => !!S.voice && (S.canVoice ? !!S.canVoice() : true),
@@ -493,7 +493,7 @@ export function createScene(E, store) {
   // How a world is first seen when it is opened: as its game begins, from half as far off again, so that whoever is played is there, and the grass at their feet. (Laid out from high above,
   // a large world is a map: no blade of it is to be seen, and nothing says where one starts.) One that is seen from above in play, or has nobody in it, is laid out whole
   // ---- the light a world has learnt (light/learn.js)
-  let lightWorn; S.wearLight = () => { const q = doc().learned || null; if (q === lightWorn) return; lightWorn = q; if (!lightOnFile(q)) { E.learned.wear(q ? unpackLight(q) : null); return; } E.learned.wear(null); S.lightComes = patient((E.base || '') + lightFile(q.file), { name: q.file }).then((r) => r.text()).then((t) => { if (lightWorn === q) { E.learned.wear(unpackLight(JSON.parse(t))); E.wake?.(); } }).catch((err) => console.error('could not bring the light of', q.file, err)); };
+  let lightWorn; S.wearLight = () => { const q = (E.tight && isCarved(doc().settings.ground) ? null : doc().learned) || null;      /* (one picture more than carved land may have on such a card) */ if (q === lightWorn) return; lightWorn = q; if (!lightOnFile(q)) { E.learned.wear(q ? unpackLight(q) : null); return; } E.learned.wear(null); S.lightComes = patient((E.base || '') + lightFile(q.file), { name: q.file }).then((r) => r.text()).then((t) => { if (lightWorn === q) { E.learned.wear(unpackLight(JSON.parse(t))); E.wake?.(); } }).catch((err) => console.error('could not bring the light of', q.file, err)); };
   // where trees stand near a place, as what they take from the light: { x, z, tall, wide, color }
   S.treesNear = (x, z, far) => { const out = []; for (const n of S.nodes.values()) { const e = n.trees && store.get(n.id); if (!e || e.hidden) continue; const a = (e.rot?.[1] || 0) * RAD, c = Math.cos(a), s = Math.sin(a); for (const t of n.trees) { const X = e.pos[0] + t.pos[0] * c + t.pos[2] * s, Z = e.pos[2] - t.pos[0] * s + t.pos[2] * c; if (Math.hypot(X - x, Z - z) > far) continue; const K = SPECIES[t.doc.species]; if (!K) continue; const g = growthOf(t.doc.age), k = t.scale || 1; out.push({ x: X, z: Z, tall: K.tall * g.high * k, wide: K.wide * 2 * g.high * k, color: LEAFY[t.doc.species === 'cherry' ? 'cherry' : t.doc.season] || LEAFY.summer }); } } return out; };
   // the lamps that stand still near there, all that burn together: at dusk, or always (the larger group)

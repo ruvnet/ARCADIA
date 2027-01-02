@@ -16,7 +16,7 @@ export function dashWorld(cat) {
   const store = createStore(newWorld('Dockside dash'), cat), ops = [], place = (kind, pos, o = {}) => { if (has(kind)) ops.push({ op: 'add', entity: { kind, pos: pos.map(r2), ...o } }); };
   const add = (kind, [x, y, z], o) => place(kind, [x + X0, y + H, z + Z0], o);      // (everything on the mole is measured from the start of the run)
   const set = (path, value) => ops.push({ op: 'set', id: 'world', path: 'settings.' + path, value });
-  for (const [k, v] of Object.entries({ ...Object.fromEntries(Object.entries(LAND).map(([k, v]) => ['ground.' + k, v])), 'look.grass': 'blades', 'water.height': 0.22, 'water.length': 9, 'water.direction': 30, 'water.chop': 0.5, 'water.foam': 0.4, 'water.clear': 6, 'water.colour': [0.05, 0.20, 0.24],
+  for (const [k, v] of Object.entries({ ...Object.fromEntries(Object.entries(LAND).map(([k, v]) => ['ground.' + k, v])), 'look.grass': 'blades', 'water.sea': 'wind', 'water.height': 0.22, 'water.length': 9, 'water.direction': 30, 'water.chop': 0.5, 'water.foam': 0.4, 'water.clear': 6, 'water.colour': [0.05, 0.20, 0.24],
     'game.goal': 'reach', 'game.lives': 3, 'game.fall': r2(H + 1.2), 'game.title': 'Dockside dash', 'game.brief': 'Run the container tops to the flag. Fall, and you start from the last blue pennant.',
     'camera.mode': 'side', 'camera.dist': 19, 'camera.pitch': 8, hour: 7.7, 'look.dof': 0.35, 'look.fog': 0.0012, 'look.clouds': 0.4, 'look.warmth': 0.16, 'look.split': 0.3, 'look.contrast': 1.04, 'look.bloom': 0.5, 'look.skyLight': 1.6, 'look.exposure': 1.14, 'look.wind': 1,
     'sound.music': 'arcade', 'sound.tune': 4, 'sound.air': 'water', 'sound.airVolume': 0.4 })) set(k, v);

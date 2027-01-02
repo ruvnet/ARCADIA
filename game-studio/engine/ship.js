@@ -11,6 +11,7 @@
 //
 // To ship what a new behaviour or a new kind needs: one row in PARTS, below. tests/ship.test.mjs plays every template with each file it asks for written down, and fails
 // when one of them is on no list; it also reads the engine's source for the names of files that no row knows.
+import { hasWaves } from './land/waves.js';
 import { WILD } from './creatures/wilds.js'; import { isFile as lightOnFile, lightFile } from './light/learn.js';
 import { drawnLive, surfacesIn } from './material/material.js';
 import { physicsOf } from './physics-choice.js';
@@ -71,6 +72,7 @@ export const PARTS = [
   { id: 'ez', says: /^(\.\.\/)*vendor\/ez-tree\//, of(U, add) { add('vendor/ez-tree/LICENSE.txt', '', null); } },
   // (what grows hair through a model is the studio's: a game carries only what was grown, in its world. The licence of the eyes goes with whoever has such eyes)
   { id: 'mane', says: /^(\.\.\/)*vendor\/mesh2hair\//, of() {} },
+  { id: 'sea', says: /^(\.\.\/)*vendor\/waveworks\//, of(U, add) { add('vendor/waveworks/LICENSE.txt', '', null); } },      // (land/ocean.js and wakes.js go with every game, so this does too)
   { id: 'eyes', says: /^(\.\.\/)*vendor\/charbaby\//, of(U, add) { if (U.lifelike.length) add('vendor/charbaby/LICENSE.txt', '', null); } },
   { id: 'jolt', says: /^(\.\.\/)*vendor\/jolt\//, of(U, add) { if (U.jolt) { add('vendor/jolt/jolt-physics.wasm.js', ALL, null); add('vendor/jolt/jolt-physics.wasm.wasm', ALL, 'x-jolt'); add('vendor/jolt/LICENSE.txt', '', null); } } },
   // (the open character kit of the Kawabe page: its three files as they were published, and what must go wherever they go: both licences, Meta's notice, and the page that says how the files are laid out)
@@ -103,6 +105,7 @@ export const LIBRARIES = {
   meshopt: { who: 'meshoptimizer', what: 'unpacks its people', licence: 'MIT', line: 'meshoptimizer, \u00a9 Arseny Kapoulkine, MIT licence.' },
   blocks: { who: 'Material Maker', what: 'the blocks its materials are made of', licence: 'MIT', line: 'Materials put together from the blocks of Material Maker, \u00a9 2018-present Rodolphe Suescun and contributors, MIT licence.' },
   ez: { who: 'EZ-Tree', what: 'how some of its trees grow their limbs', licence: 'MIT', line: 'Trees grown by the method and settings of EZ-Tree, \u00a9 2024 Daniel Greenheck, MIT licence.' },
+  sea: { who: 'NVIDIA WaveWorks', what: 'how its sea is worked out', licence: 'MIT', line: 'The sea and its wakes: after the methods of NVIDIA WaveWorks, \u00a9 2026 NVIDIA Corporation, MIT licence.' },
   mane: { who: 'mesh-2-hair', what: 'hair grown through a model', licence: 'MIT', line: 'Hair from a model: strands grown by mesh-2-hair, \u00a9 2026 VibeGameEngine, MIT licence.' }, eyes: { who: 'charbaby', what: 'ideas for eyes and skin', licence: 'MIT', line: 'Eyes and skin of lifelike people: after ideas of charbaby, \u00a9 2026 charbaby contributors, MIT licence.' },
   kit: { who: 'Kawabe open character kit', what: 'its lifelike people', licence: 'MIT', line: 'Lifelike people: the open character kit of Kawabe, \u00a9 2026 rUv, MIT licence (assets/lifelike/LICENSE-kit.txt).' }, mhr: { who: 'Momentum Human Rig', what: 'the body under them', licence: 'Apache-2.0', line: 'Their body is derived from the Momentum Human Rig (MHR), \u00a9 Meta Platforms, Inc. and affiliates, Apache License 2.0; changed as assets/lifelike/cast/kit-NOTICE.txt says.' }, jolt: { who: 'Jolt Physics', what: 'moves it', licence: 'MIT', line: 'Jolt Physics, \u00a9 Jorrit Rouwe, and JoltPhysics.js, MIT licence.' }, fann: { who: 'ruv-FANN', what: 'what learns in it', licence: 'MIT', line: 'ruv-FANN by rUv, MIT licence.' },
 };
@@ -114,10 +117,10 @@ export function thanksOf(doc, man) {
   const nvidia = U.models.filter((id) => !man.assets[id].credit); if (nvidia.length) out.push({ who: 'NVIDIA', what: several(uniq(nvidia.map((id) => low(man.assets[id].label || id)))), licence: 'CC BY 4.0', line: man.attribution || 'NVIDIA SimReady Assets, (c) NVIDIA Corporation, CC BY 4.0. Converted and simplified.' });
   said(man.assets, U.models); said(man.people, U.people); said(man.animals, U.animals); said(man.materials, U.surfaces); said(man.sets, U.sets); said(man.heroes, U.heroes); for (const [credit, what] of by) out.push({ who: '', what: several(uniq(what.map(low))), licence: '', line: `${uniq(what).join(', ')}: ${low(credit)}.` });
   const people = things(doc).some((e) => e.kind.startsWith('figure:')); if (people || things(doc).some((e) => /^(hamlet|plant|nature):/.test(e.kind))) out.push({ who: 'Kawabe', what: 'how people move, plants and the hamlet', licence: '', line: 'People\u2019s motion, plants and the hamlet\u2019s buildings: from Kawabe, by rUv.' });
-  if (U.wild?.length) out.push(LIBRARIES.wild); out.push(LIBRARIES.three, U.jolt ? LIBRARIES.jolt : LIBRARIES.rapier); if (U.jolt) out.push(LIBRARIES.rapier); if (U.people.length || U.animals.length) out.push(LIBRARIES.meshopt); if (U.lifelike.length) { out.push(LIBRARIES.kit, LIBRARIES.mhr, LIBRARIES.eyes); if (Object.values(doc.characters || {}).some((c) => c?.lifelike?.on && c.lifelike.mane)) out.push(LIBRARIES.mane); } if (U.blocks) out.push(LIBRARIES.blocks); if (U.ez) out.push(LIBRARIES.ez); if (U.mind) out.push(LIBRARIES.fann); return out;
+  if (U.wild?.length) out.push(LIBRARIES.wild); out.push(LIBRARIES.three, U.jolt ? LIBRARIES.jolt : LIBRARIES.rapier); if (U.jolt) out.push(LIBRARIES.rapier); if (U.people.length || U.animals.length) out.push(LIBRARIES.meshopt); if (U.lifelike.length) { out.push(LIBRARIES.kit, LIBRARIES.mhr, LIBRARIES.eyes); if (Object.values(doc.characters || {}).some((c) => c?.lifelike?.on && c.lifelike.mane)) out.push(LIBRARIES.mane); } if (U.blocks) out.push(LIBRARIES.blocks); if (U.ez) out.push(LIBRARIES.ez); if (hasWaves(doc.settings?.ground?.water ? doc.settings.water : null)) out.push(LIBRARIES.sea); if (U.mind) out.push(LIBRARIES.fann); return out;
 }
 // the licences of the libraries, as files that go with the game
-export const licencesOf = (U) => ['vendor/three/LICENSE', 'vendor/rapier/LICENSE.txt', 'vendor/meshopt/LICENSE.md', ...(U.jolt ? ['vendor/jolt/LICENSE.txt'] : []), ...(U.blocks ? ['assets/blocks/LICENSE.txt'] : []), 'vendor/ez-tree/LICENSE.txt', ...(U.lifelike.length ? ['vendor/charbaby/LICENSE.txt'] : []), ...(U.mind ? ['vendor/ruv-fann/LICENSE.txt'] : [])];
+export const licencesOf = (U) => ['vendor/three/LICENSE', 'vendor/rapier/LICENSE.txt', 'vendor/meshopt/LICENSE.md', ...(U.jolt ? ['vendor/jolt/LICENSE.txt'] : []), ...(U.blocks ? ['assets/blocks/LICENSE.txt'] : []), 'vendor/ez-tree/LICENSE.txt', 'vendor/waveworks/LICENSE.txt', ...(U.lifelike.length ? ['vendor/charbaby/LICENSE.txt'] : []), ...(U.mind ? ['vendor/ruv-fann/LICENSE.txt'] : [])];
 
 // ------------------------------------------------------------------------------------------------ a few packs
 // Everything of a game is wanted together, so it lies by who asks for it and not by thing: what everybody asks for, what only a phone does, what only a computer does.

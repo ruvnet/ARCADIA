@@ -87,7 +87,7 @@
 
 ## Why it is built as it is
 
-45 decisions, each with what was asked, what was weighed and what was chosen.
+46 decisions, each with what was asked, what was weighed and what was chosen.
 
 <details>
 <summary>All of them</summary>
@@ -139,5 +139,6 @@
 | [52](adr/ADR-052-deep-water.md) | Deep water |
 | [53](adr/ADR-053-hair-from-a-model.md) | Hair from a model |
 | [54](adr/ADR-054-eyes-and-skin.md) | Living eyes and skin |
+| [55](adr/ADR-055-the-sea-wind-raises.md) | The sea that wind raises |
 
 </details>

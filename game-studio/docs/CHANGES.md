@@ -3,6 +3,20 @@
 Newest first. These are the notes written as the work went, release by release, in the words they were reported in.
 Figures such as "714 browser checks" are counts of the checks in `tests/` and `tests/browser/` that passed on that release.
 
+## Alpha 34: the sea that wind raises
+
+_2027-01-01_
+
+- After the methods of NVIDIA WaveWorks (MIT), written again for a page: some 2,300 waves raised by a wind over open water, with a swell through them, where there were ten.
+- Held against NVIDIA's own library, built here: the same heights to within half a millimetre on waves of 1.8 m.
+- Foam stays where a crest has broken, and dies away. Far water shines by what its waves really do.
+- Boats, swimmers and what falls in make real waves. A boat's wake opens 20 degrees to either side, where the book says 19.5.
+- A new world, Lifeboat: a gale, a ship on the rocks, five rafts to bring home. The strait, Island rings, Dockside dash, Quayside circuit and One breath have the new sea too.
+- Three new seas in the studio: Long swell, Open sea, Gale. Worlds that exist keep the sea they have.
+- Mended: on graphics cards that allow only 16 pictures a surface, carved land was not drawn at High.
+- Drawn in software, a picture takes 17 to 24 % longer at a phone's settings. Not tried by me on a real phone, a graphics card or Safari.
+- Checked: 103 Node suites and 20 browser suites, and three worlds played from the packed page.
+
 ## Alpha 33: hair from a model, and living eyes
 
 _2027-01-01_

@@ -43,7 +43,7 @@ A behaviour set to `null` is taken off.
 
 ## Settings
 
-189 of them. `settings.game` is what makes a world a game.
+194 of them. `settings.game` is what makes a world a game.
 
 ### The world itself
 
@@ -188,6 +188,11 @@ A behaviour set to `null` is taken off.
 | `settings.water.chop` | Choppiness | a number from 0 to 1 | 0.5 |
 | `settings.water.foam` | Foam | a number from 0 to 2 | 0.5 |
 | `settings.water.clear` | Clear to | a number from 0.3 to 40 m | 6 |
+| `settings.water.sea` | Kind of sea | `plain`, `wind` | "plain" |
+| `settings.water.spread` | Waves from all sides | a number from 0 to 1 | 0.1 |
+| `settings.water.swell` | Swell height | a number from 0 to 6 m | 0 |
+| `settings.water.swellLength` | Swell length | a number from 10 to 300 m | 90 |
+| `settings.water.swellDirection` | Swell towards | a number from 0 to 360 ° | 20 |
 | `settings.water.colour` | Deep colour | three numbers from 0 to 1: red, green, blue | [0.07, 0.25, 0.27] |
 | `settings.water.level` | Water level | a number from -100 to 100 m | 0 |
 | `settings.water.float` | Things float | true or false | false |

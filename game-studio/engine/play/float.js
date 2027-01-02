@@ -13,7 +13,7 @@
 //   moored   metres of chain to where the thing stood when it was added; 0: none      holds 0..1: how much of it keeps water out
 //   hull     { length, beam, draught }: a boat (boat.js, which sees to how it is driven and slowed). It lies draught metres deep whatever it weighs, on a waterline of that length and beam.
 import { clamp } from '../math.js';
-import { createWaves } from '../land/waves.js';
+import { createWaves, hasWaves } from '../land/waves.js';
 import { surf, hasBreaks, breaksFor } from '../surf/bring.js';
 
 const WATER = 1000, G = 9.81;
@@ -53,17 +53,24 @@ export function createFloat(P, o = {}) {
   F.remove = (body) => { const i = F.list.findIndex((T) => T.body === body); if (i >= 0) F.list.splice(i, 1); };
   // how high the water stands at a place now
   F.heightAt = (x, z) => W.heightAt(x, z, F.time);
+  // What moves in the water makes waves of its own (land/wakes.js), where there is somebody to see them: a hull presses on it as it goes, a thing that bobs pushes it aside, and one that has just fallen in makes a dent
+  const wakened = (T, p, v, dt) => {
+    const R = F.wakes, going = Math.hypot(v.x, v.z); if (T.hull) { if (T.under > 0.05 && going > 0.4) { const q = T.body.rotation(), yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)), go = clamp((going - 0.4) / 2, 0, 1), { length: L, beam: B, draught: D } = T.hull; R.press(p.x, p.z, yaw, L, B, D * 1.25 * go, dt); if (o.stir && going > 1.5) o.stir(p.x - Math.sin(yaw) * L * 0.5, p.z - Math.cos(yaw) * L * 0.5, B * 0.55, clamp((going - 1.5) / 4, 0, 1) * 0.5); } return; }
+    const r = Math.min(Math.hypot(T.big) * 0.35, 1.6), down = clamp(-(v.y - s.v[1]), -2.5, 2.5); if (!T.was && down > 1.2) { R.drop(p.x, p.z, r, Math.min(0.5, 0.09 * down * Math.sqrt(T.big))); o.stir?.(p.x, p.z, r * 1.2, 0.5); } else if (Math.abs(down) > 0.12) R.drop(p.x, p.z, r, down * dt * 0.45); T.was = true;
+  };
   F.step = (dt, t) => {
     F.time = t; const top = rest + W.crest * 1.4 + 0.1;
     for (const T of F.list) {
       const b = T.body; if (!b.isEnabled() || !b.isDynamic()) continue; const p = b.translation(); if (p.y - T.big > top) { T.wet = false; T.under = 0; continue; }
       if (T.moored <= 0 && b.isSleeping() && p.y + T.big < rest - 1) continue;      // (what has gone to the bottom may sleep there)
+      // (what lies on land that no wave reaches need not ask the water for anything: looked up once for each place it comes to)
+      if (W.depthAt && !T.hull && (T.seen ||= [1e9, 0, false], Math.abs(p.x - T.seen[0]) + Math.abs(p.z - T.seen[1]) > 0.5)) T.seen = [p.x, p.z, W.depthAt(p.x, p.z) < -(W.crest * 1.4 + 0.25) - (T.big > 3 ? T.big * 0.5 : 0)]; if (T.seen?.[2]) { T.wet = false; T.under = 0; continue; }
       const q = b.rotation(), v = b.linvel(), w = b.angvel(), c = b.worldCom(), m = T.mass; let fx = 0, fy = 0, fz = 0, tx = 0, ty = 0, tz = 0, under = 0, all = 0;
       // the water is asked once for a small thing, and once for each block of one that is long against the waves
-      const each = T.big > W.length * 0.08 && !W.still; if (!each) W.at(p.x, p.z, t, s, undefined, T.near ||= []);
+      const each = T.big > W.length * 0.08 && !W.still; if (!each) W.at(p.x, p.z, t, s, undefined, T.near ||= []); if (!each && F.wakes && !T.hull) s.y += F.wakes.at(p.x, p.z);
       rot(q, 0, 1, 0, up); const flat = Math.abs(up[1]);
       for (const k of T.blocks) {
-        rot(q, k.x, k.y, k.z, r); const x = p.x + r[0], y = p.y + r[1], z = p.z + r[2], rx = x - c.x, ry = y - c.y, rz = z - c.z; if (each) W.at(x, z, t, s, undefined, k.near ||= []);
+        rot(q, k.x, k.y, k.z, r); const x = p.x + r[0], y = p.y + r[1], z = p.z + r[2], rx = x - c.x, ry = y - c.y, rz = z - c.z; if (each) W.at(x, z, t, s, undefined, k.near ||= []); if (F.wakes && !T.hull && each) s.y += F.wakes.at(x, z);
         const n = s.n, sea = each ? s.y : s.y - (n[0] * r[0] + n[2] * r[2]) / n[1], tall = k.ball ? k.h : k.h * flat + 2 * k.r * (1 - flat); all += k.v;
         let share, lift, deep = sea - y;
         if (T.hull) { const d = clamp(deep, 0, T.hull.draught * 2.4); share = Math.min(1, d / T.hull.draught); lift = k.lift * d; }
@@ -76,7 +83,7 @@ export function createFloat(P, o = {}) {
         const quick = sp / Math.max(0.15, k.r * 4), drag = T.hull ? [0.05, 3.2] : [0.9 + 1.1 * quick, 0.7 + 4.8 * Math.exp(-3 * Math.max(0, deep)) + 1.1 * quick], jx = part * (1 - Math.exp(-drag[0] * share * dt)) / dt, jy = part * (1 - Math.exp(-drag[1] * share * dt)) / dt;
         const ax = lx - ux * jx, ay = lift - uy * jy, az = lz - uz * jx; fx += ax; fy += ay; fz += az; tx += ry * az - rz * ay; ty += rz * ax - rx * az; tz += rx * ay - ry * ax;
       }
-      T.wet = under > 0; T.under = all > 0 ? under / all : 0; if (!T.wet) continue;
+      T.wet = under > 0; T.under = all > 0 ? under / all : 0; if (!T.wet) { T.was = false; continue; } if (F.wakes) wakened(T, p, v, dt);
       if (s.white > 0.12 && s.wave) { const F = s.wave.b, spin = w.x * F.Fz - w.z * F.Fx, much = m * T.big * T.big * 0.3 * s.white * (T.hull ? 0.3 : 1) * (5 - spin); tx += F.Fz * much; tz -= F.Fx * much; }      // (the white water of a wave that has broken rolls it over and over, the way it goes: ../surf)
       if (T.ballast > 0) { const d = -T.ballast * T.tall * 0.5, gx = up[0] * d, gz = up[2] * d; tx += gz * m * G; tz += -gx * m * G; }      // (its weight hangs lower than its middle: that turns it upright)
       if (T.moored > 0) { const ax = T.anchor[0] - p.x, az = T.anchor[1] - p.z, d = Math.hypot(ax, az), slack = T.moored * 0.5; if (d > slack) { const k = Math.min(4, (d - slack) / Math.max(0.3, T.moored * 0.5)) * m * 2.2; fx += ax / d * k - v.x * m * 0.5; fz += az / d * k - v.z * m * 0.5; } }
@@ -92,5 +99,5 @@ const wet = (e, T) => T.water != null && T.heightAt(e.pos[0], e.pos[2]) < T.wate
 export const carried = (e, T) => (e.body === 'dynamic' || !!e.c?.sail) && wet(e, T) && Math.abs(e.pos[1] - T.water) < 2.5;
 export const clear = (e, T) => carried(e, T) || (wet(e, T) && e.pos[1] > T.heightAt(e.pos[0], e.pos[2]) + 0.5);
 // Does this world's water hold things up? (with waves, or where it says so)      And the water itself, as the world's settings have it, for a world played with no screen
-export const floats = (doc) => !!doc.settings?.ground?.water && !!(doc.settings.water?.float || doc.settings.water?.height > 0 || hasBreaks(doc));
-export const waterOf = (doc, terrain, still = false) => { const depthAt = (x, z) => terrain.water - terrain.heightAt(x, z), W = createWaves({ ...doc.settings.water, ...(still ? { height: 0 } : {}) }, { level: terrain.water, depthAt, current: still ? null : terrain.current }), list = still ? null : breaksFor(doc); return list?.length ? surf.is.withBreaks(W, surf.is.createBreaks(list, { level: terrain.water, depthAt })) : W; };      // (waves that break: ../surf. Whoever plays such a world sees to it that what works them out has been fetched)
+export const floats = (doc) => !!doc.settings?.ground?.water && !!(doc.settings.water?.float || hasWaves(doc.settings.water) || hasBreaks(doc));
+export const waterOf = (doc, terrain, still = false) => { const depthAt = (x, z) => terrain.water - terrain.heightAt(x, z), W = createWaves({ ...doc.settings.water, ...(still ? { height: 0, swell: 0 } : {}) }, { level: terrain.water, depthAt, current: still ? null : terrain.current }), list = still ? null : breaksFor(doc); return list?.length ? surf.is.withBreaks(W, surf.is.createBreaks(list, { level: terrain.water, depthAt })) : W; };      // (waves that break: ../surf. Whoever plays such a world sees to it that what works them out has been fetched)

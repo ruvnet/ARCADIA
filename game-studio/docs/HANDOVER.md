@@ -62,7 +62,6 @@ Each of these is a decision or a deed that was not the builder's to take.
   83 MB less after two worlds). What is left to look at is named there. Whether a real phone now gets through its worlds is not known.
 - The flat with fights in turns: built and played; its picture in the style that was asked for is not.
 - Kawabe as a whole game: published from the studio; its water garden is not rebuilt in it.
-- Of the water work (ADR-027): a second swell across the first, and a place built to show all of it.
-- The second parts named along the way: an ocean by Fourier transform, a path tracer in Rust and WebAssembly, a pack of skills for
+- The second parts named along the way: a path tracer in Rust and WebAssembly, a pack of skills for
   agents, a door for `.glb` files, a `.pulse` project read directly, search over assets, and memory for a game's people that outlasts
   one game.

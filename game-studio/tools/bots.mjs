@@ -3,6 +3,7 @@
 // cannot finish is a level nobody should be handed), with no screen (tools/playtest.mjs) or in the page (the browser tests).
 // Nothing here needs more than the game it is given, so this file loads anywhere.
 
+import { skipperBot } from './skipper.mjs';
 import { createBoard } from '../engine/play/board.js';
 import { createPilot } from '../engine/surf/pilot.js';
 import { createJetPilot } from '../engine/surf/jetpilot.js';
@@ -343,14 +344,15 @@ export function finderBot(o = {}) {
   };
 }
 
-export const BOTS = { diver: diverBot, finder: () => finderBot(), quester: questerBot, slinger: slingerBot, runner: runnerBot, fighter: fighterBot, settler: settlerBot, driver: driverBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), rider: riderBot, carrier: () => carrierBot(), climber: () => climberBot(), wayfarer: () => wayfarerBot(), surfer: () => surferBot(), snowboarder: () => snowboarderBot(), glider: () => gliderBot(), drummer: () => drummerBot() };
+export { skipperBot };
+export const BOTS = { skipper: () => skipperBot(), diver: diverBot, finder: () => finderBot(), quester: questerBot, slinger: slingerBot, runner: runnerBot, fighter: fighterBot, settler: settlerBot, driver: driverBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), rider: riderBot, carrier: () => carrierBot(), climber: () => climberBot(), wayfarer: () => wayfarerBot(), surfer: () => surferBot(), snowboarder: () => snowboarderBot(), glider: () => gliderBot(), drummer: () => drummerBot() };
 export function handsFor(doc, named = null) {
   const hands = (id, why) => ({ id, why, make: BOTS[id] || (() => () => ({})) }), k = controls(doc).kind, g = doc.settings.game, all = doc.order.map((id) => doc.entities[id]); if (named && BOTS[named]) return hands(named, 'the bot this game came with');
   if (all.some((e) => e.c?.player && e.c.swim) && all.some((e) => e.kind === 'item:pearl')) return hands('diver', 'the player swims, and pearls lie on the bed');
   if (all.some((e) => e.c?.player && e.c.wing)) return hands('glider', 'the player has a wing');
   if (all.some((e) => e.c?.player && e.c.snowboard)) return hands('snowboarder', 'the player rides a snowboard');
   if (g.goal === 'song') return hands('drummer', 'the goal is a song to tap along with');
-  if (g.goal === 'grow') return hands('settler', 'the goal is to grow a settlement'); if (k === 'sling') return hands('slinger', 'the player throws'); if (k === 'drive' || k === 'fly') return hands(g.goal === 'quest' ? 'carrier' : 'driver', 'the player drives or flies');
+  if (g.goal === 'grow') return hands('settler', 'the goal is to grow a settlement'); if (k === 'sling') return hands('slinger', 'the player throws'); if (k === 'drive' && g.goal === 'quest' && all.some((e) => e.c?.player && e.c.sail)) return hands('skipper', 'the player has a boat, and a quest'); if (k === 'drive' || k === 'fly') return hands(g.goal === 'quest' ? 'carrier' : 'driver', 'the player drives or flies');
   if (k === 'walk' && all.some((e) => e.c?.zone) && all.some((e) => e.c?.player && e.c.shoot)) return hands('fighter', 'there is a ring, and the player shoots'); if (k === 'walk' && doc.settings.camera.mode === 'side') return hands('runner', 'the game is seen from the side');
   if (k === 'walk' && all.some((e) => e.c?.player && e.c.fight)) return hands('boxer', 'the player fights with hands and feet'); if (k === 'walk' && g.goal === 'quest' && all.some((e) => e.c?.lives)) return hands('wayfarer', 'the goal is a quest in a place where people live, whose ways are known');
   if (k === 'walk' && g.goal !== 'none') return hands('quester', 'the player walks'); return hands('none', 'no bot knows how to play this kind of game');

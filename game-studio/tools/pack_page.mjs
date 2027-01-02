@@ -59,7 +59,7 @@ manifest.packs = { dir: 'assets/packs/', of: index }; const m = JSON.stringify(m
 
 // ---- what stays as it is (the wide pictures too: one at a time is asked for)
 for (const f of walk('assets/wide')) write(f, fs.readFileSync(at(f)));
-for (const f of [...walk('vendor/rapier'), 'vendor/jolt/jolt-physics.wasm.js', 'vendor/jolt/LICENSE.txt', 'vendor/ez-tree/LICENSE.txt', 'vendor/mesh2hair/LICENSE.txt', 'vendor/charbaby/LICENSE.txt']) write(f, fs.readFileSync(at(f)));
+for (const f of [...walk('vendor/rapier'), 'vendor/jolt/jolt-physics.wasm.js', 'vendor/jolt/LICENSE.txt', 'vendor/ez-tree/LICENSE.txt', 'vendor/mesh2hair/LICENSE.txt', 'vendor/charbaby/LICENSE.txt', 'vendor/waveworks/LICENSE.txt']) write(f, fs.readFileSync(at(f)));
 if (LOCAL) { for (const f of walk('vendor/three')) write(f, fs.readFileSync(at(f))); html = html.replace(MAP, () => `<script type="importmap">${OWN_THREE}</script>`); }
 write('index.html', html);
 const files = []; (function list(d) { for (const e of fs.readdirSync(out(d), { withFileTypes: true })) { const r = d ? d + '/' + e.name : e.name; if (e.isDirectory()) list(r); else files.push([r, fs.statSync(out(r)).size]); } })('');

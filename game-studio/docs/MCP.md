@@ -289,7 +289,7 @@ Play a world’s game with no screen, as fast as the machine allows, and say how
 |---|---|---|
 | `world` | text | The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it. |
 | `seconds` (optional) | a number, 0.5 to 600 | The most game time to play. The default is 240 with a bot (420 for a settlement, 600 for a wayfarer) and 20 with nobody. |
-| `bot` (optional) | one of `auto`, `none`, `quester`, `snowboarder`, `glider`, `climber`, `runner`, `driver`, `slinger`, `fighter`, `settler`, `boxer`, `housemate`, `carrier`, `rider`, `wayfarer`, `surfer`, `diver` | Who plays. auto (the default) picks the bot that suits the world; none presses nothing. |
+| `bot` (optional) | one of `auto`, `none`, `quester`, `snowboarder`, `glider`, `climber`, `runner`, `driver`, `slinger`, `fighter`, `settler`, `boxer`, `housemate`, `carrier`, `rider`, `wayfarer`, `surfer`, `diver`, `skipper` | Who plays. auto (the default) picks the bot that suits the world; none presses nothing. |
 | `input` (optional) | a list of objects, up to 200 | A script instead of a bot: what is held, a stretch at a time, in order. After the last stretch nothing is pressed. |
 
 Gives: `world` (text), `status` (one of `playing`, `won`, `lost`), `reason` (text), `time` (a number), `score` (a number), `hands` (text), `counts` (an object), `events` (a list of texts). Sometimes also: `seconds_asked` (a number), `hands_note` (text), `player` (text or nothing), `player_at` (a list or nothing), `quest` (an object), `score_needed` (a number), `to_clear` (a number), `seconds_left` (a number), `lives` (a number), `hp` (a number), `max_hp` (a number), `lap` (a number), `laps` (a number), `place` (a list), `town` (an object), `stopped_early` (text), `took_ms` (a number).

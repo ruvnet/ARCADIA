@@ -75,7 +75,7 @@ export async function createEngine(opts = {}) {
     catch { /* no adapter to ask: three.js falls back by itself */ }
   }
   // How many pictures one surface may be made of. A graphics card has to allow 16; most allow more, and are asked for it, for carved land with blades of grass on it under clouds takes 17: on a card that
-  // allows no more, the clouds then lay no shadow on such a world (may.cloudShade). A surface that asks for too many is not drawn, and the whole picture with it.
+  // allows no more, the clouds then lay no shadow on such a world (may.cloudShade), nor do hills beyond the reach of the sun's own shadows (E.tight: land/ground.js, land/water.js). A surface that asks for too many is not drawn, and the whole picture with it.
   let room = 16; if (!viaGL && typeof navigator !== 'undefined' && navigator.gpu) { try { const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); room = Math.max(16, Math.min(32, a?.limits?.maxSampledTexturesPerShaderStage || 16)); } catch { room = 16; } } if (opts.room) room = opts.room;
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: viaGL, ...(room > 16 ? { requiredLimits: { maxSampledTexturesPerShaderStage: room } } : {}) });
   try { await renderer.init(); } catch (e) { opts.onError?.('This browser could not start the renderer: ' + (e?.message || e)); throw e; }
@@ -104,7 +104,7 @@ export async function createEngine(opts = {}) {
   const input = createInput(canvas, opts.input);
 
   let built = false;      // something was made or taken away in the frame being drawn (the governor does not time such a frame)
-  const E = {
+  const E = { tight: room <= 16 && !viaGL,
     P, assets, input, M, MB, LOW, SOFT, drawnBy: drawnBy.name, canvas, version: '0.2.0', three: { THREE, renderer, scene, world, stage, overlay, camera, mats, sky, pipe, U, casters },
     backend: renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2',
     time: 0, frameMs: 16, paused: false, hour: opts.hour ?? 10.4, hourTarget: null,
@@ -114,7 +114,7 @@ export async function createEngine(opts = {}) {
       air: null, cloud: null, beyond: null,      // (the world's own air and its clouds, as settings, or null; what the land is like beyond its edge: { color, floor, rim, wet })
       mist: 0, mistTop: 3, mistBase: 0, mistWide: 5.3, mistDrift: 0, ranges: 0, sunHaze: 0, hazeLight: 1, ink: 0, line: 1, band: 0, bands: 5, paint: 0, halftone: 0, paper: 0, shafts: 0, fogMax: 1, tone: 'neutral', exposure: 1, envGain: 1, keyGain: 1, lampGain: 1, nights: 0, focus: null, grade: null },      // (the second line: what a world lit as a set was baked can also ask for)
     rig: null, fixedCam: null, far: 900,                      // a set's own light in place of the clock; a camera held where it is put ({ eye, target, fov in degrees }); how far the camera sees
-    may: { get air() { return tech.on('air'); }, get clouds() { return tech.on('clouds'); }, get cloudShade() { return tech.on('cloudshade') && !(room <= 16 && !viaGL && E.terrain?.eroded && E.meadow?.on); } },       // what of the sky may be drawn: false shows the picture (and what it costs) without it from the next frame on. The world keeps its settings, and cloudAt its answer
+    may: { get air() { return tech.on('air'); }, get clouds() { return tech.on('clouds'); }, get cloudShade() { return tech.on('cloudshade') && !(room <= 16 && !viaGL && E.terrain?.eroded); } },       // what of the sky may be drawn: false shows the picture (and what it costs) without it from the next frame on. The world keeps its settings, and cloudAt its answer
     hero: null, lamp: null, lampCol: null,                    // set by a game: [x, y, z, r] of who the camera follows; a carried light
     entities: [], statics: [], stats: { tris: 0, models: 0, bodies: 0, awake: 0 }, night: 0,
   };

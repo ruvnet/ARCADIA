@@ -8,18 +8,18 @@ import { createTerrain } from '../../engine/terrain.js';
 
 export const STRAIT = {
   'ground.type': 'meadow', 'ground.land': 'strait', 'ground.size': 640, 'ground.relief': 54, 'ground.scale': 150, 'ground.level': 14, 'ground.seed': 5, 'ground.water': true, 'ground.erosion': 1, 'ground.gullies': 28, 'ground.ridges': 0.65, 'ground.detail': 5, 'ground.grass': 15000, 'ground.grassTall': 0.7,
-  'water.height': 0.6, 'water.length': 17, 'water.direction': 18, 'water.chop': 0.55, 'water.foam': 0.55, 'water.clear': 7, 'water.colour': [0.06, 0.23, 0.25],
+  'water.sea': 'wind', 'water.swell': 0.25, 'water.swellLength': 48, 'water.swellDirection': 340, 'water.height': 0.6, 'water.length': 17, 'water.direction': 18, 'water.chop': 0.55, 'water.foam': 0.55, 'water.clear': 7, 'water.colour': [0.06, 0.23, 0.25],
   hour: 16.4, 'look.fog': 0.0005, 'look.clouds': 0.42, 'look.warmth': 0.14, 'look.split': 0.3, 'look.contrast': 1.05, 'look.dof': 0.1, 'look.bloom': 0.5, 'look.wind': 1.3,
   'camera.mode': 'chase', 'camera.dist': 11, 'camera.pitch': 8, 'game.goal': 'race', 'game.target': 1, 'game.title': 'The strait', 'game.brief': 'Once round the channel, through the gates, ahead of the other two. Push forward to fill the sail, lean to steer. Mind the rocks.', 'game.fall': -30,
   'sound.music': 'flight', 'sound.tune': 5, 'sound.musicVolume': 0.5, 'sound.air': 'water',
 };
 // a can buoy: it stands because most of its weight is in its foot
-const BUOY = (color, band) => ({ schema: 'arcadia.model/1', name: 'Buoy', settings: { detail: 0.045, collider: 'hull', mass: 95 }, shapes: [
+export const BUOY = (color, band) => ({ schema: 'arcadia.model/1', name: 'Buoy', settings: { detail: 0.045, collider: 'hull', mass: 95 }, shapes: [
   { id: 's1', name: 'Can', kind: 'lathe', p: { points: [[0.12, 0], [0.42, 0.12], [0.46, 0.45], [0.44, 0.78], [0.2, 0.98], [0.09, 1.35], [0.08, 1.62]] }, pos: [0, 0.81, 0], color, finish: 'gloss' },
   { id: 's2', name: 'Band', kind: 'cylinder', p: { radius: 0.6, height: 0.2 }, pos: [0, 0.64, 0], op: 'paint', color: band, finish: 'gloss' },
   { id: 's3', name: 'Top mark', kind: 'ball', p: { radius: 0.15 }, pos: [0, 1.72, 0], color: band, finish: 'gloss' },
 ] });
-const LIGHTHOUSE = { schema: 'arcadia.model/1', name: 'Lighthouse', settings: { detail: 0.13, collider: 'hull', mass: 200000 }, shapes: [
+export const LIGHTHOUSE = { schema: 'arcadia.model/1', name: 'Lighthouse', settings: { detail: 0.13, collider: 'hull', mass: 200000 }, shapes: [
   { id: 's1', name: 'Tower', kind: 'lathe', p: { points: [[3.25, 0], [3.1, 0.7], [2.55, 1.0], [1.95, 6], [1.62, 11.4], [1.95, 11.9], [2.1, 12.3], [0.2, 12.3]] }, pos: [0, 6.15, 0], color: '#efe9dc', finish: 'stone' },
   { id: 's2', name: 'Red band', kind: 'cylinder', p: { radius: 3, height: 2.6 }, pos: [0, 7.4, 0], op: 'paint', color: '#a5342a', finish: 'stone' },
   { id: 's3', name: 'Lantern', kind: 'cylinder', p: { radius: 1.05, height: 2.0 }, pos: [0, 13.3, 0], color: '#ffe2a0', finish: 'glow' },

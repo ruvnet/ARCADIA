@@ -30,7 +30,7 @@ import { seek, wordsOf } from '../../engine/find.js';
 import { template } from '../../games/index.js';
 import { buildingTools } from './build.mjs';
 import { publishingTools } from './publish.mjs';
-import { questerBot, slingerBot, fighterBot, settlerBot, runnerBot, driverBot, climberBot, surferBot, snowboarderBot, gliderBot, diverBot } from '../bots.mjs';
+import { questerBot, slingerBot, fighterBot, settlerBot, runnerBot, driverBot, climberBot, surferBot, snowboarderBot, gliderBot, diverBot, skipperBot } from '../bots.mjs';
 import { Trouble, LIMITS, slug, safeName } from './worlds.mjs';
 import { clone, n2, kindLine, brief, lookAll, problemsOf, howToPlay, templatesList, behavioursAll, behaviourOne, goalsAll, pictureAll, modelGuide, characterGuide, guide, uris } from './read.mjs';
 
@@ -44,7 +44,7 @@ export class Cancelled extends Error {}
 let started = null;
 const physics = () => (started ||= RAPIER.init().catch((err) => { started = null; throw err; }));
 
-const BOTS = { quester: questerBot, snowboarder: snowboarderBot, glider: gliderBot, climber: climberBot, runner: runnerBot, driver: driverBot, slinger: slingerBot, fighter: fighterBot, settler: settlerBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), carrier: carrierBot, rider: riderBot, wayfarer: wayfarerBot, surfer: surferBot, diver: diverBot };      // the hands for each kind of game (tools/playtest.mjs)
+const BOTS = { quester: questerBot, snowboarder: snowboarderBot, glider: gliderBot, climber: climberBot, runner: runnerBot, driver: driverBot, slinger: slingerBot, fighter: fighterBot, settler: settlerBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), carrier: carrierBot, rider: riderBot, wayfarer: wayfarerBot, surfer: surferBot, diver: diverBot, skipper: () => skipperBot() };      // the hands for each kind of game (tools/playtest.mjs)
 const QUIET = new Set(['score', 'strike', 'gate', 'jump', 'thud', 'shot', 'hurt']);      // what happens too often to list: these are only counted
 const WORLD = { type: 'string', description: 'The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it.' };
 const takes = (properties = {}, required = []) => ({ type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false });

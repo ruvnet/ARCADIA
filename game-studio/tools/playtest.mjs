@@ -9,12 +9,12 @@ const manifest = JSON.parse(fs.readFileSync(new URL('../assets/manifest.json', i
 import { template } from '../games/index.js';
 
 export * from './bots.mjs';
-import { questerBot, slingerBot, runnerBot, fighterBot, settlerBot, driverBot, boxerBot, turnerBot, riderBot, carrierBot, climberBot, wayfarerBot, surferBot, snowboarderBot, diverBot, gliderBot } from './bots.mjs';
+import { questerBot, slingerBot, runnerBot, fighterBot, settlerBot, driverBot, boxerBot, turnerBot, riderBot, carrierBot, climberBot, wayfarerBot, surferBot, snowboarderBot, diverBot, gliderBot, skipperBot } from './bots.mjs';
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const doc = template(which).make(cat), rest = await settle(doc, manifest, { seconds: 3 });
   console.log(`"${doc.meta.name}": ${doc.order.length} things; at rest: ${rest.ok ? 'everything stands' : rest.moved.map((m) => `${m.name} moved ${m.moved} m`).join(', ')}`);
-  const bots = { diver: diverBot, runner: runnerBot, quester: questerBot, climber: climberBot, slinger: slingerBot, fighter: fighterBot, settler: settlerBot, driver: driverBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), rider: riderBot, snowboarder: snowboarderBot, diverBot, glider: gliderBot, carrier: carrierBot, wayfarer: wayfarerBot, surfer: surferBot };       // the hands for each kind of template
+  const bots = { skipper: () => skipperBot(), diver: diverBot, runner: runnerBot, quester: questerBot, climber: climberBot, slinger: slingerBot, fighter: fighterBot, settler: settlerBot, driver: driverBot, boxer: boxerBot, housemate: () => turnerBot({ rooms: true }), rider: riderBot, snowboarder: snowboarderBot, diverBot, glider: gliderBot, carrier: carrierBot, wayfarer: wayfarerBot, surfer: surferBot };       // the hands for each kind of template
   const run = await playHeadless(doc, manifest, { seconds: template(which).seconds ?? (template(which).bot === 'settler' ? 420 : 240), input: bots[template(which).bot || 'runner']() });
   if (loud) for (const e of run.events) if (!['score', 'strike', 'gate'].includes(e.type)) console.log('  ', e.t.toFixed(2), e.type, e.id || '', e.action || e.reason || (e.lap ? 'lap ' + e.lap : '') || (e.place ? 'place ' + e.place : '') || e.n || '');
   const count = (t) => run.events.filter((e) => e.type === t).length;
