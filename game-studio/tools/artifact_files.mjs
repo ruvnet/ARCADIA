@@ -24,7 +24,8 @@ function css(rel) {
   const imp = /@import\s+['"]([^'"]+)['"]/g; while ((m = imp.exec(src))) { const to = path.posix.join(dirOf(rel), m[1]); if (add(to, rel)) css(to); }
 }
 const notes = [];
-const html = fs.readFileSync(path.join(ROOT, 'studio.html'), 'utf8'); let m;
+// (a room of the studio, water.html or land.html, is read itself; for the page that is generated the studio's own is)
+const OWN = path.dirname(path.resolve(PAGE)) === ROOT && PAGE.endsWith('.html') ? path.resolve(PAGE) : path.join(ROOT, 'studio.html'), html = fs.readFileSync(OWN, 'utf8'); let m;
 const sc = /<script[^>]*\bsrc=["']([^"']+)["'][^>]*>/g; while ((m = sc.exec(html))) { if (/^https?:/.test(m[1])) continue; const to = path.posix.normalize(m[1]); if (add(to, 'studio.html')) js(to); }
 const ln = /<link[^>]*\bhref=["']([^"']+)["'][^>]*>/g; while ((m = ln.exec(html))) { if (/^(https?:|data:)/.test(m[1])) continue; const to = path.posix.normalize(m[1]); if (add(to, 'studio.html') && to.endsWith('.css')) css(to); }
 const inline = /<script type="module">([\s\S]*?)<\/script>/g; while ((m = inline.exec(html))) { const dyn = /\bimport\(\s*['"]([^'"]+)['"]\s*\)|from\s*['"](\.[^'"]+)['"]/g; let k; while ((k = dyn.exec(m[1]))) { const s = k[1] || k[2]; if (s.startsWith('.')) { const to = path.posix.normalize(s); if (add(to, 'studio.html inline') && /\.m?js$/.test(to)) js(to); } } }

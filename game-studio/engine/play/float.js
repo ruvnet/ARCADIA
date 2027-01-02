@@ -14,6 +14,7 @@
 //   hull     { length, beam, draught }: a boat (boat.js, which sees to how it is driven and slowed). It lies draught metres deep whatever it weighs, on a waterline of that length and beam.
 import { clamp } from '../math.js';
 import { createWaves, hasWaves } from '../land/waves.js';
+import { landWater, levelAt } from '../lands/afloat.js';
 import { surf, hasBreaks, breaksFor } from '../surf/bring.js';
 
 const WATER = 1000, G = 9.81;
@@ -60,10 +61,10 @@ export function createFloat(P, o = {}) {
     T.was = true;
   };
   F.step = (dt, t) => {
-    F.time = t; const top = rest + W.crest * 1.4 + 0.1;
+    F.time = t; const top = W.local ? 1e9 : rest + W.crest * 1.4 + 0.1;
     for (const T of F.list) {
       const b = T.body; if (!b.isEnabled() || !b.isDynamic()) continue; const p = b.translation(); if (p.y - T.big > top) { T.wet = false; T.under = 0; continue; }
-      if (T.moored <= 0 && b.isSleeping() && p.y + T.big < rest - 1) continue;      // (what has gone to the bottom may sleep there)
+      if (T.moored <= 0 && b.isSleeping() && (W.local || p.y + T.big < rest - 1)) continue;      // (what has gone to the bottom may sleep there)
       // (what lies on land that no wave reaches need not ask the water for anything: looked up once for each place it comes to)
       if (W.depthAt && !T.hull && (T.seen ||= [1e9, 0, false], Math.abs(p.x - T.seen[0]) + Math.abs(p.z - T.seen[1]) > 0.5)) T.seen = [p.x, p.z, W.depthAt(p.x, p.z) < -(W.crest * 1.4 + 0.25) - (T.big > 3 ? T.big * 0.5 : 0)]; if (T.seen?.[2]) { T.wet = false; T.under = 0; continue; }
       const q = b.rotation(), v = b.linvel(), w = b.angvel(), c = b.worldCom(), m = T.mass; let fx = 0, fy = 0, fz = 0, tx = 0, ty = 0, tz = 0, under = 0, all = 0;
@@ -96,9 +97,9 @@ export function createFloat(P, o = {}) {
 
 // Is this thing carried by the water where it stands (T: the terrain, with its water)? Loose, or a boat, over water, and at about its height. Such a thing goes by the water, not by
 // the bed under it. And clear(e, T): is it over water and off the bed, whatever it is (a race's gate, a rock that breaks the surface)?
-const wet = (e, T) => T.water != null && T.heightAt(e.pos[0], e.pos[2]) < T.water - 0.3;
-export const carried = (e, T) => (e.body === 'dynamic' || !!e.c?.sail) && wet(e, T) && Math.abs(e.pos[1] - T.water) < 2.5;
+const wet = (e, T) => { const h = T.heightAt(e.pos[0], e.pos[2]), y = levelAt(T, e.pos[0], e.pos[2], h); return y != null && h < y - 0.3; };
+export const carried = (e, T) => (e.body === 'dynamic' || !!e.c?.sail) && wet(e, T) && Math.abs(e.pos[1] - levelAt(T, e.pos[0], e.pos[2])) < 2.5;
 export const clear = (e, T) => carried(e, T) || (wet(e, T) && e.pos[1] > T.heightAt(e.pos[0], e.pos[2]) + 0.5);
 // Does this world's water hold things up? (with waves, or where it says so)      And the water itself, as the world's settings have it, for a world played with no screen
-export const floats = (doc) => !!doc.settings?.ground?.water && !!(doc.settings.water?.float || hasWaves(doc.settings.water) || hasBreaks(doc));
-export const waterOf = (doc, terrain, still = false) => { const depthAt = (x, z) => terrain.water - terrain.heightAt(x, z), W = createWaves({ ...doc.settings.water, ...(still ? { height: 0, swell: 0 } : {}) }, { level: terrain.water, depthAt, current: still ? null : terrain.current }), list = still ? null : breaksFor(doc); return list?.length ? surf.is.withBreaks(W, surf.is.createBreaks(list, { level: terrain.water, depthAt })) : W; };      // (waves that break: ../surf. Whoever plays such a world sees to it that what works them out has been fetched)
+export const floats = (doc) => doc.settings?.world?.source === 'landscape' || !!doc.settings?.ground?.water && !!(doc.settings.water?.float || hasWaves(doc.settings.water) || hasBreaks(doc));
+export const waterOf = (doc, terrain, still = false) => { if (terrain.land === 'landscape') return landWater(terrain); const depthAt = (x, z) => terrain.water - terrain.heightAt(x, z), W = createWaves({ ...doc.settings.water, ...(still ? { height: 0, swell: 0 } : {}) }, { level: terrain.water, depthAt, current: still ? null : terrain.current }), list = still ? null : breaksFor(doc); return list?.length ? surf.is.withBreaks(W, surf.is.createBreaks(list, { level: terrain.water, depthAt })) : W; };      // (waves that break: ../surf. Whoever plays such a world sees to it that what works them out has been fetched)

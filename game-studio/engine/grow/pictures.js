@@ -166,6 +166,17 @@ function frond(C, cell, R, o) {
   }
 }
 
+// A palm's frond: a stiff rib, and narrow leaflets close together along it, the longest in the middle, hanging a little from it
+function palmFrond(C, cell, R, o) {
+  const [x0, y0, w, h] = cell, cx = x0 + w * 0.5, n = o.pairs, at = (t) => y0 + h * (0.995 - 0.985 * t); C.stroke(cx, y0 + h * 0.998, cx, y0 + h * 0.02, w * 0.026, w * 0.006, [0.56, 0.55, 0.26]);
+  for (let i = 0; i < n; i++) for (const side of [-1, 1]) { const t = lerp(0.12, 0.99, (i + 0.5 + (R() - 0.5) * 0.3) / n), l = w * 0.49 * (0.42 + 0.58 * Math.sin(Math.PI * Math.pow(t, 0.8) * 0.96 + 0.08)) * (0.92 + 0.12 * R()), a = UP + side * lerp(1.36, 0.42, t * t), y = at(t), col = o.color(R), dim = 0.86 + 0.2 * R(); if (l < 2) continue; C.blade({ x: cx, y, x1: cx + Math.cos(a) * l, y1: y + Math.sin(a) * l, wide: Math.max(1.1, h * 0.36 / n), bend: side * 0.07, shape: (q) => Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + q * 0.88)), 0.5), paint: (q, s, c) => { const k = dim * (s * side > 0 ? 0.88 : 1.10) * (0.92 + 0.14 * q); c[0] = col[0] * k; c[1] = col[1] * k; c[2] = col[2] * k; } }); }
+}
+// One great leaf: a pale rib, veins that leave it in pairs, the blade between them a little puffed, here and there torn along a vein
+function blade(C, cell, R, o) {
+  const [x0, y0, w, h] = cell, cx = x0 + w * 0.5, col = o.color(R), veins = 15, tears = Array.from({ length: 5 }, () => [0.25 + 0.65 * R(), R() < 0.5 ? -1 : 1, 0.45 + 0.4 * R()]);
+  C.blade({ x: cx, y: y0 + h * 0.995, x1: cx, y1: y0 + h * 0.01, wide: w * 0.94, bend: 0.01, shape: (t) => (t < 0.12 ? 0.05 + 0.35 * smooth(0.03, 0.12, t) : Math.pow(Math.sin(Math.PI * clamp(0.13 + (t - 0.12) * 0.99, 0, 1)), 0.62)), paint: (t, s, c) => { const e = Math.abs(s), mid = 1 - smooth(0.0, 0.07, e), v = Math.abs(Math.sin((t * veins - e * 1.6) * Math.PI)), k = (0.80 + 0.26 * Math.pow(v, 0.5)) * (s > 0 ? 0.95 : 1.06) * (0.94 + 0.1 * t); let torn = 1; for (const [a, d, from] of tears) if (s * d > 0 && e > from && Math.abs(t - a - e * 0.10) < 0.007) torn = 0.35; c[0] = lerp(col[0], 0.62, mid * 0.8) * k * torn; c[1] = lerp(col[1], 0.70, mid * 0.8) * k * torn; c[2] = lerp(col[2], 0.34, mid * 0.8) * k * torn; } });
+}
+
 // ---------------------------------------------------------------------------------------------------- a sheet for each species and season
 const clampc = (c, k, g = 1) => [clamp(c[0] * k * g, 0, 1), clamp(c[1] * k, 0, 1), clamp(c[2] * k, 0, 1)];
 const pickOf = (list, j = 0.09) => (R) => clampc(list[(R() * list.length) | 0], 1 - j + 2 * j * R(), 1 + 0.08 * (R() - 0.5));
@@ -204,6 +215,9 @@ const SHEETS = {
     if (season === 'spring') { raceme(C, box.a, R, { rows: 21, ring: 5, colors: LILAC }); raceme(C, box.b, R, { rows: 18, ring: 4, colors: { ...LILAC, back: [0.86, 0.77, 0.95] } }); } else { const c2 = cols('wisteria', season); for (const b of [box.a, box.b]) strand(C, b, R, { leaves: 26, long: 0.62, wide: 0.20, kind: 'cherry', color: c2, twig: [0.42, 0.42, 0.2] }); }
     const col = pickOf(season === 'autumn' ? AUTUMN.wisteria : season === 'spring' ? [[0.55, 0.64, 0.26], [0.62, 0.62, 0.28], [0.48, 0.60, 0.24]] : GREENS.summer); bough(C, box.mass, R, { leaves: 40, long: 0.22, wide: 0.19, kind: 'cherry', color: col, arms: 6, angle: 1.05, stalk: 0.04 }); raceme(C, box.one, R, { rows: 3, ring: 3, colors: LILAC });
   },
+  palm(C, box, season, R) { const col = pickOf([[0.34, 0.50, 0.17], [0.40, 0.56, 0.20], [0.29, 0.44, 0.15]], 0.07), one = (b, pairs) => palmFrond(C, b, R, { pairs, color: col }); one(box.a, 40); one(box.b, 36); const [x, y, w, h] = box.mass; for (const u of [0, 0.5, 0.25]) one([x + u * w, y, w * 0.5, h], 26); one(box.one, 20); },
+  broadleaf(C, box, season, R) { const col = pickOf([[0.24, 0.43, 0.13], [0.30, 0.50, 0.16], [0.20, 0.37, 0.12]], 0.06), one = (b) => blade(C, b, R, { color: col }); one(box.a); one(box.b); const [x, y, w, h] = box.mass; for (const u of [0, 0.5, 0.25]) one([x + u * w, y, w * 0.5, h]); one(box.one); },
+  acacia(C, box, season, R) { SHEETS.birch(C, box, 'summer', R, 'birch'); },
   fern(C, box, season, R) { const col = pickOf(season === 'autumn' ? AUTUMN.fern : season === 'spring' ? [[0.50, 0.66, 0.24], [0.56, 0.72, 0.28]] : [[0.31, 0.50, 0.17], [0.37, 0.56, 0.20], [0.27, 0.44, 0.16]], 0.06); frond(C, box.a, R, { pairs: 26, color: col }); frond(C, box.b, R, { pairs: 23, color: col }); const [x, y, w, h] = box.mass; for (const u of [0, 0.5, 0.25]) frond(C, [x + u * w, y, w * 0.5, h], R, { pairs: 18, color: col }); frond(C, box.one, R, { pairs: 14, color: col }); },
   azalea(C, box, season, R) {
     const col = pickOf(season === 'autumn' ? AUTUMN.azalea : [[0.29, 0.42, 0.16], [0.35, 0.48, 0.19], [0.24, 0.36, 0.15]]), leafs = { leaves: 30, long: 0.17, wide: 0.27, kind: 'azalea', color: col, arms: 6, open: 0.7, stalk: 0.05 };
@@ -227,7 +241,7 @@ const SHEETS = {
 };
 SHEETS.winter = SHEETS.cherry;      // (the bare tree of the shelf, should somebody ask it for leaves)
 const LOW = { a: [0, 0, 0.5, 0.28], b: [0.5, 0, 1, 0.28], mass: [0, 0.28, 0.5, 0.78], one: [0.5, 0.28, 1, 0.56] };      // (a pine's tufts are wider than they are high)
-export const LAYOUT = { blackpine: LOW, willow: COLUMNS, wisteria: COLUMNS, fern: COLUMNS, reed: COLUMNS };
+export const LAYOUT = { blackpine: LOW, willow: COLUMNS, wisteria: COLUMNS, fern: COLUMNS, reed: COLUMNS, palm: COLUMNS, broadleaf: COLUMNS };
 // one petal lying by itself
 function petal(C, x, y, r, P) { C.each(x - r, y - r, x + r, y + r, (px, py, c) => { const t = (y + r * 0.62 - py) / (r * 1.24), s = px - x; if (t < 0 || t > 1) return 0; const hw = r * 0.42 * PETAL(t), tip = 1 - 0.12 * Math.max(0, 1 - Math.abs(s) / (r * 0.13)), k = Math.min(hw - Math.abs(s), (tip - t) * r) + 0.5; if (k <= 0) return 0; const q = mixc(mixc(P.base, P.mid, smooth(0.02, 0.32, t)), P.edge, smooth(0.3, 0.9, t)), g = 1.01 - 0.06 * s / (hw + 1) - 0.02 * Math.cos(s / r * 46); c[0] = Math.min(1, q[0] * g); c[1] = Math.min(1, q[1] * g); c[2] = Math.min(1, q[2] * g); return Math.min(1, k); }); }
 

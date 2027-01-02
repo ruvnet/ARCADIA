@@ -381,7 +381,7 @@ export async function createEngine(opts = {}) {
     if (E.fixedCam) return { eye: [...E.fixedCam.eye], target: [...E.fixedCam.target] };
     const cam = E.cam, cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     const eye = [cam.tx + Math.sin(cam.yaw) * cp * cam.dist, cam.ty + sp * cam.dist, cam.tz + Math.cos(cam.yaw) * cp * cam.dist];
-    if (E.terrain) eye[1] = Math.max(eye[1], E.terrain.heightAt(eye[0], eye[2]) + 0.45, E.mayDive || E.dived ? -1e9 : (E.sea ? E.sea.heightAt(eye[0], eye[2]) + 0.15 : E.waterY) + 0.3);      // the camera stays above the hills and the water
+    if (E.terrain) eye[1] = Math.max(eye[1], E.terrain.heightAt(eye[0], eye[2]) + 0.45, E.mayDive || E.dived ? -1e9 : (E.sea ? E.sea.heightAt(eye[0], eye[2]) + 0.15 : E.terrain.land === 'landscape' ? E.terrain.waterAt(eye[0], eye[2]) ?? -1e9 : E.waterY) + 0.3);      // the camera stays above the hills and the water
     return { eye, target: [cam.tx, cam.ty, cam.tz] };
   }
   // Has the camera come right up against somebody who stands at x, y, z? Their body would fill the picture: they are not drawn while it is there.

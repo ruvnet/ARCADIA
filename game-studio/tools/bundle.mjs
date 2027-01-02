@@ -13,7 +13,7 @@ export const libraryIs = () => { const m = /REVISION = '(\d+)'/.exec(fs.readFile
 // three.js as files of its own, for a page that brings it along: the library, and those of its additions the code calls for
 export const threeOf = async () => (await codeOf(async (p) => fs.readFileSync(at(p), 'utf8'), ['studio/studio.js'], (p) => STUDIO_ONLY.test(p))).three;
 
-export const ROOMS = ['water.html'];      // the pages that open over the studio
+export const ROOMS = ['water.html', 'land.html'];      // the pages that open over the studio
 export async function bundle(html, esbuild, rooms = {}) {
   esbuild ||= bundler(); rooms = { ...rooms }; const pages = () => [html, ...Object.values(rooms)];
   if (!esbuild) throw new Error('esbuild is not here: cd cloud && npm install, or set ARCADIA_ESBUILD to the folder that has it'); const files = new Map(), write = (name, data) => files.set(name, Buffer.from(data));

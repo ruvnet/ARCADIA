@@ -29,6 +29,7 @@ import { createPhotoSky } from './render/photosky.js';
 import { piecesOf } from './drape.js';
 import { THING, thingDef, fileOf as thingFile, unpackThing } from './haven/thing.js';
 import { floats } from './play/float.js';
+import { levelAt } from './lands/afloat.js';
 import { dress } from './figure/wayfarer.js';
 import { createFigure } from './figure/figures.js';
 import { createStanding, dressSteed } from './animal/figure.js';
@@ -49,7 +50,9 @@ import { createRacing } from './race/show.js';
 import { createTurning } from './turning.js';
 import { createPlot } from './render/plot.js';
 import { troddenOf } from './land/trodden.js';
-import { sourceOf } from './sources.js';
+import { sourceOf, reland } from './sources.js';
+import { createWoods } from './render/woods.js';
+import { createWaters } from './render/waters.js';
 import { drawnStream, centresOf } from './country.js';
 import { createQuilt } from './render/quilt.js';
 import { createGrove } from './render/grove.js';
@@ -122,7 +125,7 @@ export function createScene(E, store) {
   // (in pieces, as laying() is: what it hands back is how much is still to be made)
   function* startStream() {
     const here = () => (S.mode === 'play' && S.game ? centresOf(S.game, (T) => S.game.at(T), [{ x: cam.tx, z: cam.tz }]) : [{ x: cam.tx, z: cam.tz }]), land = sourceOf(doc().settings);
-    E.stream = drawnStream(E, { doc: doc(), source: land, nodeOf: (id) => S.nodes.get(id), centres: here, quilt: createQuilt, grove: createGrove, lawn: createLawn, blades: bladed() && E.tier !== 'minimal', grown: grownOnes() }); if (!E.stream) return; if (land && E.meadow) along(land); if (land) E.far = land.far * (E.LOW ? 0.55 : 1); E.stream.set(E.tech.on('streaming')); yield* E.stream.filling(); if (land && !E.meadow) along(land);
+    E.stream = drawnStream(E, { doc: doc(), source: land, nodeOf: (id) => S.nodes.get(id), centres: here, quilt: createQuilt, grove: createGrove, woods: createWoods, waters: createWaters, lawn: createLawn, blades: bladed() && E.tier !== 'minimal', grown: grownOnes() }); if (!E.stream) return; if (land && E.meadow) along(land); if (land) E.far = land.far * (E.LOW ? 0.55 : 1); E.stream.set(E.tech.on('streaming')); yield* E.stream.filling(); if (land && !E.meadow) along(land);
   }
   const regrass = (later) => { if (E.meadow.change(grassy(), later) && E.meadow.roam) E.stream?.wear?.(E.meadow, { ...grassy(), table: E.meadow.table, seed: (doc().settings.ground.seed | 0) + 1 }); };
   // ...and its grass, where it is to have blades: the meadow's maps go along with the eye (grass/roam.js), and what comes and goes with the squares takes its place from it
@@ -173,7 +176,7 @@ export function createScene(E, store) {
   S.heightAt = (x, z) => (S.terrain ? S.terrain.heightAt(x, z) : 0);
   // ...and where something of this kind would lie if it were set down there: on the ground, or on the water if it is a boat, or loose in a world where things float
   const talls = {}, tallOf = (kind) => talls[kind] ??= store.cat.kinds[kind].size?.[1] ?? (KIT[kind] ? KIT[kind].make(defaults(kind), {}).def?.size?.[1] : 0) ?? 0;
-  S.layAt = (x, z, kind) => { const y = S.heightAt(x, z), W = S.terrain?.water, k = store.cat.kinds[kind], boat = !!k?.comps?.sail; if (W == null || !k || y > W - 0.3 || !(boat || (k.body === 'dynamic' && floats(doc())))) return y; return Math.max(y, W - (k.comps?.sail?.draught || tallOf(kind) * (boat ? 0.1 : 0.5))); };
+  S.layAt = (x, z, kind) => { const y = S.heightAt(x, z), W = levelAt(S.terrain, x, z, y), k = store.cat.kinds[kind], boat = !!k?.comps?.sail; if (W == null || !k || y > W - 0.3 || !(boat || (k.body === 'dynamic' && floats(doc())))) return y; return Math.max(y, W - (k.comps?.sail?.draught || tallOf(kind) * (boat ? 0.1 : 0.5))); };
   // where a thing set down at (x, z) from the height `from` would come to stand: on a shelf or table top beneath it, else on the ground (engine/world.js restAt)
   // a circuit's car in another colour, or in its own again (the garage: studio/race.js)
   S.dressCar = (ent, id, color) => { const K = KIT['race:' + id], n = [...S.nodes.values()].find((q) => q.ent === ent), e = n && store.get(n.id); if (!K || !e) return; E.cars.repaint(ent, K.make({ ...Object.fromEntries(Object.entries(K.params).map(([k, f]) => [k, structuredClone(f.d)])), ...e.p, ...(color ? { color } : {}) })); };
@@ -275,7 +278,7 @@ export function createScene(E, store) {
     let rig = null, set = null; if (doc().settings.look.sky === 'set') for (const n of S.nodes.values()) if (n.set && n.ent?.set?.rig) { rig = n.ent.set.rig; set = n.ent.set; break; }
     { const d = doc(), on = d.settings.look.sky === 'photo' && d.sky; if (on) rig = (S.photo ||= createPhotoSky(E)).rig(d.sky, d.settings.look.skyTurn); else if (S.photo) S.photo.rig(null); }
     E.rig = rig; S.set = set; E.place = set;
-    { const d = doc(), w = d.settings.water || {}, c = w.colour || [0.07, 0.25, 0.27], lin = (v) => Math.pow(Math.max(0, v), 2.2); E.swimmable(!!d.settings.ground?.water && d.order.some((id) => d.entities[id].c?.swim)); E.waterLook = { colour: { x: lin(c[0]), y: lin(c[1]), z: lin(c[2]) }, clear: w.clear ?? 6 }; }      // (what an eye under water sees: deep/below.js)
+    { const d = doc(), w = d.settings.water || {}, c = w.colour || [0.07, 0.25, 0.27], lin = (v) => Math.pow(Math.max(0, v), 2.2); E.swimmable((!!d.settings.ground?.water || d.settings.world.source === 'landscape') && d.order.some((id) => d.entities[id].c?.swim)); E.waterLook = { colour: { x: lin(c[0]), y: lin(c[1]), z: lin(c[2]) }, clear: w.clear ?? 6 }; }      // (what an eye under water sees: deep/below.js)
   }
 
   // Make the document real. Everything of the last load is taken down first.
@@ -439,6 +442,7 @@ export function createScene(E, store) {
         if (String(op.path).startsWith('models.')) { const mid = String(op.path).slice(7), kinds = [MODEL + mid, ...Object.entries(doc().characters || {}).filter(([, ch]) => ch.extras.some((x) => x.model === mid)).map(([cid]) => 'figure:' + cid)]; for (const kind of kinds) { if (held) stale.add(kind); else for (const n of [...S.nodes.values()]) if (n.kind === kind) rebuild(n.id); } continue; }
         if (String(op.path).startsWith('characters.')) { const kind = 'figure:' + String(op.path).slice(11); if (held) stale.add(kind); else for (const n of [...S.nodes.values()]) if (n.kind === kind) rebuild(n.id); continue; }      // a character changed: everyone who is that character is made again      // a model changed: everything made from it is made again (once the modeler is done with it)
         if (String(op.path).startsWith('particles.')) { life.recipe(String(op.path).slice(10)); continue; }
+        if (op.path === 'settings.world.land' && E.stream?.source?.swap && doc().settings.world.source === 'landscape') { const box = reland(E.stream.source, doc().settings); if (box !== false) E.stream.again(box); E.waterY = S.terrain.water ?? -1000; continue; }      // (a landscape that was worked on: only what has changed is made anew)
         if (String(op.path).startsWith('settings.world')) { put(S.mode, 'land'); return; }      // (another country, or another reach: everything is laid out anew)
         if (String(op.path).startsWith('things.')) { const kind = THING + String(op.path).slice(7); for (const n of [...S.nodes.values()]) if (n.kind === kind) rebuild(n.id); continue; }
         if (String(op.path).startsWith('trees.')) { const kind = TREE + String(op.path).slice(6); if (held) stale.add(kind); else for (const n of [...S.nodes.values()]) if (n.kind === kind) rebuild(n.id); continue; }      // a tree of the world's own was grown otherwise
@@ -634,7 +638,7 @@ export function createScene(E, store) {
     const lk = I.look(), pan = I.pan(), zoom = I.zoom();
     if (S.mode === 'play') {
       if (S.racing?.camera(dt, cam)) { E.hero = null; E.lamp = null; return; }      // (from the driver's seat, or over the bonnet)
-      const mode = doc().settings.camera.mode, f = S.game?.focus(), h = f?.walker || null; if (f?.wing && S.flyers) { S.flyers.view(dt, f.wing, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait() }); E.hero = null; E.lamp = null; return; } if (f?.swim && S.divers) { S.divers.view(dt, f.swim, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait() }, E.waterY ?? 0); E.dived = S.divers.eye; E.hero = null; E.lamp = null; return; } E.dived = false; if (f?.slope && S.riders) { S.riders.view(dt, f.slope, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait() }); E.hero = null; E.lamp = null; return; } if (f?.surf && S.surfers) { S.surfers.view(dt, f.surf, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait(), eyes: S.mine?.eyes !== 'behind' }); E.hero = null; E.lamp = null; return; }      // (whoever surfs is filmed: surf/view.js)
+      const mode = doc().settings.camera.mode, f = S.game?.focus(), h = f?.walker || null; if (f?.wing && S.flyers) { S.flyers.view(dt, f.wing, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait() }); E.hero = null; E.lamp = null; return; } const lies = S.terrain?.land === 'landscape'; if (lies) E.waterY = (f?.swim ? S.terrain.waterAt(f.swim.x, f.swim.z) : null) ?? S.terrain.water ?? -1000; if (f?.swim && S.divers) { S.divers.view(dt, f.swim, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait() }, E.waterY ?? 0); E.dived = S.divers.eye; E.hero = null; E.lamp = null; return; } E.dived = false; if (f?.slope && S.riders) { S.riders.view(dt, f.slope, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait() }); E.hero = null; E.lamp = null; return; } if (f?.surf && S.surfers) { S.surfers.view(dt, f.surf, cam, { dx: lk.dx, dy: lk.dy, turn: I.turn(), zoom, tall: portrait(), eyes: S.mine?.eyes !== 'behind' }); E.hero = null; E.lamp = null; return; }      // (whoever surfs is filmed: surf/view.js)
       // (iso: a place cut open to be seen from one side keeps that side to the camera. The view neither turns nor tilts; it comes nearer and goes back.)
       const iso = mode === 'iso', view = doc().settings.camera;
       if (iso) { /* the yaw is the world's */ } else if (mode !== 'side') cam.yaw -= lk.dx * 0.0065 - I.turn() * dt * 1.9; else cam.yaw += (0 - cam.yaw) * Math.min(1, dt * 6);

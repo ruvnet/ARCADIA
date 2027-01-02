@@ -3,9 +3,10 @@
 //   G.deep.step(dt, inp)      T.swim: on a person while they swim      G.deep.aim: where somebody nobody plays is to go, a function of who it is -> [x, y, z] | null
 import { createSwimmer, SINKS, DEEP } from '../deep/swim.js';
 import { clamp } from '../math.js';
+import { levelAt } from '../lands/afloat.js';
 export function createSwimming(G, o) {
-  const { list, fx, P, terrain } = o, level = terrain?.water ?? null, S = { swimmers: list.filter((T) => T.c.swim && T.walker), level, dives: 0, deepest: 0, aim: null }; if (!S.swimmers.length || level == null) return null;
-  const tell = (text, secs = 3) => { G.said = { text, until: G.time + secs, t: G.time }; }, bed = (x, z) => terrain.heightAt(x, z), top = (x, z) => level + (o.sea ? clamp((o.sea.waves.heightAt(x, z, o.sea.now()) || level) - level, -1.5, 1.5) : 0);
+  const { list, fx, P, terrain } = o, own = terrain?.land === 'landscape', level = own ? 0 : terrain?.water ?? null, S = { swimmers: list.filter((T) => T.c.swim && T.walker), level, dives: 0, deepest: 0, aim: null }; if (!S.swimmers.length || level == null) return null;
+  const tell = (text, secs = 3) => { G.said = { text, until: G.time + secs, t: G.time }; }, bed = (x, z) => terrain.heightAt(x, z), top = (x, z) => (own ? levelAt(terrain, x, z) ?? -1e6 : level + (o.sea ? clamp((o.sea.waves.heightAt(x, z, o.sea.now()) || level) - level, -1.5, 1.5) : 0));
   // what there is under somebody's feet, of whatever it is made: the bed, a rock, a step of a jetty
   const floor = (T, x, y, z, far) => { const h = P.ray([x, y, z], [0, -1, 0], far, T.walker.body?.body, true, false); return Math.max(h ? y - h.dist : -1e9, bed(x, z)); };
   const can = (T) => !T.gone && !T.swim && !T.mount && !T.inside && !T.surf && !T.slope && !T.wing && !T.rests;

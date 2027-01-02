@@ -147,15 +147,15 @@ export class MB {
   }
   // a rock (attribute -4 = stone material): a lump that has split along a few flat faces and been worn round at its edges, with moss where it faces the sky.
   // It draws exactly the lots the old round stone drew (32, in the same order), so nothing that is placed after a stone has moved. Small ones are made of fewer points. (The Kawabe page's: its js/geo.js.)
-  stone(cx, cy, cz, rx, ry, rz, col, R, jit = 0.18) {
+  stone(cx, cy, cz, rx, ry, rz, col, R, jit = 0.18, rounder = false) {
     const K = []; for (let i = 0; i < 32; i++) K.push((R() - 0.5) * 2);                    // -1..1; once the bulges of four rings of eight
-    const big = Math.max(rx, ry, rz) > 0.42, LA = big ? 6 : 5, LO = big ? 9 : 8, u = (i) => K[i & 31], cut = [];
+    const top = Math.max(rx, ry, rz), big = top > 0.42, great = rounder && top > 1.15, LA = great ? 15 : big ? 6 : 5, LO = great ? 24 : big ? 9 : 8, u = (i) => K[i & 31], cut = [];
     const face = (x, y, z, d) => { const l = Math.hypot(x, y, z); cut.push([x / l, y / l, z / l, d]); };
     face(0.34 * u(0), 1, 0.34 * u(1), 0.80 + 0.10 * u(2));                                // the top, a little tilted
     for (let i = 0; i < 4; i++) { const a = (i + 0.42 * u(3 + i)) * 1.5708 + u(7) * 0.7; face(Math.cos(a), 0.30 * u(8 + i), Math.sin(a), 0.83 + 0.12 * u(12 + i)); }      // four sides
     face(Math.cos(u(16) * 3.1416), 0.75, Math.sin(u(16) * 3.1416), 0.85 + 0.10 * u(17)); face(Math.cos(u(18) * 3.1416), 0.55 + 0.3 * u(19), Math.sin(u(18) * 3.1416), 0.88 + 0.08 * u(20));      // two shoulders
     const bulge = (th, ph) => { const fa = th / Math.PI * 5, fo = ((ph / 6.2832) % 1 + 1) % 1 * 8, a0 = Math.min(4, Math.floor(fa)), o0 = Math.floor(fo) % 8, ta = fa - a0, to = fo - Math.floor(fo), at = (a, o) => (a <= 0 || a >= 5) ? 0 : K[(a - 1) * 8 + (o % 8)]; return 1.03 + jit * ((at(a0, o0) * (1 - to) + at(a0, o0 + 1) * to) * (1 - ta) + (at(a0 + 1, o0) * (1 - to) + at(a0 + 1, o0 + 1) * to) * ta); };
-    const sd = u(21) * 40, fine = (d) => { const v = Math.sin(d[0] * 9.1 + sd) * Math.sin(d[1] * 8.3 + sd * 1.7) * Math.sin(d[2] * 9.7 - sd) + 0.5 * Math.sin(d[0] * 21 - sd) * Math.sin(d[2] * 19 + d[1] * 17 + sd); return 1 + 0.03 * v * (jit / 0.18); };
+    const sd = u(21) * 40, fine = (d) => { const v = Math.sin(d[0] * 9.1 + sd) * Math.sin(d[1] * 8.3 + sd * 1.7) * Math.sin(d[2] * 9.7 - sd) + 0.5 * Math.sin(d[0] * 21 - sd) * Math.sin(d[2] * 19 + d[1] * 17 + sd); const w = great ? Math.abs(Math.sin(d[0] * 4 + d[1] * 7 + sd)) * 0.5 + Math.sin(d[0] * 9 + d[1] * 6 - sd) * Math.sin(d[2] * 8 + d[1] * 7 + sd) * 0.4 - 0.25 : 0; return 1 + (0.03 * v - 0.035 * w) * (jit / 0.18); };
     const P = [];
     for (let a = 0; a <= LA; a++) { const row = []; for (let o = 0; o < LO; o++) {
       const th = a / LA * Math.PI, ph = (o + (a % 2) * 0.5) / LO * 6.2832, d = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];

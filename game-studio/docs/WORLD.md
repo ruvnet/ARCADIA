@@ -43,7 +43,7 @@ A behaviour set to `null` is taken off.
 
 ## Settings
 
-194 of them. `settings.game` is what makes a world a game.
+195 of them. `settings.game` is what makes a world a game.
 
 ### The world itself
 
@@ -52,8 +52,9 @@ A behaviour set to `null` is taken off.
 | `settings.hour` | Time of day | a number from 0 to 24 h | 10.4 |
 | `settings.gravity` | Gravity | a number from -40 to 0 m/s² | -9.81 |
 | `settings.world.reach` | Reach | a number from 0 to 2000 m | 0 |
-| `settings.world.source` | Country made by rules | `none`, `long road` | "none" |
+| `settings.world.source` | Country made by rules | `none`, `long road`, `landscape` | "none" |
 | `settings.world.seed` | Number it begins from | a whole number from 0 to 9999 | 1 |
+| `settings.world.land` | What the landscape is made from | text, up to 200000 characters | (empty) |
 | `settings.world.clock` | Day goes on, a minute | a number from 0 to 120 min | 0 |
 
 ### `physics.`
@@ -1032,7 +1033,7 @@ Put here by the rules that dress a place. "Clear" takes everything with this mar
 
 ## Kinds
 
-403 kinds of thing, by the shelf they are on in the studio.
+406 kinds of thing, by the shelf they are on in the studio.
 
 ### Models (45)
 
@@ -3589,7 +3590,7 @@ Real things at their true size and weight, from NVIDIA's SimReady dataset; `docs
 | `piers` | a whole number from 0 to 6 | 1 |
 | `foot` | a number from 0.2 to 12 | 2 |
 
-### Trees (15)
+### Trees (18)
 
 **`tree:cherry`** Cherry. Body: fixed.
 
@@ -3746,11 +3747,44 @@ Real things at their true size and weight, from NVIDIA's SimReady dataset; `docs
 | `full` | a number from 0.1 to 1.6 | 1 |
 | `shed` | a number from 0 to 150 /s | 0 |
 
+**`tree:palm`** Palm. Body: fixed.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `seed` | a whole number from 0 to 99999 | 1 |
+| `age` | a number from 1 to 100 yr | 60 |
+| `size` | a number from 0.3 to 2.5 | 1 |
+| `season` | `spring`, `summer`, `autumn`, `winter` | "summer" |
+| `full` | a number from 0.1 to 1.6 | 1 |
+| `shed` | a number from 0 to 150 /s | 0 |
+
+**`tree:acacia`** Acacia. Body: fixed.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `seed` | a whole number from 0 to 99999 | 1 |
+| `age` | a number from 1 to 100 yr | 70 |
+| `size` | a number from 0.3 to 2.5 | 1 |
+| `season` | `spring`, `summer`, `autumn`, `winter` | "summer" |
+| `full` | a number from 0.1 to 1.6 | 1 |
+| `shed` | a number from 0 to 150 /s | 0 |
+
+**`tree:broadleaf`** Broad-leaved plant. Body: fixed.
+
+| Setting | May be | Starts as |
+|---|---|---|
+| `seed` | a whole number from 0 to 99999 | 1 |
+| `age` | a number from 1 to 100 yr | 60 |
+| `size` | a number from 0.3 to 2.5 | 1 |
+| `season` | `spring`, `summer`, `autumn`, `winter` | "summer" |
+| `full` | a number from 0.1 to 1.6 | 1 |
+| `shed` | a number from 0 to 150 /s | 0 |
+
 **`tree:wood`** Wood. Body: fixed.
 
 | Setting | May be | Starts as |
 |---|---|---|
-| `species` | `mixed`, `cherry`, `oak`, `camphor`, `maple`, `winter`, `willow`, `birch`, `spruce`, `blackpine`, `bamboo`, `wisteria`, `fern`, `reed`, `azalea` | "mixed" |
+| `species` | `mixed`, `cherry`, `oak`, `camphor`, `maple`, `winter`, `willow`, `birch`, `spruce`, `blackpine`, `bamboo`, `wisteria`, `fern`, `reed`, `azalea`, `palm`, `acacia`, `broadleaf` | "mixed" |
 | `many` | a whole number from 1 to 500 | 40 |
 | `area` | two numbers, each from 4 to 600 m | [60, 60] |
 | `gap` | a number from 0.5 to 40 m | 5 |

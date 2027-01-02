@@ -13,7 +13,7 @@ body { position: fixed; inset: 0; background: var(--surface-0); }
 #benches { min-height: 36px; background: var(--view-plate); }
 #benches button { padding-inline: var(--space-12); }
 
-#roomActs { display: flex; gap: var(--space-8); margin-left: auto; } #roomActs .btn { min-height: 36px; }
+#roomActs { display: flex; gap: var(--space-8); margin-left: auto; } #roomActs .btn { min-height: 36px; } #roomActs .btn:not(.btn--primary) { background: var(--view-plate); border-color: var(--view-line); color: var(--text-1); }
 
 /* the pen and its paper: what the pole reads, drawn straight on the water */
 #gauge { position: absolute; z-index: 2; left: var(--space-16); right: var(--space-16); bottom: 62px; height: clamp(74px, 15cqh, 124px); pointer-events: none; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--space-6) var(--space-12) var(--space-8); border-radius: var(--radius-3); background: rgb(7 11 9 / .46); }

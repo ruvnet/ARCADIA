@@ -117,6 +117,9 @@ export function createRoam(o) {
     const c = T.colour(x, z, h, ny), up = h - (T.water ?? -1e9); if (up < 0.05) return [...c, 0]; source.survey(x, z, u, h); source.sward(u, x, z, r); const id = up < 0.45 ? 'marsh' : r.mix || mix || 'meadow', M = MIXTURES[id]; if (!M.tall) return [...c, 0];
     e.moist = clamp((lump(x, z, 13, sd + 2) - 0.5) * 0.9 * M.clump + (lump(x, z, 4.6, sd + 3) - 0.5) * 0.5 * M.clump - sm(0.97, 0.84, ny) * 0.45, -1, 1); e.thick = clamp(t.thick[id] * much * r.thick * sm(0.72, 0.85, ny) * sm(0.02, 0.14, up), 0, 1.6); e.tall = t.tall[id] * tall * r.tall * (1 + 0.4 * e.moist * Math.min(1, M.clump * 1.6)); seen(t, id, e, out, whichAt(x, z, s0)); const w = out[3]; for (let k = 0; k < 3; k++) c[k] += (enc(out[k]) - c[k]) * w; return [c[0], c[1], c[2], w]; }; };
 
-  const R = { source, stats: S, over(q1) { quilt = q1; mx = NaN; }, drawn, lie, corners, ground, step, put, take, place: placeOf, field, colour, clear: 0, x: 0, z: 0, W, room: half - TILE - 4, reach, held, stale: (x0, z0, x1, z1) => { if (!F || x0 > R.x + half + TILE || x1 < R.x - half - TILE || z0 > R.z + half + TILE || z1 < R.z - half - TILE) return; F.wide(x0, z0, x1, z1); F.stale(x0, z0, x1, z1); } };
+  const R = { source, stats: S,
+    // the land itself has changed there: what was known of it is asked again
+    again(x0, z0, x1, z1) { const a = Math.floor(x0 / g / B) - 1, b = Math.floor(x1 / g / B) + 1, c = Math.floor(z0 / g / B) - 1, d = Math.floor(z1 / g / B) + 1; for (let k = 0; k < mine.length; k += 2) if (mine[k] !== NEVER && mine[k] >= a && mine[k] <= b && mine[k + 1] >= c && mine[k + 1] <= d) mine[k] = mine[k + 1] = NEVER; X = NaN; ci = cj = NEVER; mx = NaN; R.stale(Math.max(x0, R.x - W), Math.max(z0, R.z - W), Math.min(x1, R.x + W), Math.min(z1, R.z + W)); },
+    over(q1) { quilt = q1; mx = NaN; }, drawn, lie, corners, ground, step, put, take, place: placeOf, field, colour, clear: 0, x: 0, z: 0, W, room: half - TILE - 4, reach, held, stale: (x0, z0, x1, z1) => { if (!F || x0 > R.x + half + TILE || x1 < R.x - half - TILE || z0 > R.z + half + TILE || z1 < R.z - half - TILE) return; F.wide(x0, z0, x1, z1); F.stale(x0, z0, x1, z1); } };
   return R;
 }

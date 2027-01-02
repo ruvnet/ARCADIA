@@ -31,6 +31,7 @@
 | [LAND](LAND.md) | Carved land, and water with waves |
 | [COUNTRY](COUNTRY.md) | A country round a world |
 | [SKY](SKY.md) | The air and the clouds |
+| [LANDSCAPES](LANDSCAPES.md) | Land without an end |
 | [WATER_LAB](WATER_LAB.md) | The Water Lab |
 | [GRASS](GRASS.md) | Meadows of real blades |
 | [TREES](TREES.md) | Trees that are grown |
@@ -88,7 +89,7 @@
 
 ## Why it is built as it is
 
-48 decisions, each with what was asked, what was weighed and what was chosen.
+49 decisions, each with what was asked, what was weighed and what was chosen.
 
 <details>
 <summary>All of them</summary>
@@ -143,5 +144,6 @@
 | [55](adr/ADR-055-the-sea-wind-raises.md) | The sea that wind raises |
 | [56](adr/ADR-056-a-lab-for-water.md) | A lab for water, with films, and a way to Blender |
 | [57](adr/ADR-057-rooms-of-the-studio.md) | Rooms of the studio |
+| [58](adr/ADR-058-land-from-a-page-of-numbers.md) | Land from a page of numbers |
 
 </details>

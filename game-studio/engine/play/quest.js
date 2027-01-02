@@ -44,12 +44,12 @@ export function parseQuest(text) {
     const line = raw.trim(); if (!line) continue;
     const bar = line.indexOf('|'), head = (bar < 0 ? line : line.slice(0, bar)).trim(), told = bar < 0 ? '' : line.slice(bar + 1).trim(), sp = head.search(/\s/);
     const need = (sp < 0 ? head : head.slice(0, sp)).toLowerCase(), arg = sp < 0 ? '' : head.slice(sp + 1).trim(), at = `quest step ${steps.length + problems.length + 1}`;
-    if (!NEEDS[need]) { problems.push(`${at}: "${need}" is not something a step can need. A step starts with one of: ${Object.keys(NEEDS).join(', ')}`); continue; }
+    if (!Object.hasOwn(NEEDS, need)) { problems.push(`${at}: "${need}" is not something a step can need. A step starts with one of: ${Object.keys(NEEDS).join(', ')}`); continue; }
     const named = need === 'talk' || need === 'reach' || need === 'take' || need === 'build' || (need === 'clear' && !!arg && !/^[-+\d.]/.test(arg)), n = named ? 0 : Number(arg);      // (a step that clears can say whom)
     if (named && !arg) { problems.push(`${at}: "${need}" needs the name of a thing, as in "${need} Elder | ..."`); continue; }
     if ((need === 'collect' || need === 'wait') && !(n > 0)) { problems.push(`${at}: "${need}" needs a number above zero, as in "${need} 5 | ..."`); continue; }
     if (need === 'clear' && arg && !named && !(n > 0)) { problems.push(`${at}: "clear" takes a number above zero, the names of whom to defeat, or nothing for all of them`); continue; }
-    let what = ''; if (need === 'surf') { const [w, v] = arg.toLowerCase().split(/\s+/); if (!SURFS[w]) { problems.push(`${at}: "surf ${w || ''}" is not something that is done on a wave. It is one of: ${Object.keys(SURFS).join(', ')}`); continue; } const k = Number(v); if (SURFS[w][2] && !(k > 0)) { problems.push(`${at}: "surf ${w}" needs a number above zero, as in "surf ${w} ${w === 'spin' ? 360 : w === 'combo' || w === 'points' ? 10000 : 3} | ..."`); continue; } what = w; }
+    let what = ''; if (need === 'surf') { const [w, v] = arg.toLowerCase().split(/\s+/); if (!Object.hasOwn(SURFS, w)) { problems.push(`${at}: "surf ${w || ''}" is not something that is done on a wave. It is one of: ${Object.keys(SURFS).join(', ')}`); continue; } const k = Number(v); if (SURFS[w][2] && !(k > 0)) { problems.push(`${at}: "surf ${w}" needs a number above zero, as in "surf ${w} ${w === 'spin' ? 360 : w === 'combo' || w === 'points' ? 10000 : 3} | ..."`); continue; } what = w; }
     const s = { need, name: named ? arg : '', n: need === 'surf' ? Number(arg.split(/\s+/)[1]) || 0 : n > 0 ? n : 0, text: '', ...(what ? { what } : {}) }; s.text = (told || words[need](s)).slice(0, 160); steps.push(s);
   }
   return { steps, problems };

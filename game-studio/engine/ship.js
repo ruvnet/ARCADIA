@@ -27,6 +27,7 @@ const things = (doc) => doc.order.map((id) => doc.entities[id]).filter(Boolean),
 const seatOf = (e, man) => (e.kind.startsWith('asset:') ? man.assets?.[e.kind.slice(6)]?.seat : KIT[e.kind]?.seats ? KIT[e.kind].make({ ...e.p }).def.seat : null);      // (where somebody sits in it, if anybody can)
 
 // Which of the pictures of trees from afar a world can come to ask for (grow/afar.js): by what stands in it and by the seasons it can come to
+export const LAND_TREES = [0, 1, 2, 5];      // (those a landscape can ask for: engine/lands/grow.js KINDS, held to it by tests/lands.test.mjs)
 function treePictures(doc) {
   const look = doc.settings?.look || {}, out = new Map([[0, 'pcs']]), put = (i, on) => { if (i != null) out.set(i, on === 'c' && out.get(i) !== 'pcs' ? 'c' : 'pcs'); }, all = things(doc); let any = false;
   const looks = [look]; for (const e of all) if (e.c?.alter) { const { changes } = parseChanges(e.c.alter.changes, e.c.alter.season), l = { ...look }; for (const c of changes) if (c.path.startsWith('look.')) l[c.path.slice(5)] = c.value; looks.push(l); }      // (what the world can look like by and by)
@@ -37,7 +38,7 @@ function treePictures(doc) {
     else if (e.kind.startsWith(TREE)) { const t = treeOf(e.kind, e.p, doc.trees); if (t) ask(t.doc); }
     else if (look.trees === 'grown' && PLANTED.test(e.kind)) for (const name of e.kind === 'nature:belt' ? ['cherry', 'pine', 'oak', 'birch', 'maple'] : e.kind === 'hamlet:greattree' ? ['great'] : [e.kind.slice(6)]) { const [species, age] = AS[name] || AS.oak; for (const l of looks) for (const own of [0.1, 0.45, 0.9]) { const season = seasonOf(species, l, own); ask({ species, seed: 3, age: Math.round(age * 0.8), season }); ask({ species, seed: 11, age, season }, 'c'); } }
   }
-  if (doc.settings?.world?.source && doc.settings.world.source !== 'none') { any = true; for (const i of [0, 1, 2]) put(i, i === 2 ? 'c' : 'pcs'); }      // (a country made by rules has trees of every kind along its ways)
+  if (doc.settings?.world?.source && doc.settings.world.source !== 'none') { any = true; for (const i of [0, 1, 2]) put(i, i === 2 ? 'c' : 'pcs'); if (doc.settings.world.source === 'landscape') for (const i of LAND_TREES) put(i, 'pcs'); }      // (a country made by rules has trees of every kind along its ways)
   return any ? [...out].map(([i, on]) => [i, on]) : [];
 }
 

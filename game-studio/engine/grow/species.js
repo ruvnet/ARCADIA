@@ -56,6 +56,16 @@ export const SPECIES = {
   azalea: { label: 'Azalea', about: 'A low round bush, all flower for two weeks in the year.', habit: 'bush', lies: { whole: true }, age: 60, season: 'spring',
     tall: 0.95, wide: 0.78, stems: 11, points: 1500, step: 0.05, kill: 0.066, base: 0.030, twigs: { reach: 0.25, every: 0.05, length: 0.08, angle: 45, light: 1.5, steps: 1 }, flute: 0.05, sink: 0.04, sway: { bough: 3, twig: 0.5, thin: 0.006 }, bark: { is: 'maple', tile: 0.2 },
     leaf: { card: 0.17, every: 0.075, out: 45, up: 0.5, fold: 30, soft: 0.66, cover: 0.42, dense: 0.6, rmax: 0.008, above: 0.05, cell: 0.12, through: [0.85, 0.6, 0.65], seasons: { summer: { through: [0.7, 0.9, 0.3] }, autumn: { through: [0.9, 0.7, 0.3] }, winter: { through: [0.6, 0.6, 0.3] } } } },
+  palm: { label: 'Palm', about: 'One bare leaning stem, and at its top a wheel of long feathers that rattle in the wind.', habit: 'palm', age: 60, season: 'summer', gaps: true,
+    tall: 8.2, wide: 3.1, base: 0.145, lean: 0.16, bow: 0.22, tuft: [{ many: 20, long: [2.4, 3.3], wide: 0.92, rows: 9, from: [10, 108], weight: 2.1, fold: 20, soft: 0.5 }], flute: 0, flare: 0.5, flareTall: 0.5, roots: { many: 5, wide: 0.5, thick: 0.4 }, moss: 0.05, sink: 0.05, sway: { bough: 7, twig: 0.8 }, bark: { is: 'palm', tile: 0.42 },
+    leaf: { soft: 0.5, through: [0.85, 1.05, 0.32], stripTris: 40, dense: 0.6, cell: 0.5 } },
+  acacia: { label: 'Acacia', about: 'A few crooked stems that spread like the ribs of an umbrella, and one flat roof of small leaves.', habit: 'broad', age: 70, season: 'summer',
+    tall: 6.4, wide: 5.6, foot: 4.5, trunk: 1.9, base: 0.27, limbs: 6, limbAngle: [22, 44], limbFrom: 0.55, limbLength: 0.72, limbForks: 2, limbLight: 0.0, limbWeight: 0.0, wander: 0.20, crown: 'umbrella', hollow: 0.1, sag: 0.2, clumps: 90, clump: 0.95, points: 2000, step: 0.14, see: 1.5, kill: 0.26,
+    twigs: { reach: 1.0, every: 0.17, length: 0.30, angle: 56, angleTop: 40, light: 0.2, steps: 2, flat: 0.5 }, tip: 0.0024, flute: 0.14, flare: 0.5, roots: { many: 6, wide: 1.9, thick: 0.30 }, moss: 0.05, bark: { is: 'oak', tile: 0.40 },
+    leaf: { far: 0.92, card: 0.36, every: 0.15, out: 52, up: 0.25, fold: 24, soft: 0.66, cover: 0.42, dense: 0.5, rmax: 0.014, through: [0.62, 0.72, 0.26] } },
+  broadleaf: { label: 'Broad-leaved plant', about: 'Leaves as long as an arm, standing round one heart: what grows where the sun hardly reaches.', habit: 'tuft', lies: { whole: true }, age: 60, season: 'summer',
+    tall: 1.7, wide: 1.25, base: 0.02, tuft: [{ many: 13, long: [1.0, 1.9], wide: 0.50, rows: 7, from: [8, 62], weight: 1.05, fold: 24, ring: 0.08 }], flute: 0, sink: 0.03, sway: { bough: 8, twig: 0.5 }, bark: { is: 'wisteria', tile: 0.2 },
+    leaf: { soft: 0.5, through: [0.80, 1.05, 0.30], stripTris: 26, dense: 0.7, cell: 0.3 } },
 };
 export const SPECIES_IDS = Object.keys(SPECIES);
 for (const id of SPECIES_IDS) { const S = SPECIES[id]; S.id = id; S.wide ??= S.tall * S.rules[0].length; }      // (a stem's branches say how wide it is)

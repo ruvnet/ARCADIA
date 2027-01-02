@@ -170,6 +170,18 @@ Put a surface together from noise, bricks, warps and colour ramps, and see it on
 
 ![A brick wall as a graph of blocks, with its picture at the top right](docs/images/blocks.jpg)
 
+### Landscapes
+
+Land without an end: mountains, rivers that run downhill, lakes, coasts, and what grows there, from meadow and forest to jungle and bamboo. Say what it
+should be and Claude shapes it, or use the sliders, or draw a river with your finger. Then walk in it, fly over it, film it, and press **Play in it**: it is a
+world in the studio, with lakes to swim in. ([LANDSCAPES.md](docs/LANDSCAPES.md))
+
+![Four lands: wooded islands, high mountains with a lake, autumn lakes, and a misty bamboo valley](docs/images/four-lands.jpg)
+
+It goes out as a height map for Unity, Unreal or Godot, and to Blender with all its trees:
+
+![A river valley from Landscapes, drawn by Blender with no window](docs/images/land-blender.jpg)
+
 ### The Water Lab
 
 A room of its own for water: a sea that a wind raises, a wave that breaks, and a glass wave tank. Measure it, film it (MP4, up to 4K), then
@@ -224,7 +236,7 @@ An MCP server lets an agent start a world, change it, play it with no screen, an
 claude mcp add arcadia -- node /path/to/arcadia/game-studio/tools/mcp/stdio.mjs --dir /path/to/worlds
 ```
 
-59 tools, with resources and prompts: [MCP.md](docs/MCP.md). Set up a sea and read it, or take a world into **Blender with no window**: a picture,
+64 tools, with resources and prompts: [MCP.md](docs/MCP.md). Make a landscape from a sentence, set up a sea and read it, or take a world into **Blender with no window**: a picture,
 a film, a `.blend`, a `.glb`. (Blender is not part of this; the tools find yours, or `pip install bpy`.)
 
 ![A gale from the Water Lab and the studio's yard, both drawn by Blender with no window](docs/images/blender.jpg)
@@ -240,7 +252,7 @@ a film, a `.blend`, a `.glb`. (Blender is not part of this; the tools find yours
 | [`tools/`](tools) | Builders, checks, bots that play the games, the MCP server, the asset pipeline |
 | [`cloud/`](cloud) | A multi-tenant server for Cloudflare. Local only; nothing is deployed |
 | [`platform/`](platform) | The installable web build, and first drafts for Electron, Tauri and Capacitor |
-| [`tests/`](tests) | 106 suites that need no screen, and 76 that drive a real page in `tests/browser/` |
+| [`tests/`](tests) | 107 suites that need no screen, and 76 that drive a real page in `tests/browser/` |
 | [`docs/`](docs/README.md) | The guides, and why things are built as they are |
 
 ## Check it
@@ -256,7 +268,7 @@ The browser suites need `puppeteer-core` and a Chrome with WebGPU: [tests/browse
 
 ## What has not been tried
 
-This is **alpha 35**. What each release added is in [CHANGES.md](docs/CHANGES.md).
+This is **alpha 36**. What each release added is in [CHANGES.md](docs/CHANGES.md).
 
 Everything was checked in headless Chrome with a software renderer. Its maker, Claude, has not tried it on a real phone, in Safari, or on
 a graphics card, and nobody has listened to its sound in those checks (it is measured). Nothing has been deployed to Cloudflare, and the

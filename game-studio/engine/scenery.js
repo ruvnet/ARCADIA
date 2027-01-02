@@ -89,7 +89,7 @@ export function createScenery(o = {}) {
     mb.limb([x + lx * 0.3, y + h * 0.6, z + lz * 0.3], [x + lx, y + h, z + lz], 0.055, 0.02, [0.48, 0.56, 0.30], 4, 0.3, 0.9);
     for (let q = 0; q < 4; q++) { const f = 0.55 + q * 0.14; mb.leaves([x + lx * f + (R() - 0.5) * 0.5, y + h * f, z + lz * f + (R() - 0.5) * 0.5], 0.5, 12, [[0.40, 0.54, 0.26], [0.48, 0.60, 0.30]], R, 0.9, { len: 0.34, wid: 0.045, squash: 0.5, droop: 0.4 }); }
   };
-  S.boulder = (x, z, r = 1) => { mb.stone(x, heightAt(x, z) + r * 0.25, z, r * (0.9 + R() * 0.5), r * (0.6 + R() * 0.3), r * (0.9 + R() * 0.4), [0.50 + R() * 0.06, 0.49 + R() * 0.05, 0.46], R, 0.22); block(x, z, r * 0.9); };
+  S.boulder = (x, z, r = 1, fine = false) => { mb.stone(x, heightAt(x, z) + r * 0.25, z, r * (0.9 + R() * 0.5), r * (0.6 + R() * 0.3), r * (0.9 + R() * 0.4), [0.50 + R() * 0.06, 0.49 + R() * 0.05, 0.46], R, 0.22, fine); block(x, z, r * 0.9); };
   S.shrub = (x, z, fern = R() < 0.4) => {
     const y = heightAt(x, z), r = 0.35 + R() * 0.5;
     mb.leaves([x, y + r * 0.6, z], r, fern ? 26 : 44, fern ? [[0.30, 0.44, 0.22], [0.38, 0.52, 0.26]] : [[0.26, 0.38, 0.22], [0.34, 0.46, 0.25], [0.22, 0.32, 0.20]], R, 0.5, { len: fern ? 0.42 : 0.2, wid: fern ? 0.06 : 0.08, squash: fern ? 0.5 : 0.8, droop: fern ? 0.5 : 0.1 });

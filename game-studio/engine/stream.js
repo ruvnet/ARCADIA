@@ -18,7 +18,7 @@
 import { KIT } from './kit.js';
 import { sourceOf } from './sources.js';
 
-export const SQUARE = 64, LEAD = 40, KEEP = 48, SOLID = 104;      // SOLID: how far the ground itself has to be there to be driven on
+export const WAIT = Symbol('not there yet'), SQUARE = 64, LEAD = 40, KEEP = 48, SOLID = 104;      // SOLID: how far the ground itself has to be there to be driven on
 const key = (ix, iz) => ix + ',' + iz;
 // from a place to the nearest point of a square
 export const apart = (x, z, ix, iz) => Math.hypot(Math.max(ix * SQUARE - x, 0, x - (ix + 1) * SQUARE), Math.max(iz * SQUARE - z, 0, z - (iz + 1) * SQUARE));
@@ -39,7 +39,7 @@ export function createSquares(o) {
   // one step of the square that is being made; true when there was something to do
   function step() {
     if (!doing) { doing = queue.shift(); if (!doing) return false; doing.steps = [...o.make(doing.ix, doing.iz)]; doing.i = 0; S.made++; if (here.has(doing.key)) S.twice++; }
-    const q = doing; if (q.i < q.steps.length) { const m = q.steps[q.i++](); if (m != null) q.made.push(m); } if (q.i >= q.steps.length) { q.steps = null; here.set(q.key, q); doing = null; } S.coming = queue.length + (doing ? 1 : 0); return true;
+    const q = doing; if (q.i < q.steps.length) { const m = q.steps[q.i](!S.now); if (m === WAIT) { o.soon?.(queue); return false; } q.i++; if (m != null) q.made.push(m); } if (q.i >= q.steps.length) { q.steps = null; here.set(q.key, q); doing = null; } S.coming = queue.length + (doing ? 1 : 0); return true;
   }
   let last = null;
   S.update = (centres, going = { x: 0, z: 0 }, most = 3) => {
@@ -47,8 +47,10 @@ export function createSquares(o) {
     // (what is within reach already and not there is made whatever it takes: nobody drives into nothing)
     while (S.coming && (now() - t0 < most || !o.patient && (doing ? doing.due : queue[0].due) <= 0)) if (!step()) break; return now() - t0;
   };
-  S.filling = function* (centres) { plan(centres, { x: 0, z: 0 }); last = centres.map((c) => ({ ...c })); while (step()) yield S.coming; };
+  S.filling = function* (centres) { plan(centres, { x: 0, z: 0 }); last = centres.map((c) => ({ ...c })); S.now = true; try { while (step()) yield S.coming; } finally { S.now = false; } };
   S.fill = (centres) => { for (const _ of S.filling(centres)); };
+  // what stands in a box [x0, z0, x1, z1], or (null) everywhere, is let go and made anew
+  S.again = (b) => { for (const [k, q] of here) if (!b || (q.ix * SQUARE < b[2] && (q.ix + 1) * SQUARE > b[0] && q.iz * SQUARE < b[3] && (q.iz + 1) * SQUARE > b[1])) { here.delete(k); o.drop(q); } if (doing) { o.drop(doing); doing = null; } last = null; };
   S.clear = () => { for (const q of here.values()) o.drop(q); if (doing) o.drop(doing); here.clear(); queue = []; doing = null; last = null; S.coming = 0; };
   return S;
 }
@@ -73,7 +75,7 @@ export function createStream(host, o) {
       drop(q) { let m = null; for (const { i, h } of q.made) { const l = host.left?.(h); if (l !== undefined) { m ||= new Map(left.get(q.key) || []); m.set(i, l); } host.gone(h); S.things--; } if (m) left.set(q.key, m); },
     });
     solid = createSquares({ make: (ix, iz) => [() => host.ground(ix, iz, src.terrain)], drop(q) { for (const h of q.made) host.bare(h); } });
-    if (host.plants) wood = createSquares({ patient: true, make: (ix, iz) => [() => { const list = src.plants(ix, iz); if (!list || !list.length) return null; const h = host.plants(ix, iz, list); S.plants += list.length / 7; return { h, n: list.length / 7 }; }], drop(q) { for (const { h, n } of q.made) { host.unplant(h); S.plants -= n; } } });
+    if (host.plants) wood = createSquares({ patient: true, soon(queue) { for (const q of queue.slice(0, 10)) src.ahead.plants(q.ix, q.iz); }, make: (ix, iz) => [(later) => { if (later && src.ahead && !src.ahead.dead && !src.ahead.plants(ix, iz)) return WAIT; const list = src.plants(ix, iz); if (!list || !list.length) return null; const h = host.plants(ix, iz, list); S.plants += list.length / 7; return { h, n: list.length / 7 }; }], drop(q) { for (const { h, n } of q.made) { host.unplant(h); S.plants -= n; } } });
   }
   // ---- a world's own file: which of its things are in, and which are put away
   const park = reach && !src ? parkable(o.doc).map((id) => ({ id, out: false })) : [];
@@ -94,11 +96,14 @@ export function createStream(host, o) {
     },
     // (filling: the same in small pieces, for a page that somebody is looking at)
     fill() { for (const _ of W.filling()); },
-    *filling() { const all = W.centres(); if (!src) { parking(all.map((a, i) => ({ x: a.x, z: a.z, r: i ? KEEP : R }))); count(); return; } const p = all[0] || { x: 0, z: 0 }; yield* solid.filling(all.length ? all.map((a, i) => ({ x: a.x, z: a.z, r: i ? 24 : SOLID })) : [{ ...p, r: SOLID }]); yield* mine.filling([{ x: p.x, z: p.z, r: R }, ...all.slice(1).map((a) => ({ x: a.x, z: a.z, r: Math.min(a.r ?? KEEP, KEEP) }))]); if (wood) yield* wood.filling([{ x: p.x, z: p.z, r: Math.min(360, src.sight * factor) }]);      // (the woods near by at once, those at the horizon in the seconds after)
+    *filling() { const all = W.centres(); if (src?.ahead && wood && all[0]) { const p = all[0], r = Math.min(360, src.sight * factor), L = []; for (let j = Math.floor((p.z - r) / SQUARE); j <= (p.z + r) / SQUARE; j++) for (let i = Math.floor((p.x - r) / SQUARE); i <= (p.x + r) / SQUARE; i++) { const d = apart(p.x, p.z, i, j); if (d <= r + LEAD) L.push([d, i, j]); } L.sort((a, b) => b[0] - a[0]); for (const [, i, j] of L) src.ahead.plants(i, j); }      // (the furthest first: by the time the page comes to the woods it finds them there)
+ if (!src) { parking(all.map((a, i) => ({ x: a.x, z: a.z, r: i ? KEEP : R }))); count(); return; } const p = all[0] || { x: 0, z: 0 }; yield* solid.filling(all.length ? all.map((a, i) => ({ x: a.x, z: a.z, r: i ? 24 : SOLID })) : [{ ...p, r: SOLID }]); yield* mine.filling([{ x: p.x, z: p.z, r: R }, ...all.slice(1).map((a) => ({ x: a.x, z: a.z, r: Math.min(a.r ?? KEEP, KEEP) }))]); if (wood) yield* wood.filling([{ x: p.x, z: p.z, r: Math.min(360, src.sight * factor) }]);      // (the woods near by at once, those at the horizon in the seconds after)
       if (host.quilt) { if (host.quilt.filling) yield* host.quilt.filling(p.x, p.z); else host.quilt.fill(p.x, p.z); } count(); },
+    // the country has changed (its source says where: engine/lands/source.js). firm: the ground and what one stands on only, while a hand is still at it
+    again(box, firm) { solid?.again(box); host.quilt?.again?.(box); if (firm) return; left.clear(); mine?.again(box); wood?.again(box); },
     // off: everything is there, as if there were no such thing as reach (a country made by rules has no end: of it only the reach can be let go)
     set(v) { on = !!v; if (!on) for (const p of park) if (p.out) { p.out = false; host.back(p.id); } asked = 0; count(); },
-    dispose() { for (const q of [mine, solid, wood]) q?.clear(); host.quilt?.dispose(); for (const p of park) if (p.out) { p.out = false; host.back(p.id); } },
+    dispose() { src?.end?.(); for (const q of [mine, solid, wood]) q?.clear(); host.quilt?.dispose(); for (const p of park) if (p.out) { p.out = false; host.back(p.id); } },
   };
   function count() { S.on = on; S.squares = mine ? mine.here.size : 0; S.coming = (mine?.coming || 0) + (solid?.coming || 0) + (wood?.coming || 0) + (host.quilt?.stats.coming || 0); S.tiles = host.quilt?.stats.tiles || 0; S.made = (mine?.made || 0); }
   return W;

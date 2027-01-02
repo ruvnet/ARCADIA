@@ -82,6 +82,12 @@ HABITS.tuft = (S, o) => {
   return { axes, tall: S.tall * o.height, wide: S.wide * spread, foot: 0 };
 };
 
+// A palm: a stem with no branches, leaning and bowed, and at its top a wheel of fronds: the young ones upright, the old ones hanging.
+HABITS.palm = (S, o) => {
+  const R = stream(o.seed, 1), tall = S.tall * o.height, a0 = R() * TAU, lean = (S.lean ?? 0.1) * o.lean * (0.5 + R()), bow = (S.bow ?? 0.1) * o.gnarl * (0.4 + R()), n = 14, p = []; for (let i = 0; i <= n; i++) { const t = i / n, out = tall * (lean * t + bow * Math.sin(t * Math.PI * 0.55) * 0.5); p.push(Math.cos(a0) * out, tall * t, Math.sin(a0) * out); }
+  const axes = [{ up: -1, at: 0, order: 0, born: 0, takes: 0.5, tag: 1, p }], top = HABITS.tuft({ ...S, tall: 1 }, { ...o, height: 1, seed: o.seed + 5 }).axes.slice(1); for (const A of top) axes.push({ ...A, at: n }); rootsOf(axes, S, o); return { axes, tall: tall + 1.4, wide: S.wide * o.spread, foot: tall * 0.86 };
+};
+
 // A bush: many thin stems from the ground and a low close crown, wider than it is high.
 HABITS.bush = (S, o) => {
   const N = nodes(), R = stream(o.seed, 1), wide = S.wide * o.spread, tall = S.tall * o.height, pts = [], root = put(N, -1, [0, 0, 0], 0, 1);

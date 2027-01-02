@@ -3,6 +3,21 @@
 Newest first. These are the notes written as the work went, release by release, in the words they were reported in.
 Figures such as "714 browser checks" are counts of the checks in `tests/` and `tests/browser/` that passed on that release.
 
+## Alpha 36: land without an end
+
+_2027-01-02_
+
+- Landscapes, a room of the studio: mountains, valleys, rivers that run downhill, lakes, ponds, coasts and seas, with meadow, forest, pines, jungle, bamboo, blossom, marsh, moor, savanna, dunes, alpine pasture and snow.
+- Say what it should be and Claude shapes it, or use the sliders, or draw on the land or the map: raise a mountain, draw a river, brush in a wood. Every stroke can be taken back.
+- Look round, walk, fly, see the map; film it; take it out as a 16-bit height map or to Blender with all its trees.
+- Play in it: one button makes it a world in the studio with somebody to walk in it. Mountain lakes are swum in, crates float there, and a river carries them off.
+- The land is a few hundred bytes in the world's file, and the same on every machine.
+- Three new trees: palm, acacia, and a broad-leaved plant for the jungle floor. Larger boulders are rounder.
+- For Claude and other agents: five landscape tools in the MCP server, which now has 64.
+- Mended: the web build left out the files of the Water Lab.
+- Flying fast, the longest wait in a frame went from 57 to 21 ms, drawn in software. Not tried by me on a real phone, a graphics card or Safari.
+- Checked: 107 Node suites, and nine browser suites on phone and desktop sizes, two of them on the packed page.
+
 ## Alpha 35: the Water Lab
 
 _2027-01-01_

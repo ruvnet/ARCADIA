@@ -31,6 +31,7 @@ import { template } from '../../games/index.js';
 import { buildingTools } from './build.mjs';
 import { publishingTools } from './publish.mjs';
 import { waterTools, waterShelf } from './water.mjs';
+import { landTools } from './land.mjs';
 import { questerBot, slingerBot, fighterBot, settlerBot, runnerBot, driverBot, climberBot, surferBot, snowboarderBot, gliderBot, diverBot, skipperBot } from '../bots.mjs';
 import { Trouble, LIMITS, slug, safeName } from './worlds.mjs';
 import { clone, n2, kindLine, brief, lookAll, problemsOf, howToPlay, templatesList, behavioursAll, behaviourOne, goalsAll, pictureAll, modelGuide, characterGuide, guide, uris } from './read.mjs';
@@ -463,6 +464,7 @@ export function createTools({ W, root, env = {} }) {
 
     ...buildingTools(W, WORLD),
     ...waterTools({ W, WORLD, root, env, Cancelled, shelf: (W.water ||= waterShelf()) }),
+    ...landTools({ W, WORLD, root, env, Cancelled }),
     { name: 'arcadia_build', title: 'Build a game as a folder', annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
       description: 'Build one world as a game by itself: a folder of web files under builds/ in the workspace, holding the page, the engine and only the models that world uses, ready for any static host. Answers with where it is, how many files and how large. A build of the same name is replaced, whole, once the new one is finished; a build that is stopped or fails leaves the old one as it was. A folder that is not a build is never touched. It runs tools/build_web.mjs and nothing else, and it does not publish or upload anything.',
       inputSchema: takes({ world: WORLD, name: { type: 'string', description: 'A name for the folder under builds/. One name, not a path. The default is the world\u2019s name.' } }, ['world']),

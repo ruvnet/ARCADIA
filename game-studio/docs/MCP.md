@@ -100,7 +100,7 @@ shown only what it knows: before 2025-06-18 a tool has no title or output schema
 has no hints either; "resource not found" is `-32002` before 2026-07-28 and `-32602` from it on; only 2025-03-26 may send several
 messages at once.
 
-## Tools (59)
+## Tools (64)
 
 Every tool that works on a world takes `world`: the id that `arcadia_new_world` and `arcadia_open_world` answer with. Nothing is
 remembered between calls but the open worlds themselves. An answer is data (`structuredContent`, an object) and the same data as
@@ -908,6 +908,139 @@ Gives: `folder` (text), `path` (text), `files` (a list of objects). Sometimes al
 
 Changes things, and can remove or replace what was there. Calling it again with the same arguments changes nothing more.
 
+### `arcadia_land_make`: Make a landscape
+
+Make a new world on land that has no edge: mountains, valleys, rivers that run downhill to lakes and the sea, ponds, coasts, and what grows there, from meadow and forest to jungle and bamboo. Begin from one of kawabe (Wooded hills, rice terraces, cherries and bamboo, and a river in every valley), islands (Jungle down to white sand, and sea between), alps (Snow on the tops, pine woods below, lakes in the valleys), bamboo (Groves on steep green hills, stone pillars, a river to the sea), coast (Cliffs, coves and moor, with the wind off the sea), savanna (Yellow grass, flat-headed trees, and dunes beyond), autumn (Maples and birches turning round still water), north (White valleys, dark spruces, and ice-blue light); change it by plain words, by numbers and by strokes. It answers with the world’s id, which every other tool takes, and with what lies round the place where one begins. Put things on it with arcadia_apply, at the heights arcadia_land_survey gives.
+
+| Takes | May be | |
+|---|---|---|
+| `begin` (optional) | one of `kawabe`, `islands`, `alps`, `bamboo`, `coast`, `savanna`, `autumn`, `north` | The land to begin from. The default is kawabe. |
+| `name` (optional) | text, up to 80 characters | A name for it. |
+| `seed` (optional) | a whole number, 0 to 999999 | Another number is another land of the same kind. |
+| `words` (optional) | text, up to 400 characters | Plain words that are read one by one: misty bamboo valley, green islands, snowy mountains, more rivers, no cliffs, autumn. For anything finer use the numbers. |
+| `sea` (optional) | a number, 0 to 1 | How much of the land is sea: 0 none, 1 islands. Left out, it stays as it is. |
+| `rivers` (optional) | a number, 0 to 1 | How many streams and how broad they grow. Left out, it stays as it is. |
+| `lakes` (optional) | a number, 0 to 1 | How often a river widens into a lake. Left out, it stays as it is. |
+| `ponds` (optional) | a number, 0 to 1 | Small still water in the hollows. Left out, it stays as it is. |
+| `scale` (optional) | a number, 0.5 to 2.5 | How far it is from one valley to the next. Left out, it stays as it is. |
+| `relief` (optional) | a number, 0 to 1 | How far the country rolls. Left out, it stays as it is. |
+| `mountains` (optional) | a number, 0 to 1 | How much of it is mountain. Left out, it stays as it is. |
+| `peak` (optional) | a number, 60 to 900 | Metres from the foot to the highest tops. Left out, it stays as it is. |
+| `rugged` (optional) | a number, 0 to 1 | Gullies, ribs and bare rock. Left out, it stays as it is. |
+| `cliffs` (optional) | a number, 0 to 1 | Coasts that drop into the sea, and steps in the hills. Left out, it stays as it is. |
+| `pillars` (optional) | a number, 0 to 1 | Rocks that stand alone, with trees on their heads. Left out, it stays as it is. |
+| `terraces` (optional) | a number, 0 to 1 | Slopes cut into steps, as rice is grown. Left out, it stays as it is. |
+| `warmth` (optional) | a number, -1.3 to 1.3 | From snow all year to the tropics. Left out, it stays as it is. |
+| `wet` (optional) | a number, -1.3 to 1.3 | From desert to rain forest. Left out, it stays as it is. |
+| `variety` (optional) | a number, 0 to 1 | How much the climate changes from one place to the next. Left out, it stays as it is. |
+| `growth` (optional) | a number, 0 to 1.8 | Trees, bushes and grass together. Left out, it stays as it is. |
+| `flowers` (optional) | a number, 0 to 3 | How much of the grass is in flower. Left out, it stays as it is. |
+| `season` (optional) | one of `spring`, `summer`, `autumn`, `winter` | The time of year. |
+| `favour` (optional) | an object | How much of each kind of country there is: 1 is as usual, 0 none at all, 5 very much. A country only comes where warmth and rain are near what it likes, so set those too. |
+| `strokes` (optional) | a list of objects, up to 200 | What to do by hand, in this order, on top of what there is. |
+| `player` (optional) | text | Who is played: a kind such as figure:wayfarer, or "lifelike" for somebody made for this world. "none" leaves the land empty. The default is somebody who walks and swims. |
+
+Gives: `world` (text), `name` (text), `land` (an object), `about` (an object), `map` (text). Sometimes also: `things` (a whole number), `goal` (text), `template` (text or nothing), `file` (text or nothing), `unsaved` (true or false), `resources` (an object), `said` (text), `heard` (a list of texts), `notes` (a list of texts).
+
+Changes things, by adding only.
+
+### `arcadia_land_change`: Change a landscape
+
+Change the land of a world made by arcadia_land_make: its numbers, its season, which country there is much of, plain words, and strokes (raise a mountain, draw a river from its spring to where it ends, brush in a bamboo grove, clear a place for a house, wear a path). It is one step that arcadia_undo takes back. Things that stand on ground that moved are not moved with it: whoever is played is set on the new ground, the rest is counted in "left_hanging".
+
+| Takes | May be | |
+|---|---|---|
+| `world` | text | The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it. |
+| `name` (optional) | text, up to 80 characters | Another name for it. |
+| `seed` (optional) | a whole number, 0 to 999999 | Another land of the same kind. |
+| `words` (optional) | text, up to 400 characters | Plain words that are read one by one: misty bamboo valley, green islands, snowy mountains, more rivers, no cliffs, autumn. For anything finer use the numbers. |
+| `sea` (optional) | a number, 0 to 1 | How much of the land is sea: 0 none, 1 islands. Left out, it stays as it is. |
+| `rivers` (optional) | a number, 0 to 1 | How many streams and how broad they grow. Left out, it stays as it is. |
+| `lakes` (optional) | a number, 0 to 1 | How often a river widens into a lake. Left out, it stays as it is. |
+| `ponds` (optional) | a number, 0 to 1 | Small still water in the hollows. Left out, it stays as it is. |
+| `scale` (optional) | a number, 0.5 to 2.5 | How far it is from one valley to the next. Left out, it stays as it is. |
+| `relief` (optional) | a number, 0 to 1 | How far the country rolls. Left out, it stays as it is. |
+| `mountains` (optional) | a number, 0 to 1 | How much of it is mountain. Left out, it stays as it is. |
+| `peak` (optional) | a number, 60 to 900 | Metres from the foot to the highest tops. Left out, it stays as it is. |
+| `rugged` (optional) | a number, 0 to 1 | Gullies, ribs and bare rock. Left out, it stays as it is. |
+| `cliffs` (optional) | a number, 0 to 1 | Coasts that drop into the sea, and steps in the hills. Left out, it stays as it is. |
+| `pillars` (optional) | a number, 0 to 1 | Rocks that stand alone, with trees on their heads. Left out, it stays as it is. |
+| `terraces` (optional) | a number, 0 to 1 | Slopes cut into steps, as rice is grown. Left out, it stays as it is. |
+| `warmth` (optional) | a number, -1.3 to 1.3 | From snow all year to the tropics. Left out, it stays as it is. |
+| `wet` (optional) | a number, -1.3 to 1.3 | From desert to rain forest. Left out, it stays as it is. |
+| `variety` (optional) | a number, 0 to 1 | How much the climate changes from one place to the next. Left out, it stays as it is. |
+| `growth` (optional) | a number, 0 to 1.8 | Trees, bushes and grass together. Left out, it stays as it is. |
+| `flowers` (optional) | a number, 0 to 3 | How much of the grass is in flower. Left out, it stays as it is. |
+| `season` (optional) | one of `spring`, `summer`, `autumn`, `winter` | The time of year. |
+| `favour` (optional) | an object | How much of each kind of country there is: 1 is as usual, 0 none at all, 5 very much. A country only comes where warmth and rain are near what it likes, so set those too. |
+| `strokes` (optional) | a list of objects, up to 200 | What to do by hand, in this order, on top of what there is. |
+| `forget` (optional) | a whole number, 1 to 1200 | Take away so many of the last strokes first. |
+| `clear_strokes` (optional) | true or false | true takes away every stroke there was, before the new ones. |
+
+Gives: `world` (text), `land` (an object), `changed` (an object), `map` (text). Sometimes also: `said` (text), `heard` (a list of texts), `notes` (a list of texts), `left_hanging` (a whole number), `undo_steps` (a whole number).
+
+Changes things, and can remove or replace what was there.
+
+### `arcadia_land_survey`: Look over a landscape
+
+What a landscape is like, in numbers. what: about (the highest and lowest places, how much is water, which countries there are, the nearest river, lake, sea and level ground), places (height, water, what grows and how steep it is at up to 400 given points: ask this before putting a thing there), grid (heights and water round a place, row by row) or line (the ground along a line, for a road or a river). x grows to the east, z to the south, the sea stands at 0.
+
+| Takes | May be | |
+|---|---|---|
+| `world` | text | The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it. |
+| `what` | one of `about`, `places`, `grid`, `line` | What to look for. |
+| `places` (optional) | a list of things, up to 400 | places: where, [[x, z], ...]. line: its two ends or more. |
+| `at` (optional) | a list of numbers, up to 2 | The middle, [x, z] in metres. Left out: where one begins. |
+| `wide` (optional) | a number, 64 to 40000 | How many metres across. |
+| `steps` (optional) | a whole number, 3 to 41 | grid: how many values to a row. The default is 15. |
+
+Gives: `world` (text), `what` (text). Sometimes also: `about` (an object), `columns` (a list of texts), `rows` (a list of things), `note` (text).
+
+Reads only: it changes nothing.
+
+### `arcadia_land_export`: Write a landscape as files
+
+Write a piece of a landscape as files in the workspace, under land/<name>: map (map.png, from above), height (height.png, a 16-bit height map that Unity, Unreal, Godot, Gaea and World Machine read, with how many metres black and white are), blender (what tools/blender/land.py reads: ground, colours, water, and every tree’s mesh and place). A folder of the same name made by these tools is replaced; any other is left alone.
+
+| Takes | May be | |
+|---|---|---|
+| `world` | text | The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it. |
+| `make` (optional) | a list of texts, up to 3 | What to write. The default is map and height. |
+| `name` (optional) | text | A name for the folder under land/. One name, not a path. The default is the land’s name. |
+| `at` (optional) | a list of numbers, up to 2 | The middle, [x, z] in metres. Left out: where one begins. |
+| `wide` (optional) | a number, 64 to 40000 | How many metres across. |
+| `size` (optional) | a whole number, 65 to 4097 | How many points across the height map has. The default is 1025. |
+
+Gives: `folder` (text), `path` (text), `files` (a list of objects). Sometimes also: `heights` (an object), `trees` (a whole number), `blender` (text), `seconds` (a number).
+
+Changes things, and can remove or replace what was there. Calling it again with the same arguments changes nothing more.
+
+### `arcadia_land_blender`: Draw a landscape in Blender
+
+Take a piece of a landscape into Blender, with no window: picture (path traced, with light through the leaves), blend (a .blend with its trees as instances, to be edited like any other), glb (the ground and the nearest trees, for the web) and usd. It lands in the workspace under land/<name>. Needs Blender on this machine: arcadia_blender says whether it is there. A picture takes one to three minutes on a processor.
+
+| Takes | May be | |
+|---|---|---|
+| `world` | text | The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it. |
+| `make` (optional) | a list of texts, up to 4 | What to make. The default is a picture. |
+| `name` (optional) | text | A name for the folder under land/. The default is the land’s name. |
+| `at` (optional) | a list of numbers, up to 2 | The middle, [x, z] in metres. Left out: where one begins. |
+| `wide` (optional) | a number, 64 to 40000 | How many metres across. |
+| `yaw` (optional) | a number, -360 to 360 | Which way the camera looks, degrees: 0 is to the south (+z), 90 to the east (+x). |
+| `far` (optional) | a number, 2 to 3000 | How far the camera stands from the middle, metres. The default is 60. |
+| `up` (optional) | a number, 1 to 1500 | How high above the ground it stands. The default is 22. |
+| `hour` (optional) | a number, 0 to 24 | The time of day. The default is 10. |
+| `cells` (optional) | a whole number, 64 to 1536 | How many points across the ground has. The default is 512. |
+| `width` (optional) | a whole number, 64 to 3840 | How wide the picture is, pixels. The default is 1280. |
+| `height` (optional) | a whole number, 64 to 3840 | How high. The default is 720. |
+| `samples` (optional) | a whole number, 1 to 4096 | How finely Cycles draws. The default is 48. |
+| `device` (optional) | one of `cpu`, `gpu` | What draws. The default is cpu. |
+| `minutes` (optional) | a number, 1 to 600 | When to give up. The default is 30. |
+
+Gives: `folder` (text), `path` (text), `files` (a list of objects). Sometimes also: `heights` (an object), `trees` (a whole number), `blender` (text), `seconds` (a number).
+
+Changes things, and can remove or replace what was there. Calling it again with the same arguments changes nothing more.
+
 ### `arcadia_build`: Build a game as a folder
 
 Build one world as a game by itself: a folder of web files under builds/ in the workspace, holding the page, the engine and only the models that world uses, ready for any static host. Answers with where it is, how many files and how large. A build of the same name is replaced, whole, once the new one is finished; a build that is stopped or fails leaves the old one as it was. A folder that is not a build is never touched. It runs tools/build_web.mjs and nothing else, and it does not publish or upload anything.
@@ -989,6 +1122,7 @@ What can be read without calling a tool. Reading changes nothing.
 | `arcadia://docs/world` | text/markdown | The world file in full: its shape, the commands that change it, every setting, every kind of thing, every behaviour and every goal. |
 | `arcadia://docs/assets` | text/markdown | Every model in the catalogue with its size, mass and source, the attribution that goes with a game made from them, and what the generated ones can do. |
 | `arcadia://docs/publishing` | text/markdown | How a finished game leaves Arcadia: what is made for claude.ai, for a web host and as an app, what is checked first, what is kept of a player’s progress, and what a new behaviour has to do to be kept and shipped. |
+| `arcadia://docs/landscapes` | text/markdown | Land without an end: what it is made from, how rivers find their way, what grows where, the strokes, how it is drawn, and the ways to other programs. |
 | `arcadia://docs/water` | text/markdown | The lab for water: its benches, what can be set and read, films, the tank’s sums and how they were checked, and the ways to Blender. |
 | `arcadia://docs/mcp` | text/markdown | What this MCP server is, how to connect to it, every tool, resource and prompt, and what it cannot do. |
 | `arcadia://guide` | text/plain | The world file explained for a model, in the words the studio’s own chat is given, and how the tools here fit together. The same text as the tool arcadia_guide. |
@@ -1001,6 +1135,7 @@ What can be read without calling a tool. Reading changes nothing.
 | `arcadia://water/equations` | text/markdown | What is solved for the sea and for the tank, after whom, and what neither can do. |
 | `arcadia://water/blender` | text/markdown | The files that are written for Blender, how to use them by hand, and how this server finds Blender. |
 | `arcadia://water/runs` | application/json | The seas and tanks that have been run since this server started, with what was asked and what came of it. |
+| `arcadia://land/presets` | application/json | The lands to begin from, every number with its limits, the twelve kinds of country and where they like to be, and the strokes. |
 
 For each open world, three more are listed: the world as JSON, the world in words, and its problems. They are the last three
 templates below with the world's id filled in.
@@ -1014,6 +1149,7 @@ templates below with the world's id filled in.
 | `arcadia://world/{id}/problems` | application/json | What cannot work in an open world as it is written, and what would be mended on opening. |
 | `arcadia://water/run/{id}` | application/json | What was asked of a run and what came of it. |
 | `arcadia://water/run/{id}/{what}` | undefined | What a run left: series.csv (heights at the poles), spectrum.csv (energy over frequency) or map.png (heights from above). |
+| `arcadia://land/{world}/{what}` | undefined | recipe.json: the numbers and strokes a world’s land is made from. map.png: three kilometres of it from above. |
 
 A resource that is not there is an error with the address in `data.uri`, never an empty answer: `-32602` the 2026-07-28 way,
 `-32002` the older way. An address may be written with or without percent signs (`asset:cone` or `asset%3Acone`).

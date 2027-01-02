@@ -66,4 +66,7 @@ export const AFAR = [
   {"file":4,"at":5,"doc":{"preset":"trellis","season":"autumn"},"wide":5.238,"low":-0.14,"tall":8.611,"cut":107.1,"mean":[0.407,0.02,0.007],"seen":[151,50,34,0.23]},
   {"file":4,"at":6,"doc":{"preset":"bush-1","season":"summer"},"wide":8.69,"low":-0.414,"tall":5.698,"cut":107.1,"mean":[0.073,0.136,0.024],"seen":[74,96,43,0.246]},
   {"file":4,"at":7,"doc":{"preset":"bush-3","season":"autumn"},"wide":8.214,"low":-0.065,"tall":3.803,"cut":107.1,"mean":[0.223,0.08,0.021],"seen":[120,82,43,0.254]},
+  {"file":5,"at":0,"doc":{"species":"palm","seed":1,"age":60,"season":"summer"},"wide":8.569,"low":-0.12,"tall":10.848,"cut":107.1,"mean":[0.096,0.194,0.025],"seen":[92,120,52,0.074]},
+  {"file":5,"at":1,"doc":{"species":"acacia","seed":1,"age":70,"season":"summer"},"wide":12.869,"low":-0.184,"tall":7.752,"cut":107.1,"mean":[0.1,0.187,0.026],"seen":[87,99,53,0.151]},
+  {"file":5,"at":2,"doc":{"species":"broadleaf","seed":1,"age":60,"season":"summer"},"wide":2.612,"low":-0.176,"tall":1.696,"cut":107.1,"mean":[0.047,0.145,0.017],"seen":[56,100,34,0.354]},
 ];

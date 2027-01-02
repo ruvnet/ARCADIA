@@ -128,7 +128,7 @@ const PLANT = { pine: ['Pine', 0.24, 5.5], oak: ['Oak', 0.28, 4.5], cherry: ['Ch
 for (const [k, [label, trunk, tall]] of Object.entries(PLANT)) {
   KIT['plant:' + k] = { label, group: 'Plants', body: 'fixed', params: k === 'boulder' ? { radius: f.num(0.8, 0.2, 6, 0.1, 'm'), seed: f.int(1, 0, 9999) } : { scale: f.num(1, 0.3, 3, 0.05), seed: f.int(1, 0, 9999) },
     make(p, ctx = {}) { const S = createScenery({ seed: 1000 + (p.seed | 0) * 7 + k.length }), grown = ctx.grown && k !== 'boulder';      // (ctx.grown: this world's trees are grown, grow/instead.js)
-      if (k === 'boulder') { S.boulder(0, 0, p.radius); const r = p.radius; return { mesh: S.finish(), def: { label, size: [r * 2.2, r * 1.3, r * 2.2], mass: 2400 * r * r * r * 3, friction: 0.7, restitution: 0.1, collider: { type: 'ball', radius: r * 0.82, center: [0, r * 0.3, 0] } } }; }
+      if (k === 'boulder') { S.boulder(0, 0, p.radius, true); const r = p.radius; return { mesh: S.finish(), def: { label, size: [r * 2.2, r * 1.3, r * 2.2], mass: 2400 * r * r * r * 3, friction: 0.7, restitution: 0.1, collider: { type: 'ball', radius: r * 0.82, center: [0, r * 0.3, 0] } } }; }
       if (grown) { /* seen otherwise */ } else if (k === 'shrub') S.shrub(0, 0, false); else S[k](0, 0, p.scale);
       const s = k === 'shrub' ? 1 : p.scale, h = Math.max(0.6, tall * s), r = Math.max(0.12, trunk * s) || 0.3;
       return { mesh: S.finish(), sway: true, trees: grown ? [ctx.grown(k, 0, 0, s, (p.seed | 0) * 13 + 1)] : null, def: { label, size: [r * 2, h, r * 2], mass: 300, friction: 0.7, restitution: 0.1, collider: { type: 'cylinder', axis: 'y', halfHeight: h / 2, radius: k === 'shrub' ? 0.3 : r, center: [0, h / 2, 0] } } }; } };

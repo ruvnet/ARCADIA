@@ -12,8 +12,13 @@
 // To add one: a file with a function (seed) -> all of that, and its name here.
 import { longroad } from '../games/longroad/land.js';
 import { createTerrain } from './terrain.js';
-export const SOURCES = { 'long road': longroad };
-const last = { id: '', land: null };
-export function sourceOf(settings) { const w = settings?.world, make = w && SOURCES[w.source]; if (!make) return null; const id = w.source + '|' + (w.seed ?? 1); if (last.id !== id) { last.id = id; last.land = make(w.seed ?? 1); } return last.land; }
+import { landscape } from './lands/source.js';
+// (landscape: a land of anybody's own, engine/lands; world.land holds what it is made from, as text)
+const read = (text) => { try { return JSON.parse(text || '{}'); } catch { return {}; } };
+export const SOURCES = { 'long road': longroad, landscape: (seed, w) => landscape({ seed, ...read(w.land) }) };
+const last = { id: '', land: null, text: '' };
+export function sourceOf(settings) { const w = settings?.world, make = w && SOURCES[w.source]; if (!make) return null; const id = w.source + '|' + (w.seed ?? 1), text = w.source === 'landscape' ? w.land || '' : ''; if (last.id !== id || last.text !== text) { last.id = id; last.text = text; last.land = make(w.seed ?? 1, w); } return last.land; }
+// A landscape that is being worked on: what is laid out already becomes the land the settings now ask for. -> where it has changed: a box [x0, z0, x1, z1], null for everywhere, false for nowhere
+export function reland(src, settings) { const w = settings.world; last.id = w.source + '|' + (w.seed ?? 1); last.text = w.land || ''; last.land = src; return src.swap({ seed: w.seed ?? 1, ...read(w.land) }); }
 // the lie of the land of any world, made by rules or not
 export const terrainOf = (settings) => sourceOf(settings)?.terrain || createTerrain(settings?.ground || {}, settings?.water);

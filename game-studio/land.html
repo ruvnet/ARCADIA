@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Landscapes</title>
+<meta name="description" content="Landscapes without an end: mountains, rivers, seas, forests, jungle and bamboo, from a sentence, a slider or a brush.">
+<meta name="claude:search" content="Landscapes is a world generator in the browser, made in Arcadia studio. Describe a place and walk into it: mountains, rivers, lakes, seas, forest, jungle and bamboo that go on without an end. Sliders shape it, brushes draw rivers, mountains and woods, and it saves as a film, a height map or a game world.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1411'/%3E%3Cpath d='M3 24 12 9l6 9 3-4 8 10z' fill='%23a9cf5b'/%3E%3C/svg%3E">
+<!-- Where three.js lives. Served from here (tests, a packaged app) it is the copy under vendor/three; the page made for claude.ai
+     (tools/pack_lab.mjs) points the same names at the same version on a CDN the artifact frame allows. -->
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.webgpu.js", "three/webgpu": "./vendor/three/three.webgpu.js", "three/tsl": "./vendor/three/three.tsl.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="studio/ui/tokens.css">
+<link rel="stylesheet" href="studio/ui/base.css">
+<link rel="stylesheet" href="studio/ui/components.css">
+<link rel="stylesheet" href="studio/lab/lab.css">
+<link rel="stylesheet" href="studio/land/land.css">
+</head>
+<body>
+<main id="lab">
+  <section id="stage" aria-label="The land">
+    <canvas id="view" aria-label="The land, drawn in 3D"></canvas>
+    <div id="guide" hidden aria-hidden="true"><i></i></div>
+    <canvas id="map" hidden aria-label="The land from above"></canvas>
+    <header id="top">
+      <h1 id="name">Landscapes</h1>
+      <div class="seg" id="sights" role="group" aria-label="How to see it"></div>
+    </header>
+    <p id="say" role="status" hidden></p>
+    <p id="where" aria-live="off"></p>
+    <div id="pace" hidden><button type="button" id="ahead" aria-label="Go forward while held"><span data-icon="chevron-up"></span></button></div>
+    <div id="tools"><div id="kit" hidden></div><div id="row"><div id="hand" class="pills" role="group" aria-label="What a stroke does"></div><div id="run"></div></div></div>
+    <div id="busy" hidden><h2 id="busyWhat"></h2><div class="bar"><i id="busyBar"></i></div><p id="busyLine"></p><button class="btn" type="button" id="busyStop">Stop</button></div>
+    <div id="boot"><p>Raising the land</p><div class="bar"><i id="bootBar"></i></div><p id="bootLine"></p></div>
+  </section>
+  <aside id="side">
+    <div id="tabs" class="tabs" role="tablist" aria-label="What to set"></div>
+    <div id="panes"></div>
+  </aside>
+</main>
+<script type="module" src="studio/land/land.js"></script>
+</body>
+</html>

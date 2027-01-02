@@ -1,7 +1,7 @@
 // Takes the pictures of trees from afar that stand in a world until its trees have grown (engine/grow/afar.js): every shape the Plants shelf and a belt can ask for,
 // and one of every other species and season. Run it when a species, a leaf sheet or the way trees grow has changed.
-//   node tools/tree_afar.mjs <folder> [files=3,4]      writes afar0.png to afar4.png there (or only those files, the rest of the list as it is) and engine/grow/afar_list.js; then, for the files the page reads:
-//   python3 -c "from PIL import Image; import sys, os; [(Image.open(f'{sys.argv[1]}/afar{i}.png').convert('RGB').save(f'assets/trees/new{i}.webp', quality=62, method=6), os.replace(f'assets/trees/new{i}.webp', f'assets/trees/afar{i}.webp')) for i in (0, 1, 2, 3, 4)]" <folder>
+//   node tools/tree_afar.mjs <folder> [files=3,4]      writes afar0.png to afar5.png there (or only those files, the rest of the list as it is) and engine/grow/afar_list.js; then, for the files the page reads:
+//   python3 -c "from PIL import Image; import sys, os; [(Image.open(f'{sys.argv[1]}/afar{i}.png').convert('RGB').save(f'assets/trees/new{i}.webp', quality=62, method=6), os.replace(f'assets/trees/new{i}.webp', f'assets/trees/afar{i}.webp')) for i in (0, 1, 2, 3, 4, 5)]" <folder>
 // (under another name first and then moved: a second copy of the project may share these files, and what is written into them is changed there too)
 import fs from 'node:fs'; import path from 'node:path';
 import { writePNG } from './model_render.mjs';
@@ -12,10 +12,11 @@ import { AS, shapeOf, seasonOf } from '../engine/grow/instead.js';
 import { EZ_PRESETS } from '../engine/grow/ezpresets.js';
 import { repairTree } from '../engine/grow/kinds.js';
 const ROOT = path.resolve(import.meta.dirname, '..'), OUT = process.argv[2] || '/tmp', SIDE = 64, LIST = path.join(ROOT, 'engine/grow/afar_list.js'); if (!fs.existsSync(LIST)) fs.writeFileSync(LIST, `export const SIDE = ${SIDE};\nexport const AFAR = [];\n`);
-const { lay, TALL } = await import('../engine/grow/afar.js'), first = ['cherry', 'oak', 'pine', 'shrub', 'fern', 'willow', 'bamboo', 'great'], ONLY = (process.argv[3] || '').replace('files=', '').split(',').filter(Boolean).map(Number), docs = [[], [], [], [], []], seen = new Set();
+const { lay, TALL } = await import('../engine/grow/afar.js'), first = ['cherry', 'oak', 'pine', 'shrub', 'fern', 'willow', 'bamboo', 'great'], ONLY = (process.argv[3] || '').replace('files=', '').split(',').filter(Boolean).map(Number), docs = [[], [], [], [], [], []], LATE = ['palm', 'acacia', 'broadleaf'], seen = new Set();
 const want = (file, d) => { const S = SPECIES[d.species], q = { species: d.species, seed: d.seed, age: d.age, season: d.season || S.season }, k = JSON.stringify(q); if (seen.has(q.species + '|' + q.season) || !S.leaf) return; seen.add(q.species + '|' + q.season); docs[file].push(q); void k; };
 for (const n of first) want(0, { ...shapeOf(n, 0), season: n === 'cherry' ? 'spring' : 'summer' }); for (const n of Object.keys(AS)) { const s = shapeOf(n, 0); for (const look of [{}, { blossom: 0 }, { autumn: 1 }, { snow: 1 }]) want(1, { ...s, season: n === 'great' ? 'summer' : seasonOf(s.species, look) }); }
-for (const [id, S] of Object.entries(SPECIES)) for (const season of [S.season, ...Object.keys(S.leaf?.seasons || {})]) want(1, { species: id, seed: 1, age: S.age, season });
+for (const id of LATE) docs[5].push({ species: id, seed: 1, age: SPECIES[id].age, season: SPECIES[id].season });
+for (const [id, S] of Object.entries(SPECIES)) if (!LATE.includes(id)) for (const season of [S.season, ...Object.keys(S.leaf?.seasons || {})]) want(1, { species: id, seed: 1, age: S.age, season });
 for (const n of Object.keys(AS)) if (n !== 'great') docs[2].push({ ...shapeOf(n, 1), season: n === 'cherry' ? 'spring' : 'summer' });
 for (const [k, P] of Object.entries(EZ_PRESETS)) docs[3].push({ preset: k, season: SPECIES[P.species].season });
 // (as the arboretum has them)

@@ -5,6 +5,7 @@
 //   const P = await afar(doc)      -> what picture() gives, and `exact`: whether it is this very tree. null where there is none, or no page to read it with
 //   afar.ahead()                   // the ones most worlds need are fetched now
 // Files 0 to 2: the first shape of what a belt and the shelf are made of; the other species and seasons; and the second shapes, which only a larger machine asks for.
+// File 5: what grows in hot countries (engine/lands).
 // Files 3 and 4: the sixteen trees of EZ-Tree in their own season, and some of them in another. (They are fetched only where such a tree stands.)
 //
 // The files in assets/trees/ and afar_list.js are written by tools/tree_afar.mjs: run it again when a species, a leaf sheet or the way trees grow has changed
@@ -18,7 +19,7 @@ import { repairEz } from './ez.js';
 import { ezSize } from './kinds.js';
 import { patient } from '../net.js';
 
-const FILES = ['assets/trees/afar0.webp', 'assets/trees/afar1.webp', 'assets/trees/afar2.webp', 'assets/trees/afar3.webp', 'assets/trees/afar4.webp'], sheets = [], open = new Map();
+const FILES = ['assets/trees/afar0.webp', 'assets/trees/afar1.webp', 'assets/trees/afar2.webp', 'assets/trees/afar3.webp', 'assets/trees/afar4.webp', 'assets/trees/afar5.webp'], sheets = [], open = new Map();
 // Where the parts of a picture lie on its strip, at each size: colour and cover whole, and the facing (two numbers), the sky and what is leaf at half their size
 export const TALL = SIDE * 3 + SIDE * 1.5 * (0.5 + 0.25 + 0.125);
 export const lay = (l) => { const w = (VIEWS * SIDE) >> l, h = SIDE >> l, u = w / 2, v = h / 2; let y = 0; for (let i = 0; i < l; i++) y += (SIDE >> i) * (i ? 1.5 : 3); return l ? { w, h, colour: [0, y], cover: [w, y], rest: [[0, y + h], [u, y + h], [w, y + h], [w + u, y + h]] } : { w, h, colour: [0, 0], cover: [0, h], rest: [[0, 2 * h], [u, 2 * h], [0, 2 * h + v], [u, 2 * h + v]] }; };

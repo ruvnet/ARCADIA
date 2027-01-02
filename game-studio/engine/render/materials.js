@@ -137,7 +137,7 @@ export function createMaterials(U, o = {}) {
     const w = positionWorld, n = normalWorld, g = grain(), c = vec3(vcol).mul(pow(mix(float(1), g.mul(0.36).add(0.82), U.detail), G)).toVar();
     // steep ground shows its layers; ground the water laps is wet and dark
     const steep = float(1).sub(smoothstep(0.7, 0.9, n.y.add(g.sub(0.5).mul(0.14)))).toVar();
-    If(steep.greaterThan(0.004), () => { const strata = vnoise(vec2(w.y.mul(2.6).add(vnoise(w.xz.mul(0.22)).mul(2.4)), 0.5)).mul(0.34).add(0.8); c.mulAssign(pow(mix(float(1), strata, steep.mul(U.detail)), G)); });
+    If(steep.greaterThan(0.004), () => { const bed = w.y.mul(2.6).add(vnoise(w.xz.mul(0.22)).mul(2.4)).add(vnoise(w.xz.mul(0.021)).mul(26)).toVar(), strata = vnoise(vec2(bed, 0.5)).mul(0.34).add(0.8), near = float(1).sub(smoothstep(70, 300, positionView.length())).mul(vnoise(w.xz.mul(0.047).add(3)).mul(0.9).add(0.25)); c.mulAssign(pow(mix(float(1), strata, steep.mul(U.detail).mul(near)), G)); });
     c.mulAssign(mix(float(1), float(0.5), wetness()));
     // (where a fire has thawed it the ground is wet, and what grows on it green)
     If(U.snow.greaterThan(0.001), () => { const hot = thaw(U, w.xz).toVar(), lum = dot(c, vec3(0.3, 0.6, 0.1)); c.assign(mix(c, lum.mul(vec3(0.60, 1.12, 0.34)).add(vec3(0, 0.012, 0)).mul(0.72), hot.mul(U.snow).mul(0.55))); c.assign(mix(c, SNOW.mul(noise.looked ? float(1) : crusted(U, w, n, positionView.length()).tone), snowy())); });

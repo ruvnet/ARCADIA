@@ -17,6 +17,7 @@ import { createCar } from './car.js';
 import { createPlane } from './plane.js';
 import { createBoat } from './boat.js';
 import { createFloat, floats, waterOf } from './float.js';
+import { watery, levelAt } from '../lands/afloat.js';
 import { parseQuest } from './quest.js';
 import { STYLES } from '../audio/music.js';
 import { beatsInBar } from '../audio/midi.js';
@@ -80,7 +81,7 @@ export function createGame(host) {
   if (!chosen) { chosen = list.find((T) => T.e.kind === 'figure:wayfarer' && !T.waits); if (chosen) chosen.implied = { player: {}, walk: { ...defaultsOf('walk'), pace: chosen.e.p.pace || 5.2 } }; }      // a world with a wayfarer and no player: the wayfarer is the player
   function defaultsOf(name) { return Object.fromEntries(Object.entries(COMPONENTS[name].params).map(([k, f]) => [k, JSON.parse(JSON.stringify(f.d))])); }
   // the water, where it holds things up (float.js) or a boat lies in it. host.sea: { waves, now() }, the very water that is drawn; with no screen the game keeps the water's time itself
-  const swims = host.terrain?.water != null && (floats(doc) || list.some((T) => T.e.c.sail || T.e.c.float)), sea0 = swims ? host.sea || { waves: waterOf(doc, host.terrain), t: 0, now() { return this.t; } } : null; G.water = sea0 ? createFloat(P, { waves: sea0.waves, stir: sea0.stir }) : null;
+  const swims = watery(host.terrain) && (floats(doc) || list.some((T) => T.e.c.sail || T.e.c.float)), sea0 = swims ? host.sea || { waves: waterOf(doc, host.terrain), t: 0, now() { return this.t; } } : null; G.water = sea0 ? createFloat(P, { waves: sea0.waves, stir: sea0.stir }) : null;
   // (who makes waves here: a square of water that follows whoever plays, as wide as the largest boat's wake is long)
   if (G.water && sea0.wake) { const boats = list.filter((T) => T.e.c.sail), long = boats.reduce((m, T) => Math.max(m, ...(T.size || [0])), 0); G.water.wakes = sea0.wake({ size: long ? clamp(Math.round(long * 15 / 16) * 16, 64, 192) : 40 }) || null; }
   for (const T of list) {
@@ -199,7 +200,7 @@ export function createGame(host) {
       if (G.race.state !== 'grid') { if (T.along > (T.went?.[0] ?? -1e9) + 14) { T.went = [T.along, G.time]; if (sp > 12) T.tries = 0; } else if (G.time - T.went[1] > 7) { T.went = [T.along, G.time]; G.race.rescue(T); } } return r; }
     const g = T.done == null ? gateAt(T.gate) : null; if (!g) return { move: [0, 0], a: !T.plane };
     if (T.plane) {                                                // in the air: turn towards the ring, and climb or sink to its height; pull up from the ground
-      const p = at(T), far = Math.hypot(g[0] - p[0], g[2] - p[2]), err = angDiff(Math.atan2(g[0] - p[0], g[2] - p[2]), T.plane.yaw), low = host.terrain ? p[1] - Math.max(host.terrain.heightAt(p[0], p[2]), host.terrain.water ?? -1e9) : 99;
+      const p = at(T), far = Math.hypot(g[0] - p[0], g[2] - p[2]), err = angDiff(Math.atan2(g[0] - p[0], g[2] - p[2]), T.plane.yaw), low = host.terrain ? p[1] - Math.max(host.terrain.heightAt(p[0], p[2]), levelAt(host.terrain, p[0], p[2]) ?? -1e9) : 99;
       return { move: [clamp(-err * 1.8, -1, 1), low < 7 ? 1 : clamp(Math.atan2(g[1] - (p[1] + T.size[1] / 2), Math.max(8, far)) / T.plane.climb * 1.6, -1, 1)], a: Math.abs(err) < 0.25 && far > 60, b: Math.abs(err) > 0.9 };
     }
     const p = at(T), turn = angDiff(Math.atan2(g[0] - p[0], g[2] - p[2]), T.car.yaw()), sp = Math.abs(T.car.speed), far = Math.hypot(g[0] - p[0], g[2] - p[2]);
@@ -556,7 +557,7 @@ export function createGame(host) {
     for (const T of planes) {
       if (T.gone) continue; const i = T === G.player ? inp : T.intent || { move: [0, 0] }, k = T.c.fly.invert ? -1 : 1;
       T.plane.step(dt, i.move[0], i.move[1] * k, !!i.a, !!i.b);
-      const p = at(T), floor = host.terrain ? Math.max(host.terrain.heightAt(p[0], p[2]), host.terrain.water ?? -1e9) : 0;
+      const p = at(T), floor = host.terrain ? Math.max(host.terrain.heightAt(p[0], p[2]), levelAt(host.terrain, p[0], p[2]) ?? -1e9) : 0;
       if (G.time > 0.5 && (T.plane.crashed || p[1] < floor + 0.15)) {      // it flew into something
         fx('crash', T);
         if (T === G.player) fell(T); else { const c = racers.includes(T) && T.gate > 0 ? gateAt(T.gate - 1) : T.e.pos, to = racers.includes(T) ? gateAt(T.gate) : null; T.plane.place(c[0], c[1], c[2], to ? Math.atan2(to[0] - c[0], to[2] - c[2]) : T.plane.yaw); }
@@ -733,7 +734,7 @@ export function createGame(host) {
   if (list.some((T) => T.steed)) G.riding = createRiding(G, { list, at, fx, rnd, doc, P, thingOf, gateAt, checks, racers, fallY, talking: () => !!beside() });      // (last: it wraps the buttons, the hud and the focus)
   if (G.taps) G.keeper?.('song', { never: true, keep: () => null, back() {} });      // (a song is a minute or two long: it is not kept, and begins again. play/progress.js)
   if (sea0?.waves.breaks && list.some((T) => T.c.surf && T.walker)) G.surf = createSurfing(G, { list, at, fx, sea: sea0, terrain: host.terrain, rules, mine: host.mine || null, place: doc.meta?.name || doc.settings?.game?.title || '', teach: list.some((T) => T === G.player && T.c.surf?.teach) });      // (somebody who surfs, where waves break)
-  if (host.terrain?.water != null && list.some((T) => T.c.swim && T.walker)) G.deep = createSwimming(G, { list, at, fx, P, terrain: host.terrain, sea: sea0 || host.sea || null });      // (somebody who can swim, in a land with water: play/swim.js)
+  if (watery(host.terrain) && list.some((T) => T.c.swim && T.walker)) G.deep = createSwimming(G, { list, at, fx, P, terrain: host.terrain, sea: sea0 || host.sea || null });      // (somebody who can swim, in a land with water: play/swim.js)
   if (list.some((T) => T.c.wing && T.walker)) G.air = createFlying(G, { list, at, fx, P, terrain: host.terrain, water: host.terrain?.water ?? null, wind: [0.5 * (doc.settings.look?.wind ?? 1), -2 * (doc.settings.look?.wind ?? 1)].map((v) => v * 0.7) });      // (somebody with a wing: play/air.js)
   if (list.some((T) => T.c.snowboard && T.walker)) G.slope = createSloping(G, { list, things, at, fx, P, terrain: host.terrain, rules });      // (somebody on a snowboard: play/slope.js)
   if (list.some((T) => T.c.enter && T.car)) G.inside = createEntering(G, { list, at, fx, P, host, talking: () => !!beside() });      // (a car or a boat that can be got into)

@@ -41,7 +41,11 @@ Nothing is installed and nothing is built. 50 worlds come with it, to play and t
 
 ![Five phones: building, the list of tools, and three games being played](game-studio/docs/images/phones.jpg)
 
-It has a lab for water: an open sea, a breaking wave and a wave tank, measured and filmed, and put into a game with one button. Claude and other agents reach all of it through [59 MCP tools](game-studio/docs/MCP.md), and Blender draws it with no window open.
+**Landscapes** makes land without an end, from a sentence, a slider or a brush: mountains, rivers, lakes, coasts, forest, jungle and bamboo, to walk in, film and play in.
+
+![Four lands: wooded islands, high mountains with a lake, autumn lakes, and a misty bamboo valley](game-studio/docs/images/four-lands.jpg)
+
+It also has a lab for water: an open sea, a breaking wave and a wave tank, measured and filmed, and put into a game with one button. Claude and other agents reach all of it through [64 MCP tools](game-studio/docs/MCP.md), and Blender draws it with no window open.
 
 ![The Water Lab with a breaking wave at sunset, about to be filmed](game-studio/docs/images/water-lab.jpg)
 
