@@ -3,15 +3,17 @@
 //   await save('name.cube', textOrBytesOrBlob)  -> { ok, why }      why: '' | 'declined' | a sentence
 //   await canSave()                             -> can this page hand over files at all?
 //   zip([[name, textOrBytes], ...])             -> Uint8Array: a plain .zip, nothing in it squeezed (what is worth squeezing here is squeezed already)
-let way = null;
+//   saveThrough(async (name, blob) => ({ ok, why }))      this page lies in another (studio/rooms.js): that one saves, for only it has the host's ear
+let way = null, other = null; export const saveThrough = (f) => { other = f; };
 const host = () => (way ||= (async () => { try { return (globalThis.claude?.use && await globalThis.claude.use('downloads')) || null; } catch { return null; } })());
-export async function canSave() { return !!(await host()) || !globalThis.claude?.use; }
+export async function canSave() { return !!other || !!(await host()) || !globalThis.claude?.use; }
 // what the host lets through by its name; anything else travels in a .zip
 const PLAIN = /\.(gif|png|jpe?g|webp|mp4|webm|txt|json|md|docx|pptx|epub|csv|ttf|html|svg|pdf|xlsx|zip|ics|mp3|m4a|tiff?|otf|woff2|step|stp|stl|3mf)$/i;
 const bytesOf = async (d) => (typeof d === 'string' ? new TextEncoder().encode(d) : d instanceof Blob ? new Uint8Array(await d.arrayBuffer()) : d instanceof Uint8Array ? d : new Uint8Array(d.buffer || d));
 
 export async function save(filename, data) {
-  const d = await host(); let name = String(filename).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'arcadia.txt';
+  const d = other ? null : await host(); let name = String(filename).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'arcadia.txt';
+  if (other) return other(name, data instanceof Blob ? data : new Blob([data]));
   if (d) {
     if (!PLAIN.test(name)) { data = zip([[name, await bytesOf(data)]]); name = name.replace(/\.([^.]+)$/, ' $1') + '.zip'; }
     try { await d.save({ filename: name, data }); return { ok: true, why: '' }; }

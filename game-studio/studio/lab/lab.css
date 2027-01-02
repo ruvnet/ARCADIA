@@ -1,0 +1,87 @@
+/* The Water Lab's page: the water, and beside it (on a phone: under it) what can be set. Colours, type and sizes are the studio's (ui/tokens.css). */
+html, body { height: 100%; overflow: hidden; }
+body { position: fixed; inset: 0; background: var(--surface-0); }
+#lab { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 340px; }
+#stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #0b1719; container: stage / size; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline: 0; }
+.filming #view { object-fit: contain; background: #000; }
+#side { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line-2); background: var(--surface-1); }
+
+#top { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-16); padding: calc(var(--space-12) + env(safe-area-inset-top)) var(--space-16) 0; pointer-events: none; }
+#top > * { pointer-events: auto; }
+#top h1 { font: var(--type-title); letter-spacing: .07em; text-transform: uppercase; text-shadow: var(--view-shadow); white-space: nowrap; }
+#benches { min-height: 36px; background: var(--view-plate); }
+#benches button { padding-inline: var(--space-12); }
+
+#roomActs { display: flex; gap: var(--space-8); margin-left: auto; } #roomActs .btn { min-height: 36px; }
+
+/* the pen and its paper: what the pole reads, drawn straight on the water */
+#gauge { position: absolute; z-index: 2; left: var(--space-16); right: var(--space-16); bottom: 62px; height: clamp(74px, 15cqh, 124px); pointer-events: none; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--space-6) var(--space-12) var(--space-8); border-radius: var(--radius-3); background: rgb(7 11 9 / .46); }
+#gaugeHead { display: flex; justify-content: space-between; gap: var(--space-12); font: var(--type-caption); color: var(--text-2); }
+#gaugeHead b { font: var(--type-data-small); color: var(--accent); font-variant-numeric: tabular-nums; }
+#strip { width: 100%; height: 100%; }
+#tools { position: absolute; z-index: 3; left: var(--space-16); right: var(--space-16); bottom: var(--space-12); display: flex; align-items: center; gap: var(--space-12); }
+#hand { flex: 1 1 0; min-width: 0; gap: var(--space-4); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); padding-right: 22px; }
+#hand button, #run button { flex: none; display: inline-flex; align-items: center; gap: var(--space-6); min-height: 38px; padding: 0 var(--space-12); border: 1px solid var(--view-line); border-radius: var(--radius-2); background: var(--view-plate); color: var(--text-1); font: var(--type-small); white-space: nowrap; }
+#hand button[aria-pressed="true"] { background: var(--text-1); color: var(--surface-1); border-color: transparent; font-weight: 500; }
+#run { flex: none; display: flex; gap: var(--space-4); }
+#run button { min-width: 42px; justify-content: center; padding: 0 var(--space-8); --icon: 18px; }
+#run button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-line); }
+@media (hover: hover) { #hand button:not([aria-pressed="true"]):hover, #run button:hover { border-color: var(--line-4); } }
+#run .rec { color: var(--bad); font: var(--type-data-small); }
+
+
+.framing #gauge { display: none; }
+#say { position: absolute; z-index: 4; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: min(92%, 460px); padding: var(--space-8) var(--space-12); border-radius: var(--radius-3); background: var(--view-plate); font: var(--type-small); text-align: center; }
+#guide { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+#guide i { display: block; box-shadow: 0 0 0 9999px rgb(4 7 6 / .52); outline: 1px solid rgb(240 232 214 / .75); }
+
+.bar { height: 4px; border-radius: 2px; background: var(--fill-4); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: var(--action); }
+#busy { position: absolute; z-index: 6; left: 50%; bottom: var(--space-24); transform: translateX(-50%); width: min(92%, 400px); display: grid; gap: var(--space-12); padding: var(--space-16); border: 1px solid var(--line-2); border-radius: var(--radius-4); background: var(--surface-2); box-shadow: var(--shadow-3); }
+#busy h2 { font: var(--type-heading); letter-spacing: .05em; text-transform: uppercase; }
+#busy p { font: var(--type-data); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.filming :is(#top, #gauge, #tools, #guide), .filming #side { visibility: hidden; }
+#boot { position: absolute; inset: 0; z-index: 8; display: grid; align-content: center; justify-items: center; gap: var(--space-12); background: var(--surface-0); text-align: center; transition: opacity .5s; }
+#boot p:first-child { font: var(--type-title); letter-spacing: .05em; }
+#boot .bar { width: min(60%, 260px); } #boot .bar i { background: var(--accent); }
+#bootLine { color: var(--text-2); font: var(--type-small); min-height: 1.4em; padding: 0 var(--space-24); }
+#boot.off { opacity: 0; pointer-events: none; }
+
+#tabs { flex: none; padding: 0 var(--space-8); }
+#tabs button { flex: 1 1 0; min-height: 46px; }
+#panes { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-16) var(--space-16) calc(var(--space-24) + env(safe-area-inset-bottom)); }
+.pane { display: grid; gap: var(--space-20); align-content: start; }
+.line { color: var(--text-2); font: var(--type-small); }
+.group { display: grid; gap: var(--space-8); }
+.group > h3 { font: var(--type-label); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--space-6); }
+.picks button { min-height: 38px; padding: var(--space-6) var(--space-4); border: 1px solid var(--line-2); border-radius: var(--radius-2); background: var(--fill-1); font: var(--type-small); text-align: center; }
+.picks button[aria-pressed="true"] { background: var(--text-1); color: var(--surface-1); border-color: transparent; font-weight: 500; }
+@media (hover: hover) { .picks button:not([aria-pressed="true"]):hover { border-color: var(--line-3); background: var(--fill-2); } }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-12); }
+.row label { font: var(--type-small); color: var(--text-1); } .row output { font: var(--type-data-small); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.row input[type="range"] { grid-column: 1 / -1; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+.acts .btn { width: 100%; } .acts .wide { grid-column: 1 / -1; }
+.chart { display: grid; gap: var(--space-6); } .chart canvas { width: 100%; height: 132px; border-radius: var(--radius-2); background: var(--surface-0); }
+.chart h3 { font: var(--type-body-strong); } .key { display: flex; gap: var(--space-16); font: var(--type-caption); color: var(--text-2); } .key i { display: inline-block; width: 16px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--accent); } .key i.w { border-top: 2px dashed var(--action); }
+.nums { display: grid; grid-template-columns: 1fr auto; gap: var(--space-6) var(--space-12); font: var(--type-small); } .nums dt { color: var(--text-2); } .nums dd { font: var(--type-data); font-variant-numeric: tabular-nums; text-align: right; }
+.film-done { display: grid; gap: var(--space-12); } .film-done video { width: 100%; max-height: 46vh; border-radius: var(--radius-2); background: #000; }
+.option { align-items: center; }
+
+/* a phone held upright: the water above, what can be set below it; the tabs are at the thumb. A tab pressed again puts the sheet away, and the water has the page */
+@media (max-width: 760px) and (orientation: portrait) {
+  #lab { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  #side { flex-direction: column-reverse; border-left: 0; border-top: 1px solid var(--line-2); }
+  #tabs { border-bottom: 0; border-top: 1px solid var(--line-1); padding-bottom: env(safe-area-inset-bottom); } #tabs button { min-height: 50px; }
+  #panes { height: 41dvh; flex: none; padding-bottom: var(--space-20); } #side.shut #panes { display: none; }
+  #top { padding: calc(var(--space-8) + env(safe-area-inset-top)) var(--space-12) 0; gap: var(--space-6) var(--space-12); } #top h1 { font: var(--type-heading); letter-spacing: .07em; } #roomActs .btn { min-height: 44px; } .inroom #top h1 { display: none; } .inroom #top { flex-wrap: wrap-reverse; } #roomActs { flex: 1 1 100%; justify-content: space-between; } #roomActs #leave { order: -1; } #benches { flex: 1 1 250px; min-height: 38px; } #benches button { padding-inline: var(--space-6); }
+  #gauge { left: var(--space-12); right: var(--space-12); bottom: 60px; height: clamp(66px, 20cqh, 110px); } #tools { left: var(--space-12); right: var(--space-12); bottom: var(--space-8); gap: var(--space-6); }
+  #hand button, #run button { min-height: 44px; } .picks button { min-height: 44px; } #run button { min-width: 44px; }
+  #say { top: calc(96px + env(safe-area-inset-top)); }
+  .filming #side { display: none; }
+}
+/* a phone on its side: a narrower column */
+@media (max-height: 480px) and (orientation: landscape) { #lab { grid-template-columns: minmax(0, 1fr) 290px; } #gauge { display: none; } #top h1 { display: none; } }
+@media (prefers-reduced-motion: reduce) { #boot { transition: none; } }

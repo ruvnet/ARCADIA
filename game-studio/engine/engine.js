@@ -442,9 +442,9 @@ export async function createEngine(opts = {}) {
   // the size of the picture follows the canvas; how many pixels it is drawn with is the governor's business (below)
   let dprNow = 0, sizeW = 0, sizeH = 0;
   function fit() {
-    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-    if (w > 8 && h > 8) gov.size(w, h);      // (a processor is given a number of pixels it can fill, whatever the size of the window)
-    const d = SOFT ? gov.ratio() : Math.min(gov.cap, window.devicePixelRatio || 1);
+    const R = E.reel, w = R ? R.w : Math.max(1, canvas.clientWidth), h = R ? R.h : Math.max(1, canvas.clientHeight);      // (E.reel: a film is being drawn, in a size of its own)
+    if (!R && w > 8 && h > 8) gov.size(w, h);      // (a processor is given a number of pixels it can fill, whatever the size of the window)
+    const d = R ? 1 : SOFT ? gov.ratio() : Math.min(gov.cap, window.devicePixelRatio || 1);
     if (w === sizeW && h === sizeH && d === dprNow) return; sizeW = w; sizeH = h; dprNow = d;
     renderer.setPixelRatio(d); renderer.setSize(w, h, false); camera.aspect = w / h;
   }
@@ -454,7 +454,7 @@ export async function createEngine(opts = {}) {
     // clouds with depth (render/clouds.js): made when a world first asks for them; how much of the sky they shut off is the sky's business
     if (E.look.cloud && !E.clouds) E.clouds = createClouds(renderer, { numbers: SOFT, wake: () => E.wake() }); const clouds = E.clouds; sky.may = E.may; if (clouds) { clouds.set(E.rig ? null : E.look.cloud, dt); sky.shut = clouds.shut; sky.come = clouds.come; sky.ceiling = clouds.settings; sky.gone = clouds.on ? clouds.haze : 0; sky.clouds = SOFT ? null : clouds; sky.flat = pipe.tier === 'minimal'; }
     E.alpha = alpha; fit(); sync(alpha); E.softs.frame(alpha); syncXray(); E.surfaces.keep();
-    const cam = E.cam, { eye, target, up = UP } = camVectors(), asp = canvas.clientWidth / Math.max(1, canvas.clientHeight), near = Math.max(E.nearMin ?? 0.06, cam.dist * 0.02), late = clouds?.on ? clouds.haze - (E.look.cloud?.fog || 0) : 0, L = tech.on('fog') ? (late ? { ...E.look, fog: Math.max(0, E.look.fog + late) } : E.look) : { ...E.look, fog: 0, mist: 0 };      // (late: the fog that comes with rain and snow comes and goes with their clouds)
+    const cam = E.cam, { eye, target, up = UP } = camVectors(), asp = E.reel ? E.reel.w / E.reel.h : canvas.clientWidth / Math.max(1, canvas.clientHeight), near = Math.max(E.nearMin ?? 0.06, cam.dist * 0.02), late = clouds?.on ? clouds.haze - (E.look.cloud?.fog || 0) : 0, L = tech.on('fog') ? (late ? { ...E.look, fog: Math.max(0, E.look.fog + late) } : E.look) : { ...E.look, fog: 0, mist: 0 };      // (late: the fog that comes with rain and snow comes and goes with their clouds)
     const fov = fovNow();
     // held in the hand: the camera is never quite still. Slow drifts of a fraction of a degree, and a quicker tremor ten times as small; more of it while it follows somebody who runs
     if ((L.hand || 0) > 0.01 && !E.steadyHand) { const t = E.time, h = L.hand, w = (a, b, c) => Math.sin(t * a + c) * 0.6 + Math.sin(t * b + c * 1.7) * 0.4, d = Math.hypot(target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]) || 1, k = h * d * 0.012, q = h * d * 0.0011; target[0] += w(0.71, 1.63, 0) * k + w(7.3, 11.9, 2) * q; target[1] += w(0.83, 1.37, 4) * k * 0.7 + w(8.9, 12.7, 1) * q; target[2] += w(0.67, 1.51, 2) * k; eye[1] += w(0.53, 1.13, 3) * h * 0.012; }
@@ -530,7 +530,7 @@ export async function createEngine(opts = {}) {
       if (acc > P.STEP) acc = 0;                               // a long stall is dropped, not replayed
     }
     for (const f of update) f(dt);
-    render(E.paused ? 1 : acc / P.STEP, dt); E.compiled.step();
+    render(E.paused ? 1 : acc / P.STEP, dt); E.compiled.step(); if (E.onShown) E.onShown(dt);
   }
   // When the graphics card lets go of the page (what a phone short of memory does), nothing more can be drawn, and three.js stops
   // without a word. E.lost: null | { api, message, reason }; E.onLost(info) is called once, and the loop ends.
@@ -617,6 +617,9 @@ export async function createEngine(opts = {}) {
   };
   E.preparing = 0; E.prepare = async (tell) => { dry = true; try { asItStands(() => { turnPage(); tick(last); }); } finally { dry = false; } E.preparing++; try { await pipe.compile(tell); if (E.sea?.mirrors && E.see.on) await E.sea.glass.compile(E.sea.level, E.sea.waves.crest); } finally { E.preparing--; } E.compiled.keep(240); };      // (kept for a while: a list that is laid anew in the first pictures would take its shader with it)
   E.look1 = (dt = 0) => asItStands(() => { turnPage(); last -= dt * 1000; tick(last + dt * 1000); });      // one picture of the world as it stands (dt: seconds that have gone by for whoever moves by themselves between two pictures, as after E.simulate(dt); a tenth at most)
+  // One picture of a film (engine/video/film.js): the world goes on by dt seconds, however long that takes to draw, in the size E.reel = { w, h } says. take(canvas) is called while the picture can still be
+  // read from the canvas; what comes back is done when the card is. Between films E.hold keeps the page from drawing in between.   E.onShown(dt): called after every picture, filmed or not
+  E.shoot = (dt, take) => { turnPage(); const was = E.onShown; E.onShown = (d) => { was?.(d); take?.(canvas); }; try { last = performance.now(); tick(last + dt * 1000); } finally { E.onShown = was; last = performance.now(); } return settled(); };
   // run the world forward without drawing it (tests, fast-forward): physics steps and per-frame logic only
   // (each: the per-frame logic only every so many steps, for whoever has a whole game to run through)
   E.simulate = (seconds, each = 1) => { const n = Math.round(seconds / P.STEP); for (let i = 0; i < n; i++) { E.time += P.STEP; stepPhysics(); if ((i + 1) % each) continue; E.alpha = 1; for (const f of update) f(P.STEP * each); } };

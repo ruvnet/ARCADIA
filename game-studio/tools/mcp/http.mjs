@@ -25,7 +25,7 @@ const say = (line) => process.stderr.write(`arcadia mcp: ${line}\n`), LOOP = new
 if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) { say('--port wants a number from 0 to 65535 (0: any free port).'); process.exit(2); }
 if (!local && !TOKEN) { say(`it will not listen on ${HOST} without a token, because anyone who can reach that address could then change the worlds here. Put a long random value in ARCADIA_MCP_TOKEN, or leave --host out.`); process.exit(2); }
 const ALLOWED = new Set([...opt.origin, ...String(process.env.ARCADIA_MCP_ORIGINS || '').split(',')].map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean));
-const S = createServer({ root: ROOT, workspace: path.resolve(opt.dir || 'worlds'), env: process.env, page: Number(opt.page) || 50, log: say });
+const S = createServer({ root: ROOT, workspace: path.resolve(opt.dir || 'worlds'), env: process.env, page: Number(opt.page) || 100, log: say });
 
 const originOk = (o) => { if (ALLOWED.has(o)) return true; try { const u = new URL(o); return (u.protocol === 'http:' || u.protocol === 'https:') && LOOP.has(u.hostname.toLowerCase()); } catch { return false; } };      // (also refuses "null", the origin of a page with none)
 const hostOk = (h) => { if (!local) return true; const name = String(h || '').toLowerCase().replace(/:\d+$/, ''); return LOOP.has(name); };      // a name that only resolves to this machine (DNS rebinding) is not this machine's name

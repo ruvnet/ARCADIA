@@ -36,6 +36,7 @@ import { createTapsHud } from './ui/tapshud.js';
 import { createScreen } from './ui/screen.js';
 import { createScreenDesigner } from './screen.js';
 import { createNav, rank } from './nav.js';
+import { createRooms } from './rooms.js';
 import { createWizard } from './ui/wizard.js';
 import { createWizards } from './wizards.js';
 import { createBeats } from './beats.js';
@@ -736,6 +737,13 @@ async function main(saved) {
   // ------------------------------------------------------------------------------------------------ getting about: the rail, Find, the wizards (nav.js, wizards.js)
   const W = createWizard({ el, toast }), leaveBench = () => { for (const b of [designer, modeler, materials, recipes, grower]) if (b?.open) b.exit(); if (screenTool.isOpen) screenTool.close(); if (scene.mode === 'play') setPlay(false); };
   const panel = (id) => { S.panel = id; showPanels(); }, shelf = (g) => { S.group = g; S.find = ''; $('shelfFind').value = ''; renderShelf(); panel('pAdd'); }, settingsAt = (tab, find = '') => { scene.select(null); renderInspect(); panel('pInspect'); worldTabs.show(tab); if (find) { const i = $('worldFind'); if (i) { i.value = find; i.dispatchEvent(new Event('input')); } } };
+  // ---- rooms: pages of their own that open over the studio and hand back what was made there (rooms.js)
+  const seaHere = () => store.doc.settings.ground.water !== false && scene.terrain?.water != null && !!E.sea, rooms = window.__studio.rooms = createRooms({ el, E, toast, save: saveFile, take: (text, name) => loadText(text, 'What came from ' + name), before: () => leaveBench(), rooms: {
+    water: { src: 'water.html', name: 'Water Lab', words: 'Filling the lab with water', here: () => ({ sea: seaHere(), name: store.doc.meta.name }), give: {
+      sea(d) { if (!seaHere()) throw new Error('This world has no sea.'); const ops = Object.entries(d?.settings || {}).filter(([k]) => /^(water\.[a-zA-Z]{2,20}|look\.wind)$/.test(k) && SETTINGS[k]).map(([k, value]) => ({ op: 'set', id: 'world', path: 'settings.' + k, value })); if (Array.isArray(d?.colour)) ops.push({ op: 'set', id: 'world', path: 'settings.water.colour', value: d.colour }); if (d?.clear) ops.push({ op: 'set', id: 'world', path: 'settings.water.clear', value: d.clear }); store.apply(ops, { label: 'Water from the lab' }); refresh(); toast('The lab\u2019s water is in your world', { kind: 'good', icon: 'water', undo }); },
+      wave(d) { const at = waveSpot(); if (!at) throw new Error('There is no open water near what you are looking at. Turn to the sea in the studio first.'); const was = new Set(store.list().map((e) => e.id)); store.apply([{ op: 'add', entity: { kind: String(d?.kind || 'water:break'), name: 'Breaking wave', pos: [at[0], at[1], at[2]], rot: [0, at[3], 0], p: d?.p || {} } }], { label: 'Wave from the lab' }); const made = store.list().find((e) => !was.has(e.id)); if (made) scene.select(made.id); refresh(); toast('The wave is in your world', { kind: 'good', icon: 'water', undo }); } } } } });
+  // where a wave can break: the nearest place to what is looked at with two to seven metres of water, running towards where it gets shallower
+  const waveSpot = () => { const T = scene.terrain; if (!seaHere()) return null; for (let n = 0; n < 900; n++) { const a = n * 2.39996, r = 5 * Math.sqrt(n), x = E.cam.tx + Math.cos(a) * r, z = E.cam.tz + Math.sin(a) * r, d = T.water - T.heightAt(x, z); if (d < 2 || d > 7) continue; const gx = T.heightAt(x + 8, z) - T.heightAt(x - 8, z), gz = T.heightAt(x, z + 8) - T.heightAt(x, z - 8); if (Math.hypot(gx, gz) < 0.1) continue; return [Math.round(x * 10) / 10, T.water, Math.round(z * 10) / 10, Math.round(Math.atan2(gx, gz) * 180 / Math.PI)]; } return null; };
   const wizards = window.__studio.wizards = createWizards({ el, store, scene, toast, W, TEMPLATES, start: startFrom, refresh: () => { renderTree(); renderInspect(); refresh(); } }), edit = () => scene.mode === 'edit';
   const TOOLS = [
     { id: 'build', name: 'Build', icon: 'box', group: 'Build', say: 'The world, and everything in it.', words: 'editor scene back', rail: true, go: () => { if (!wide()) panel('pScene'); } },
@@ -752,6 +760,7 @@ async function main(saved) {
     { id: 'goal', name: 'Goal and rules', icon: 'flag', group: 'The game', say: 'What wins, lives, time, quest steps.', words: 'game settings score quest lives title', go: () => settingsAt('game') },
     { id: 'look', name: 'Picture', icon: 'sun', group: 'The game', say: 'Light, colour, mist, weather, style.', words: 'graphics grading sky clouds weather look style', go: () => settingsAt('look') },
     { id: 'place', name: 'Land and water', icon: 'terrain', group: 'Build', say: 'Hills, river, sea, grass, the hour.', words: 'ground terrain waves island time of day', go: () => settingsAt('place') },
+    { id: 'water', name: 'Water Lab', short: 'Water', icon: 'water', group: 'Make', say: 'Seas, breaking waves and a wave tank; films of them.', words: 'sea ocean waves surf storm swell tank simulator video film export mp4 blender foam', rail: true, go: () => rooms.open('water') },
     { id: 'add', name: 'Add a thing', icon: 'add', group: 'Build', say: 'Models, houses, vehicles, animals.', words: 'shelf library assets', go: () => shelf('Models') },
     { id: 'chat', name: 'Ask Claude', icon: 'chat', group: 'Build', say: 'Say what you want changed, in plain words.', words: 'chat ai help assistant', go: () => { panel('pChat'); $('chatIn').focus(); } },
     { id: 'new', name: 'New game', icon: 'wand', group: 'Start and share', say: 'Step by step, from a ready-made one.', words: 'wizard template start create begin', go: () => wizards.game() },
@@ -770,7 +779,7 @@ async function main(saved) {
     (w) => learn.list().map((l) => ({ name: l.name, words: l.blurb, what: 'Lesson', icon: 'tutorial', k: rank(w, l.name, l.blurb), go: () => learn.start(l.id) })),
   ] });
   $('aRule').addEventListener('click', () => { if (!modeler.open) wizards.rule(scene.selected); });
-  $('dMore').addEventListener('click', () => { S.panel = null; showPanels(); nav.find(); }); $('mWizard').addEventListener('click', () => { menu(false); wizards.game(); });
+  $('dMore').addEventListener('click', () => { S.panel = null; showPanels(); nav.find(); }); $('mWizard').addEventListener('click', () => { menu(false); wizards.game(); }); $('mWater').addEventListener('click', () => { menu(false); rooms.open('water'); });
   { let was = ''; E.onUpdate(() => { const now = grower.open ? 'plants' : designer.open ? 'people' : modeler.open ? 'models' : materials.open ? 'surfaces' : recipes.open ? 'effects' : screenTool.isOpen ? 'screen' : 'build'; if (now !== was) nav.at(was = now); }); }
   addEventListener('keydown', (ev) => { if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'k' && !player.on && !(loading?.on)) { ev.preventDefault(); ev.stopPropagation(); if (nav.isOpen) nav.shut(); else if (!W.isOpen) nav.find(); } }, true);
   // ---- what the studio and its games tell of their own accord (notices.js)

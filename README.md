@@ -41,6 +41,10 @@ Nothing is installed and nothing is built. 50 worlds come with it, to play and t
 
 ![Five phones: building, the list of tools, and three games being played](game-studio/docs/images/phones.jpg)
 
+It has a lab for water: an open sea, a breaking wave and a wave tank, measured and filmed, and put into a game with one button. Claude and other agents reach all of it through [59 MCP tools](game-studio/docs/MCP.md), and Blender draws it with no window open.
+
+![The Water Lab with a breaking wave at sunset, about to be filmed](game-studio/docs/images/water-lab.jpg)
+
 **[Read on: the studio's own README](game-studio/README.md)** has all the worlds, the tools and how it works. It is in alpha; what has not been tried yet is [said there](game-studio/README.md#what-has-not-been-tried).
 
 ---

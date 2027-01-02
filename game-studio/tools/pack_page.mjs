@@ -8,7 +8,7 @@
 //     Its own title, picture and credits; only what that world uses, in a few packs; HOW-TO-PUBLISH.txt says what to do with the folder. Nothing is published by this.
 // Needs esbuild (it comes with the server's development tools: cd cloud && npm install), or ARCADIA_ESBUILD = its folder. (A game goes without it, in more files.)
 // The names of packs and of the code carry a hash of what is in them: what has not changed keeps its name, and nobody is handed an old one.
-import fs from 'node:fs'; import path from 'node:path'; import { bundle, hash, walk, threeOf, libraryIs } from './bundle.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { bundle, hash, walk, threeOf, libraryIs, ROOMS } from './bundle.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..'), TAKES = ['game', 'title', 'line', 'by', 'picture', 'track', 'version'], opt = {}, rest = [], argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) { const a = argv[i], k = a.slice(2); if (!a.startsWith('--')) rest.push(a); else if (TAKES.includes(k)) { if (argv[i + 1] == null) throw new Error(a + ' wants a value'); opt[k] = argv[++i]; } else if (a === '--local-three' || a === '--replace') opt[k] = true; else throw new Error('not an option of this tool: ' + a); }
 const LOCAL = !!opt['local-three'], at = (...p) => path.join(ROOT, ...p), OWN_THREE = JSON.stringify({ imports: { three: './vendor/three/three.webgpu.js', 'three/webgpu': './vendor/three/three.webgpu.js', 'three/tsl': './vendor/three/three.tsl.js', 'three/addons/': './vendor/three/addons/' } }), MAP = /<script type="importmap">[\s\S]*?<\/script>/;
@@ -23,7 +23,7 @@ if (opt.game) {      // ---- one game
 const [PAGE, OUT] = rest; if (!PAGE || !OUT) { console.error('node tools/pack_page.mjs <page> <out folder> [--local-three]\nnode tools/pack_page.mjs --game <world.json | the id of a template> <out folder>'); process.exit(2); }
 const out = (...p) => path.join(OUT, ...p), write = (rel, data) => { fs.mkdirSync(path.dirname(out(rel)), { recursive: true }); fs.writeFileSync(out(rel), data); };
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-const made = await bundle(fs.readFileSync(PAGE, 'utf8')); let html = made.html; for (const [name, data] of made.files) write(name, data);
+const given = fs.readFileSync(PAGE, 'utf8'), CDN = MAP.exec(given)?.[0], made = await bundle(given, null, Object.fromEntries(ROOMS.map((f) => [f, fs.readFileSync(at(f), 'utf8').replace(MAP, () => CDN)]))); let html = made.html; for (const [name, data] of made.files) write(name, data);
 
 // ---- the files, put together by what is wanted together
 const manifest = JSON.parse(fs.readFileSync(at('assets/manifest.json'), 'utf8')), size = (f) => fs.statSync(at(f)).size, OK = /\.(jpg|jpeg|webp|json|txt|css|svg)$/i, groups = new Map(), taken = new Set();
@@ -61,7 +61,7 @@ manifest.packs = { dir: 'assets/packs/', of: index }; const m = JSON.stringify(m
 for (const f of walk('assets/wide')) write(f, fs.readFileSync(at(f)));
 for (const f of [...walk('vendor/rapier'), 'vendor/jolt/jolt-physics.wasm.js', 'vendor/jolt/LICENSE.txt', 'vendor/ez-tree/LICENSE.txt', 'vendor/mesh2hair/LICENSE.txt', 'vendor/charbaby/LICENSE.txt', 'vendor/waveworks/LICENSE.txt']) write(f, fs.readFileSync(at(f)));
 if (LOCAL) { for (const f of walk('vendor/three')) write(f, fs.readFileSync(at(f))); html = html.replace(MAP, () => `<script type="importmap">${OWN_THREE}</script>`); }
-write('index.html', html);
+write('index.html', html); for (const [f, h] of Object.entries(made.rooms)) write(f, LOCAL ? h.replace(MAP, () => `<script type="importmap">${OWN_THREE}</script>`) : h); write('blender/water.py.txt', fs.readFileSync(at('tools/blender/water.py')));      // (the rooms that open over the studio, and the script the Water Lab hands to Blender)
 const files = []; (function list(d) { for (const e of fs.readdirSync(out(d), { withFileTypes: true })) { const r = d ? d + '/' + e.name : e.name; if (e.isDirectory()) list(r); else files.push([r, fs.statSync(out(r)).size]); } })('');
 const mb = (l) => (l.reduce((s, [, n]) => s + n, 0) / 1048576).toFixed(1), code = files.filter(([f]) => f.startsWith('code/'));
 console.log(`${files.length} files, ${mb(files)} MB: code ${code.length} files, ${mb(code)} MB; ${Object.keys(index).length} packs holding ${packed} files; the largest pack ${(Math.max(...files.filter(([f]) => f.startsWith('assets/packs/')).map(([, n]) => n)) / 1048576).toFixed(1)} MB`);

@@ -51,7 +51,7 @@ node tools/mcp/http.mjs  [--port 8765] [--host 127.0.0.1] [--dir <workspace>] [-
 | Option or variable | What it does |
 |---|---|
 | \`--dir\` | The workspace: the one folder worlds are read from and written to. Default \`./worlds\` under the current directory. It is made the first time something is saved. |
-| \`--page\` | How many entries a list answers with at a time. Default 50. |
+| \`--page\` | How many entries a list answers with at a time. Default 100. |
 | \`--port\` | HTTP only. Default 8765. With 0 it takes any free port. The address it listens on is printed on standard error. |
 | \`--host\` | HTTP only. Default 127.0.0.1. It refuses to listen on any other address unless a token is set. |
 | \`--origin\` | HTTP only. An origin allowed to call it besides pages on this machine. May be given more than once. |
@@ -168,12 +168,12 @@ ${prompts}
   the topics of \`explain_the_world_file\`, and for the resource templates the ids and kinds they take. At most 100 values, with the
   total and whether there are more.
 - **Pagination.** \`tools/list\`, \`resources/list\`, \`resources/templates/list\` and \`prompts/list\` answer a page at a time
-  (\`--page\`, 50 by default) with \`nextCursor\` when there is more. A cursor is opaque; one that the list did not give is \`-32602\`.
+  (\`--page\`, 100 by default) with \`nextCursor\` when there is more. A cursor is opaque; one that the list did not give is \`-32602\`.
   \`arcadia_catalog\` pages its own answer with \`next\` and \`after\`.
 - **Caching hints** (${MODERN[0]}). Lists and \`resources/read\` carry \`ttlMs\` and \`cacheScope\`: what is the same for everyone
   (the server's description, tools, prompts, templates, documents, the catalogue) is \`public\` and may be kept five minutes
   (documents one); anything about an open world, and the list of resources, is \`private\` with \`ttlMs\` 0.
-- **Progress.** \`arcadia_play\`, \`arcadia_build\` and \`arcadia_publish_game\` send \`notifications/progress\` when the request carries a \`progressToken\`: for a
+- **Progress.** \`arcadia_play\`, \`arcadia_build\`, \`arcadia_publish_game\`, and the tools that run water or Blender send \`notifications/progress\` when the request carries a \`progressToken\`: for a
   play, the game seconds played so far out of those asked for, at most ten times a second.
 - **Cancellation.** A play stops within a few hundredths of a second of being cancelled, a build is stopped, a cloud call is
   dropped. A settle is short and runs to its end; its answer is then let go. Over stdio and in an older session:
@@ -194,21 +194,26 @@ ${prompts}
   with a slash, a backslash, \`..\` or a leading dot is refused, as is a name that leads out of the folder through a link. Other
   odd characters in a name are replaced. \`arcadia_build\` writes under \`builds/\` in the workspace, replaces only a folder that an
   earlier build made, and never touches one that holds no \`build.json\`. It builds in a hidden folder beside the target and
-  moves the result into place, so a build that is stopped leaves nothing behind. Apart from that the server reads its own files
+  moves the result into place, so a build that is stopped leaves nothing behind. The tools for water write under \`water/\` and those for Blender under \`blender/\`, each
+  in a folder of its own that holds a file \`.arcadia\`; a folder without one is never touched. Apart from that the server reads its own files
   only: the catalogue (\`assets/manifest.json\`), the documents under \`docs/\`, and the text of \`studio/chat.js\`.
 - **Sizes.** A world as text: ${LIMITS.text / 1048576} MB. A message: 8 MB. ${LIMITS.ops} commands in one \`arcadia_apply\`, ${LIMITS.things} things in a world through it, ${LIMITS.open} worlds
   open at once. A play: 600 seconds of game and ${LIMITS.playMs / 60000} minutes by the clock. 256 subscriptions.
 - **How often.** Tool calls are let through at ${rate.each_second} a second after a burst of ${rate.burst}; the long ones (a play, a settle, a build, a
-  cloud call) ${rate.long_at_once} at a time. A call over the limit is answered with a sentence saying to wait.
+  run of water, Blender, a cloud call) ${rate.long_at_once} at a time. A call over the limit is answered with a sentence saying to wait.
 - **Memory.** The first play or settle makes the process grow, once: on the machine this was written on, from under 100 MB to
   about 400 MB, and to about 500 MB with four plays side by side. It then stays there; a play's physics is given back when the
   play ends.
 - **Plays side by side.** The server starts the physics itself, once, before anything is simulated. The engine starts it on
   every call, and two first calls at once left the physics broken for the life of the process; the test begins four plays
   together on a server just started for that reason.
-- **Other programs.** It starts two, both of this repository: \`node tools/build_web.mjs <folder> --game <file>\`, for \`arcadia_build\` and
+- **Other programs.** Besides Blender (below) it starts two, both of this repository: \`node tools/build_web.mjs <folder> --game <file>\`, for \`arcadia_build\` and
   \`arcadia_publish_game\`, and \`node tools/pack_page.mjs <folder> --game <file>\`, for a page for claude.ai. The arguments are written here,
   and nothing of its own environment goes along but the path and where esbuild lies (\`ARCADIA_ESBUILD\`). No shell.
+- **Blender.** Where it is installed, the server runs it with no window and with one of two scripts of this repository,
+  \`tools/blender/water.py\` and \`tools/blender/scene.py\`, on a folder it has written itself. \`ARCADIA_BLENDER\` says where it is: the
+  program, or a Python that has \`bpy\`; else \`blender\` and \`python3\` on the path are looked at. No tool takes a script, an
+  expression or a .blend, one job runs at a time, and it is stopped when the call is cancelled or its minutes are over.
 - **Who may call (HTTP).** It listens on 127.0.0.1 unless told otherwise, and refuses to start on any other address without a
   token. A request that names an \`Origin\` is refused (403) unless the origin is on this machine or was allowed. While it
   listens on this machine only, a request whose \`Host\` is not \`localhost\` or \`127.0.0.1\` is refused too (403): a name that
@@ -232,8 +237,8 @@ ${prompts}
   files or open rooms. They have met only a stand-in for the server (see below).
 - **No talking with people in a game.** A play has nobody to answer for the people in it, so someone who talks says their line and
   does what they do when first spoken to, as the game does anywhere Claude cannot be asked.
-- **No sound, no thumbnails, no model files.** It does not export a model as OBJ or GLB, and \`arcadia_build\` does not take a
-  music track.
+- **No sound, no thumbnails.** \`arcadia_build\` does not take a music track. Models and worlds leave as .blend, .glb, .usdc, .obj, .stl
+  and .fbx only where Blender is there to write them.
 - **Not kept.** Open worlds live in the server's memory. When it stops, what was not saved is gone, and so is the undo history.
 - **Not the older HTTP+SSE transport** of 2024-11-05, not OAuth, not the tasks extension, no URL-mode questions, no sampling and
   no roots. Streams cannot be resumed after a break.

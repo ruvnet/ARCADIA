@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Water Lab</title>
+<meta name="description" content="A laboratory for water: a sea that wind raises, a wave that breaks, and a glass wave tank, with live readings and video export.">
+<meta name="claude:search" content="Water Lab is a laboratory for water in the browser, made in Arcadia studio. A sea that a wind raises, a surf wave that breaks, and a glass wave tank, each with settings, things to float, live readings, and video export as MP4. It also saves moving water for Blender.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1411'/%3E%3Cpath d='M4 20c4 0 4-7 8-7s4 7 8 7 4-7 8-7' fill='none' stroke='%236fe0f5' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- Where three.js lives. Served from here (tests, a packaged app) it is the copy under vendor/three; the page made for claude.ai
+     (tools/pack_lab.mjs) points the same names at the same version on a CDN the artifact frame allows. -->
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.webgpu.js", "three/webgpu": "./vendor/three/three.webgpu.js", "three/tsl": "./vendor/three/three.tsl.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="studio/ui/tokens.css">
+<link rel="stylesheet" href="studio/ui/base.css">
+<link rel="stylesheet" href="studio/ui/components.css">
+<link rel="stylesheet" href="studio/lab/lab.css">
+</head>
+<body>
+<main id="lab">
+  <section id="stage" aria-label="The water">
+    <canvas id="view" aria-label="The water, drawn in 3D"></canvas>
+    <div id="guide" hidden aria-hidden="true"><i></i></div>
+    <header id="top">
+      <h1>Water Lab</h1>
+      <div class="seg" id="benches" role="group" aria-label="Which water"></div>
+    </header>
+    <p id="say" role="status" hidden></p>
+    <div id="gauge"><div id="gaugeHead"><span>Height at the pole</span><b id="gHigh"></b></div><canvas id="strip" aria-label="How high the water stood at the pole over the last forty seconds"></canvas></div>
+    <div id="tools"><div id="hand" class="pills" role="group" aria-label="What a tap does"></div><div id="run"></div></div>
+    <div id="busy" hidden><h2 id="busyWhat"></h2><div class="bar"><i id="busyBar"></i></div><p id="busyLine"></p><button class="btn" type="button" id="busyStop">Stop</button></div>
+    <div id="boot"><p>Filling the lab with water</p><div class="bar"><i id="bootBar"></i></div><p id="bootLine"></p></div>
+  </section>
+  <aside id="side">
+    <div id="tabs" class="tabs" role="tablist" aria-label="What to set"></div>
+    <div id="panes"></div>
+  </aside>
+</main>
+<script type="module" src="studio/lab/lab.js"></script>
+</body>
+</html>

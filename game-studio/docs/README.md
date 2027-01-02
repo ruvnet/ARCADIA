@@ -31,6 +31,7 @@
 | [LAND](LAND.md) | Carved land, and water with waves |
 | [COUNTRY](COUNTRY.md) | A country round a world |
 | [SKY](SKY.md) | The air and the clouds |
+| [WATER_LAB](WATER_LAB.md) | The Water Lab |
 | [GRASS](GRASS.md) | Meadows of real blades |
 | [TREES](TREES.md) | Trees that are grown |
 | [SOFT](SOFT.md) | Ground that gives way, cloth, and a camera that is not perfect |
@@ -87,7 +88,7 @@
 
 ## Why it is built as it is
 
-46 decisions, each with what was asked, what was weighed and what was chosen.
+48 decisions, each with what was asked, what was weighed and what was chosen.
 
 <details>
 <summary>All of them</summary>
@@ -140,5 +141,7 @@
 | [53](adr/ADR-053-hair-from-a-model.md) | Hair from a model |
 | [54](adr/ADR-054-eyes-and-skin.md) | Living eyes and skin |
 | [55](adr/ADR-055-the-sea-wind-raises.md) | The sea that wind raises |
+| [56](adr/ADR-056-a-lab-for-water.md) | A lab for water, with films, and a way to Blender |
+| [57](adr/ADR-057-rooms-of-the-studio.md) | Rooms of the studio |
 
 </details>

@@ -15,6 +15,7 @@
 //     --bundle: its code in a handful of files (needs esbuild: tools/bundle.mjs)
 //     --app [--identifier com.example.game]: a project for iOS, Android, Mac, Windows and Linux round that folder
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { execFileSync } from 'node:child_process';
+import { ROOMS } from './bundle.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..'), args = process.argv.slice(2), opt = {}, rest = [], TAKES = ['cloud', 'game', 'track', 'title', 'line', 'by', 'picture', 'version', 'identifier'];
 for (let i = 0; i < args.length; i++) { const a = args[i], k = a.slice(2); if (['--text', '--replace', '--app', '--bundle'].includes(a)) opt[k] = true; else if (a.startsWith('--') && TAKES.includes(k)) { if (args[i + 1] == null) throw new Error(a + ' wants a value'); opt[k] = args[++i]; } else if (a.startsWith('--')) throw new Error('not an option of this tool: ' + a); else rest.push(a); }
 const TEXT = !!opt.text, CLOUD = opt.cloud != null ? String(opt.cloud).replace(/\/+$/, '') : '', GAME = opt.game || '';
@@ -37,6 +38,7 @@ const form = (r) => (/\.json$/i.test(r) ? true : TEXT ? !BINARY.test(r) : !TEXTF
 walk('assets/materials'); walk('assets/blocks'); walk('assets/trees'); walk('assets/wide'); for (const dir of ['assets/sets', 'assets/heroes']) walk(dir, form); walk('assets/people'); walk('assets/animals'); walk('assets/critters'); walk('assets/light');
 for (const lib of ['three', 'rapier', 'meshopt', 'jolt', 'ruv-fann', 'ez-tree']) walk('vendor/' + lib); walk('platform/web/icons');      // (whole: each library travels with its licence)
 files.set('platform/web/sw.template.js', path.join(ROOT, 'platform/web/sw.template.js')); for (const shell of ['electron', 'tauri', 'capacitor']) walk('platform/' + shell, (r) => !/node_modules|\/target\/|\/\.gitignore$/.test(r));      // (what the Publish step makes a game with: studio/publish.js)
+for (const room of ROOMS) { for (const f of JSON.parse(execFileSync('node', [path.join(ROOT, 'tools/artifact_files.mjs'), path.join(ROOT, room)], { maxBuffer: 1 << 26 }))) if (f.as !== 'index.html') files.set(f.as, f.path); files.set(room, path.join(ROOT, room)); } files.set('blender/water.py.txt', path.join(ROOT, 'tools/blender/water.py'));      // (the rooms that open over the studio: studio/rooms.js)
 files.delete('index.html'); files.delete('studio.html');
 
 // ---- the page: the studio's own, told which form of a set to fetch, and made installable

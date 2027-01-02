@@ -3,7 +3,7 @@
 //
 //   node tools/mcp/stdio.mjs [--dir <workspace>] [--page <n>]
 //     --dir   the one folder worlds are read from and written to (default: ./worlds under the current directory; made on first save)
-//     --page  how many entries a list answers with at a time (default 50)
+//     --page  how many entries a list answers with at a time (default 100)
 import path from 'node:path';
 
 // A module that prints by habit would break the stream, so every print is turned to standard error before anything else is loaded.
@@ -13,7 +13,7 @@ const { createServer, CODE, VERSIONS } = await import('./core.mjs');
 const args = process.argv.slice(2), opt = {};
 for (let i = 0; i < args.length; i++) { const a = args[i]; if ((a === '--dir' || a === '--page') && args[i + 1] != null) opt[a.slice(2)] = args[++i]; else { process.stderr.write(`arcadia mcp: "${a}" is not an option of this server. It takes --dir <workspace> and --page <n>.\n`); process.exit(2); } }
 const ROOT = path.resolve(import.meta.dirname, '../..'), MAX_LINE = 8 * 1024 * 1024, say = (line) => process.stderr.write(`arcadia mcp: ${line}\n`);
-const S = createServer({ root: ROOT, workspace: path.resolve(opt.dir || 'worlds'), env: process.env, page: Number(opt.page) || 50, log: say });
+const S = createServer({ root: ROOT, workspace: path.resolve(opt.dir || 'worlds'), env: process.env, page: Number(opt.page) || 100, log: say });
 
 let over = false;
 const write = (msg) => { if (!over) process.stdout.write(JSON.stringify(msg) + '\n'); };      // (JSON.stringify never writes a bare newline: one message, one line)

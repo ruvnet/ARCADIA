@@ -43,7 +43,7 @@ const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // something a caller sent, for saying back to them: as it is if it is text, as JSON if not (String() of an object can throw, when its toString is not a function)
 const shown = (v, most = 80) => { let s; try { s = typeof v === 'string' ? v : JSON.stringify(v); } catch { s = null; } return (typeof s === 'string' ? s : 'that').slice(0, most); };
 
-export function createServer({ root, workspace, env = {}, page = 50, log = () => {} }) {
+export function createServer({ root, workspace, env = {}, page = 100, log = () => {} }) {
   const W = createWorlds({ root, workspace }), tools = createTools({ W, root, env }), byName = new Map(tools.map((t) => [t.name, t])), R = createResources({ W, root }), conns = new Set();
   const INFO = { name: 'arcadia', title: 'Arcadia game studio', version: '0.1.0', description: `Starts, changes, checks, plays, saves and builds the worlds of the Arcadia game studio (${RELEASE}).` };
   const S = { W, R, tools, info: INFO, versions: VERSIONS, page: Math.max(1, page | 0) };

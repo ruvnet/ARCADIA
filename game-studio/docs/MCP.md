@@ -26,7 +26,7 @@ node tools/mcp/http.mjs  [--port 8765] [--host 127.0.0.1] [--dir <workspace>] [-
 | Option or variable | What it does |
 |---|---|
 | `--dir` | The workspace: the one folder worlds are read from and written to. Default `./worlds` under the current directory. It is made the first time something is saved. |
-| `--page` | How many entries a list answers with at a time. Default 50. |
+| `--page` | How many entries a list answers with at a time. Default 100. |
 | `--port` | HTTP only. Default 8765. With 0 it takes any free port. The address it listens on is printed on standard error. |
 | `--host` | HTTP only. Default 127.0.0.1. It refuses to listen on any other address unless a token is set. |
 | `--origin` | HTTP only. An origin allowed to call it besides pages on this machine. May be given more than once. |
@@ -100,7 +100,7 @@ shown only what it knows: before 2025-06-18 a tool has no title or output schema
 has no hints either; "resource not found" is `-32002` before 2026-07-28 and `-32602` from it on; only 2025-03-26 may send several
 messages at once.
 
-## Tools (48)
+## Tools (59)
 
 Every tool that works on a world takes `world`: the id that `arcadia_new_world` and `arcadia_open_world` answer with. Nothing is
 remembered between calls but the open worlds themselves. An answer is data (`structuredContent`, an object) and the same data as
@@ -685,6 +685,229 @@ Gives: . Sometimes also: `id` (text), `rules` (an object), `how` (text), `sets` 
 
 Reads only: it changes nothing.
 
+### `arcadia_water_sea`: Run a sea
+
+Run the sea that a wind raises and read it at up to twelve poles: how high the waves are (significant height, the highest), how long from one to the next, and how that compares with what such a wind should raise (JONSWAP). Begin from one of the seas calm, breeze, swell, open, gale, storm, and change what you like. Nothing is drawn. Answers with an id; arcadia_water_read, arcadia_water_export and arcadia_water_blender take it. Two minutes of sea take about a second.
+
+| Takes | May be | |
+|---|---|---|
+| `sea` (optional) | one of `calm`, `breeze`, `swell`, `open`, `gale`, `storm` | The sea to begin from. The default is open. |
+| `wind` (optional) | a number, 0.5 to 28 | How hard the wind blows, metres a second. Left out, it is as in the sea begun from. |
+| `fetch` (optional) | a number, 1 to 400 | Over how many kilometres of water it has blown. Left out, it is as in the sea begun from. |
+| `direction` (optional) | a number, 0 to 359 | Which way the waves go, in degrees: 0 is towards +z, 90 towards +x. Left out, it is as in the sea begun from. |
+| `spread` (optional) | a number, 0 to 1 | How much they come from all sides: 0 is as in the open sea, 1 from everywhere. Left out, it is as in the sea begun from. |
+| `swell` (optional) | a number, 0 to 5 | How high a swell from far away is, metres. Left out, it is as in the sea begun from. |
+| `swellLength` (optional) | a number, 40 to 300 | How long that swell is, metres. Left out, it is as in the sea begun from. |
+| `swellDirection` (optional) | a number, 0 to 359 | Which way it goes, degrees. Left out, it is as in the sea begun from. |
+| `chop` (optional) | a number, 0 to 1 | How sharp the crests are drawn, 0 to 1. Left out, it is as in the sea begun from. |
+| `foam` (optional) | a number, 0 to 2 | How much foam there is, 0 to 2. Left out, it is as in the sea begun from. |
+| `depth` (optional) | a number, 0.5 to 5000 | How deep the water is, metres: waves are lower where it is shallow. Left out, it is deep. |
+| `seconds` (optional) | a number, 1 to 1800 | How long to read. The default is 120; 1200 gives steady figures. |
+| `from` (optional) | a number, 0 to 100000 | From which second on. The default is 0. |
+| `places` (optional) | a list of things, up to 12 | Where the poles stand, [x, z] in metres. The default is one at [0, 0]. |
+| `seed` (optional) | a whole number, 0 to 9999 | Another number is another sea with the same wind. The default is 6, as in the lab. |
+| `name` (optional) | text, up to 60 characters | A name for the run. |
+
+Gives: `run` (text), `kind` (text), `given` (an object), `expected` (an object), `poles` (a list of objects), `resources` (an object). Sometimes also: `name` (text), `measured_significant_height_m` (a number), `off_by_percent` (a number), `map` (an object).
+
+Changes things, by adding only.
+
+### `arcadia_water_tank`: Run a wave tank
+
+Run water in a glass tank 24 by 15 metres and read it at up to twelve poles: waves from a paddle, a dam that breaks, a river, a harbour. The tanks: open (An even floor, a metre down, and edges that let waves out. Tap to make rings.) gaps (Straight waves meet a wall with two gaps. Behind it the two sets of rings help each other along some lines and cancel along others.) harbour (Two moles with a mouth between them. Try another time between waves: at some of them the harbour itself begins to swing.) shoal (A round hill under the water. Waves go slower over it, so they bend in from both sides and meet behind it, as light does behind a lens.) island (One long wave runs at an island, goes round it on both sides and climbs its back, where nobody looked for it.) dam (A wall of water is let go above a dry bed with a few blocks standing on it.) river (Water is poured in at the top of a winding bed and finds its way down. Dig, or raise a bank, and it takes another.) x runs from -12 at the paddle to 12, z from -7.5 to 7.5. Add walls and hills, drop stones, set the paddle and the level. Answers with how high the water went, when it first moved at each pole, what ground was wetted, whether all the water is still there, and what the book expects.
+
+| Takes | May be | |
+|---|---|---|
+| `tank` (optional) | one of `open`, `gaps`, `harbour`, `shoal`, `island`, `dam`, `river` | What stands in the tank. The default is open. |
+| `seconds` (optional) | a number, 0.5 to 300 | How long to run it. The default is 20. |
+| `places` (optional) | a list of things, up to 12 | Where the poles stand, [x, z] in metres. The default is one at [4, 0]. |
+| `level` (optional) | a number, 0.05 to 1.8 | How high the water stands at rest, metres from the floor. |
+| `paddle` (optional) | an object | The paddle: how high its waves are (metres from trough to crest) and how many seconds lie between them. |
+| `steepen` (optional) | true or false | true: high waves lean forward and break, as they do. false: waves only cross and bend, which shows patterns clearly. Left out, as suits the tank. |
+| `walls` (optional) | a list of objects, up to 40 | Walls to stand in it, each from one place to another. |
+| `hills` (optional) | a list of objects, up to 40 | Hills to raise on the floor (high below 0: hollows), r metres wide from the middle. |
+| `drops` (optional) | a list of objects, up to 200 | Stones to drop: t seconds after the beginning, where, how wide, how deep a dent. |
+| `name` (optional) | text, up to 60 characters | A name for the run. |
+
+Gives: `run` (text), `kind` (text), `given` (an object), `poles` (a list of objects), `water_m3` (an object), `resources` (an object). Sometimes also: `name` (text), `highest_water_m` (a number), `highest_ground_wetted_m` (a number), `wet_share` (an object), `expected` (an object), `map` (an object).
+
+Changes things, by adding only.
+
+### `arcadia_water_read`: Read a run of water
+
+Look closer at a run. what: pole (heights at one pole, second by second, thinned to at most 400), spectrum (which waves carry the energy there), cut (the shape of the surface along a line, at a moment of a sea or at the end of a tank’s run) or height (how high a sea stands at given places and moments). The whole of it is in the run’s resources.
+
+| Takes | May be | |
+|---|---|---|
+| `run` | text | The id of a run, as arcadia_water_sea, arcadia_water_tank and arcadia_water_runs give it. |
+| `what` | one of `pole`, `spectrum`, `cut`, `height` | What to read. |
+| `pole` (optional) | a whole number, 1 to 12 | Which pole, counted from 1. The default is 1. |
+| `from` (optional) | a list of numbers, up to 2 | A cut: from where, [x, z]. |
+| `to` (optional) | a list of numbers, up to 2 | A cut: to where, [x, z]. |
+| `at` (optional) | a number | A cut or heights of a sea: at which second. The default is the last. |
+| `places` (optional) | a list of things, up to 200 | Heights: where. |
+
+Gives: `run` (text), `what` (text), `columns` (a list of texts), `rows` (a list of things). Sometimes also: `at_s` (a number), `note` (text).
+
+Reads only: it changes nothing.
+
+### `arcadia_water_runs`: List the runs of water
+
+The seas and tanks that have been run since this server started, newest last, with what was asked and the addresses of their data. The last 12 are kept. Takes nothing.
+
+Gives: `runs` (a list of objects).
+
+Reads only: it changes nothing.
+
+### `arcadia_water_theory`: What the book says of water
+
+Known answers, worked out at once. about wind: what a wind (m/s) raises over a fetch (km). about wave: how long and how fast a wave of a period (s) is at a depth (m), and, with its height in deep water, how high it is there, what power it carries and whether it breaks. about dam: how fast the water runs when a dam high metres deep breaks over ground with low metres of water on it. about period: which period (s) a wave of a length (m) has.
+
+| Takes | May be | |
+|---|---|---|
+| `about` | one of `wind`, `wave`, `dam`, `period` | Which question. |
+| `wind` (optional) | a number, 0.5 to 60 | Metres a second. |
+| `fetch` (optional) | a number, 0.1 to 5000 | Kilometres. |
+| `period` (optional) | a number, 0.1 to 100000 | Seconds. |
+| `length` (optional) | a number, 0.01 to 1000000 | Metres. |
+| `depth` (optional) | a number, 0.01 to 11000 | Metres. Left out: deep water. |
+| `height` (optional) | a number, 0 to 40 | Metres from trough to crest, in deep water. |
+| `high` (optional) | a number, 0.01 to 500 | Metres of water behind the dam. |
+| `low` (optional) | a number, 0 to 500 | Metres of water before it. The default is none. |
+
+Gives: `about` (text), `answer` (an object).
+
+Reads only: it changes nothing.
+
+### `arcadia_water_world`: Give a world this sea
+
+Give an open world the sea that a wind raises: the settings of one of the lab’s seas, or of a run, as one step that arcadia_undo takes back. The world needs a land with a sea (ground.land island, strait, coast, bay or reef, and ground.water true); waves that break along a bank keep their own sea.
+
+| Takes | May be | |
+|---|---|---|
+| `world` | text | The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it. |
+| `run` (optional) | text | The id of a run of a sea, whose settings are taken. |
+| `sea` (optional) | one of `calm`, `breeze`, `swell`, `open`, `gale`, `storm` | Or one of the seas. |
+| `wind` (optional) | a number, 0.5 to 28 | How hard the wind blows, metres a second. Left out, it is as in the sea begun from. |
+| `fetch` (optional) | a number, 1 to 400 | Over how many kilometres of water it has blown. Left out, it is as in the sea begun from. |
+| `direction` (optional) | a number, 0 to 359 | Which way the waves go, in degrees: 0 is towards +z, 90 towards +x. Left out, it is as in the sea begun from. |
+| `spread` (optional) | a number, 0 to 1 | How much they come from all sides: 0 is as in the open sea, 1 from everywhere. Left out, it is as in the sea begun from. |
+| `swell` (optional) | a number, 0 to 5 | How high a swell from far away is, metres. Left out, it is as in the sea begun from. |
+| `swellLength` (optional) | a number, 40 to 300 | How long that swell is, metres. Left out, it is as in the sea begun from. |
+| `swellDirection` (optional) | a number, 0 to 359 | Which way it goes, degrees. Left out, it is as in the sea begun from. |
+| `chop` (optional) | a number, 0 to 1 | How sharp the crests are drawn, 0 to 1. Left out, it is as in the sea begun from. |
+| `foam` (optional) | a number, 0 to 2 | How much foam there is, 0 to 2. Left out, it is as in the sea begun from. |
+| `colour` (optional) | one of `deep`, `green`, `lagoon`, `silt` | The colour of the water. Left out, it stays as it is. |
+
+Gives: `world` (text), `settings` (an object). Sometimes also: `raises` (an object), `undo_steps` (a whole number).
+
+Changes things, and can remove or replace what was there. Calling it again with the same arguments changes nothing more.
+
+### `arcadia_water_export`: Write a run of water as files
+
+Write a run as files in the workspace, under water/<name>: its readings (series.csv, spectrum.csv), a picture from above (map.png), and its moving surface for Blender and other programs (surface.pc2, foam/, scene.json, and a tank’s floor.f32). arcadia://water/blender says what each is. A folder of the same name made by these tools is replaced; any other is left alone.
+
+| Takes | May be | |
+|---|---|---|
+| `run` | text | The id of a run, as arcadia_water_sea, arcadia_water_tank and arcadia_water_runs give it. |
+| `name` (optional) | text | A name for the folder under water/. One name, not a path. The default is the run’s name. |
+| `from` (optional) | a number, 0 to 1800 | From which second of the water on. The default is 0. |
+| `seconds` (optional) | a number, 0.04 to 60 | How many seconds of it. The default is 4. |
+| `rate` (optional) | a whole number, 1 to 60 | Pictures a second. The default is 24. |
+| `size` (optional) | a number, 10 to 1200 | A sea: how wide the piece of it is, metres. The default is 200. A tank is always whole. |
+| `cells` (optional) | a whole number, 16 to 700 | A sea: how many points the piece has each way. The default is 260; 400 shows waves of two metres well on 200 metres of sea. |
+| `at` (optional) | a list of numbers, up to 2 | A sea: the middle of the piece, [x, z] in metres. |
+| `hour` (optional) | a number, 5.5 to 18.5 | The time of day, for the light. The default is 16.5 over a sea and 10.5 over a tank. |
+| `colour` (optional) | one of `deep`, `green`, `lagoon`, `silt` | The colour of a sea. The default is deep. |
+| `camera` (optional) | an object | Where one looks from: eye and target as [x, y up, z] in metres from the middle of the piece, fov in degrees from top to bottom. |
+
+Gives: `folder` (text), `path` (text), `files` (a list of objects). Sometimes also: `blender` (text), `seconds` (a number), `left_out` (an object), `credits` (a list of texts), `note` (text), `camera` (an object), `triangles` (a whole number), `things` (a whole number), `points` (a whole number), `pictures` (a whole number).
+
+Changes things, and can remove or replace what was there. Calling it again with the same arguments changes nothing more.
+
+### `arcadia_water_blender`: Draw a run of water in Blender
+
+Take a run into Blender, with no window, and have it make what you ask for: picture (a still, path traced, with light bent and gathered by the water), film (an .mp4), blend (a .blend that plays by itself), glb (moves through shapes, for the web), usd and abc (for other programs). Everything lands in the workspace under water/<name>. Needs Blender on this machine: arcadia_blender says whether it is there. A picture takes about half a minute on a processor, a film that for every picture: try one picture first.
+
+| Takes | May be | |
+|---|---|---|
+| `run` | text | The id of a run, as arcadia_water_sea, arcadia_water_tank and arcadia_water_runs give it. |
+| `make` (optional) | a list of texts, up to 6 | What to make. The default is a picture and a .blend. |
+| `name` (optional) | text | A name for the folder under water/. The default is the run’s name. |
+| `from` (optional) | a number, 0 to 1800 | From which second of the water on. The default is 0. |
+| `seconds` (optional) | a number, 0.04 to 60 | How many seconds of it. The default is 4. |
+| `rate` (optional) | a whole number, 1 to 60 | Pictures a second. The default is 24. |
+| `size` (optional) | a number, 10 to 1200 | A sea: how wide the piece of it is, metres. The default is 200. A tank is always whole. |
+| `cells` (optional) | a whole number, 16 to 700 | A sea: how many points the piece has each way. The default is 260; 400 shows waves of two metres well on 200 metres of sea. |
+| `at` (optional) | a list of numbers, up to 2 | A sea: the middle of the piece, [x, z] in metres. |
+| `hour` (optional) | a number, 5.5 to 18.5 | The time of day, for the light. The default is 16.5 over a sea and 10.5 over a tank. |
+| `colour` (optional) | one of `deep`, `green`, `lagoon`, `silt` | The colour of a sea. The default is deep. |
+| `camera` (optional) | an object | Where one looks from: eye and target as [x, y up, z] in metres from the middle of the piece, fov in degrees from top to bottom. |
+| `frame` (optional) | a whole number, 1 to 3600 | Which picture of the film the still is of. The default is the middle one. |
+| `width` (optional) | a whole number, 64 to 3840 | How wide the picture is, pixels. The default is 1280. |
+| `height` (optional) | a whole number, 64 to 3840 | How high. The default is 720. |
+| `samples` (optional) | a whole number, 1 to 4096 | How finely Cycles draws. The default is 48; 16 is a sketch, 256 is for keeps. |
+| `engine` (optional) | one of `cycles`, `eevee` | Cycles follows light and runs anywhere. Eevee is quick, and needs a graphics card. The default is cycles. |
+| `device` (optional) | one of `cpu`, `gpu` | What Cycles draws with. The default is cpu. |
+| `minutes` (optional) | a number, 1 to 720 | How long Blender may take before it is stopped. The default is 30. |
+
+Gives: `folder` (text), `path` (text), `files` (a list of objects). Sometimes also: `blender` (text), `seconds` (a number), `left_out` (an object), `credits` (a list of texts), `note` (text), `camera` (an object), `triangles` (a whole number), `things` (a whole number), `points` (a whole number), `pictures` (a whole number).
+
+Changes things, and can remove or replace what was there. Calling it again with the same arguments changes nothing more.
+
+### `arcadia_blender`: Is Blender here?
+
+Whether Blender can be run on this machine with no window, which version, and how this server was told of it. Nothing is drawn. Takes nothing.
+
+Gives: `here` (true or false), `makes` (a list of texts). Sometimes also: `version` (text), `path` (text), `kind` (text), `how` (text).
+
+Reads only: it changes nothing.
+
+### `arcadia_blender_model`: Take a model into Blender
+
+Take a model made of shapes (arcadia.model/1, as arcadia_model_put puts one in a world) into Blender with no window: a picture of it, a film of it turning, a .blend, .glb, .usdc, .obj, .stl or .fbx. Everything lands in the workspace under blender/<name>. Colours go with it point by point.
+
+| Takes | May be | |
+|---|---|---|
+| `world` | text | The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it. |
+| `model` | text | The id of a model in that world. |
+| `make` (optional) | a list of texts, up to 8 | What to make. The default is a picture and a .blend. |
+| `name` (optional) | text | A name for the folder under blender/. The default is the model’s name. |
+| `seconds` (optional) | a number, 0.5 to 20 | How long the turning takes. The default is 4. |
+| `width` (optional) | a whole number, 64 to 3840 | How wide the picture is, pixels. The default is 1280. |
+| `height` (optional) | a whole number, 64 to 3840 | How high. The default is 720. |
+| `samples` (optional) | a whole number, 1 to 4096 | How finely Cycles draws. The default is 48; 16 is a sketch, 256 is for keeps. |
+| `engine` (optional) | one of `cycles`, `eevee` | Cycles follows light and runs anywhere. Eevee is quick, and needs a graphics card. The default is cycles. |
+| `device` (optional) | one of `cpu`, `gpu` | What Cycles draws with. The default is cpu. |
+| `minutes` (optional) | a number, 1 to 720 | How long Blender may take before it is stopped. The default is 30. |
+
+Gives: `folder` (text), `path` (text), `files` (a list of objects). Sometimes also: `blender` (text), `seconds` (a number), `left_out` (an object), `credits` (a list of texts), `note` (text), `camera` (an object), `triangles` (a whole number), `things` (a whole number), `points` (a whole number), `pictures` (a whole number).
+
+Changes things, and can remove or replace what was there. Calling it again with the same arguments changes nothing more.
+
+### `arcadia_blender_world`: Take a world into Blender
+
+Take an open world into Blender with no window: its ground, its level water, everything in it that is made of shapes here (walls, furniture, vehicles, models made in the studio) and the models that came as files, with their pictures, each thing an object of its own under its own name. A picture, a film going round, a .blend, .glb, .usdc, .obj, .stl or .fbx, in the workspace under blender/<name>. What cannot be told as plain shapes (people, plants that grow, houses built by rules, effects) is left out and counted. Models from NVIDIA need their credit wherever the picture goes: the answer gives it.
+
+| Takes | May be | |
+|---|---|---|
+| `world` | text | The id of an open world, as arcadia_new_world, arcadia_open_world and arcadia_worlds give it. |
+| `make` (optional) | a list of texts, up to 8 | What to make. The default is a picture and a .blend. |
+| `name` (optional) | text | A name for the folder under blender/. The default is the world’s name. |
+| `camera` (optional) | an object | Where one looks from: eye and target as [x, y up, z] in metres from the middle of the piece, fov in degrees from top to bottom. |
+| `seconds` (optional) | a number, 0.5 to 20 | How long going round takes. The default is 4. |
+| `ground` (optional) | true or false | false leaves the ground out. The default is true. |
+| `width` (optional) | a whole number, 64 to 3840 | How wide the picture is, pixels. The default is 1280. |
+| `height` (optional) | a whole number, 64 to 3840 | How high. The default is 720. |
+| `samples` (optional) | a whole number, 1 to 4096 | How finely Cycles draws. The default is 48; 16 is a sketch, 256 is for keeps. |
+| `engine` (optional) | one of `cycles`, `eevee` | Cycles follows light and runs anywhere. Eevee is quick, and needs a graphics card. The default is cycles. |
+| `device` (optional) | one of `cpu`, `gpu` | What Cycles draws with. The default is cpu. |
+| `minutes` (optional) | a number, 1 to 720 | How long Blender may take before it is stopped. The default is 30. |
+
+Gives: `folder` (text), `path` (text), `files` (a list of objects). Sometimes also: `blender` (text), `seconds` (a number), `left_out` (an object), `credits` (a list of texts), `note` (text), `camera` (an object), `triangles` (a whole number), `things` (a whole number), `points` (a whole number), `pictures` (a whole number).
+
+Changes things, and can remove or replace what was there. Calling it again with the same arguments changes nothing more.
+
 ### `arcadia_build`: Build a game as a folder
 
 Build one world as a game by itself: a folder of web files under builds/ in the workspace, holding the page, the engine and only the models that world uses, ready for any static host. Answers with where it is, how many files and how large. A build of the same name is replaced, whole, once the new one is finished; a build that is stopped or fails leaves the old one as it was. A folder that is not a build is never touched. It runs tools/build_web.mjs and nothing else, and it does not publish or upload anything.
@@ -766,6 +989,7 @@ What can be read without calling a tool. Reading changes nothing.
 | `arcadia://docs/world` | text/markdown | The world file in full: its shape, the commands that change it, every setting, every kind of thing, every behaviour and every goal. |
 | `arcadia://docs/assets` | text/markdown | Every model in the catalogue with its size, mass and source, the attribution that goes with a game made from them, and what the generated ones can do. |
 | `arcadia://docs/publishing` | text/markdown | How a finished game leaves Arcadia: what is made for claude.ai, for a web host and as an app, what is checked first, what is kept of a player’s progress, and what a new behaviour has to do to be kept and shipped. |
+| `arcadia://docs/water` | text/markdown | The lab for water: its benches, what can be set and read, films, the tank’s sums and how they were checked, and the ways to Blender. |
 | `arcadia://docs/mcp` | text/markdown | What this MCP server is, how to connect to it, every tool, resource and prompt, and what it cannot do. |
 | `arcadia://guide` | text/plain | The world file explained for a model, in the words the studio’s own chat is given, and how the tools here fit together. The same text as the tool arcadia_guide. |
 | `arcadia://templates` | application/json | Every world to start from: id, name, place or game, a line about it, and the bot that plays it. |
@@ -773,6 +997,10 @@ What can be read without calling a tool. Reading changes nothing.
 | `arcadia://behaviours` | application/json | Every behaviour a thing can have, what it does and the settings it accepts. |
 | `arcadia://goals` | application/json | What winning can be, what a quest step can need, and every setting of the world itself with its limits. |
 | `arcadia://lessons` | application/json | The lessons the studio gives a person: what each teaches, the template it is for, and its steps. Words that the page chooses by device are not given. |
+| `arcadia://water/presets` | application/json | Every sea and tank to begin from, with its numbers, what such a wind raises, the colours of water, and what each setting may be. |
+| `arcadia://water/equations` | text/markdown | What is solved for the sea and for the tank, after whom, and what neither can do. |
+| `arcadia://water/blender` | text/markdown | The files that are written for Blender, how to use them by hand, and how this server finds Blender. |
+| `arcadia://water/runs` | application/json | The seas and tanks that have been run since this server started, with what was asked and what came of it. |
 
 For each open world, three more are listed: the world as JSON, the world in words, and its problems. They are the last three
 templates below with the world's id filled in.
@@ -784,6 +1012,8 @@ templates below with the world's id filled in.
 | `arcadia://world/{id}` | application/json | An open world as JSON (arcadia.world/1). The id is the one the tools take as "world". |
 | `arcadia://world/{id}/look` | text/plain | An open world in words: its goal, who is played, and every thing, one line each. |
 | `arcadia://world/{id}/problems` | application/json | What cannot work in an open world as it is written, and what would be mended on opening. |
+| `arcadia://water/run/{id}` | application/json | What was asked of a run and what came of it. |
+| `arcadia://water/run/{id}/{what}` | undefined | What a run left: series.csv (heights at the poles), spectrum.csv (energy over frequency) or map.png (heights from above). |
 
 A resource that is not there is an error with the address in `data.uri`, never an empty answer: `-32602` the 2026-07-28 way,
 `-32002` the older way. An address may be written with or without percent signs (`asset:cone` or `asset%3Acone`).
@@ -819,6 +1049,13 @@ Add a Timer or a Counter to an open world: something that happens after a while,
 - `rule`: timer or counter.
 - `what` (optional): What the rule is for, in a sentence.
 
+### `study_water`: Study water
+
+Answer a question about waves, a tank or a sea by running it: choose what to run, read it, hold it against the book, and say how sure the answer is.
+
+- `question`: What is to be found out, in a sentence.
+- `picture` (optional): yes, to have Blender draw it at the end, where Blender is on this machine.
+
 ### `explain_the_world_file`: Explain the world file
 
 Explain how an Arcadia world file works, from the text the studio gives its own chat.
@@ -831,12 +1068,12 @@ Explain how an Arcadia world file works, from the text the studio gives its own 
   the topics of `explain_the_world_file`, and for the resource templates the ids and kinds they take. At most 100 values, with the
   total and whether there are more.
 - **Pagination.** `tools/list`, `resources/list`, `resources/templates/list` and `prompts/list` answer a page at a time
-  (`--page`, 50 by default) with `nextCursor` when there is more. A cursor is opaque; one that the list did not give is `-32602`.
+  (`--page`, 100 by default) with `nextCursor` when there is more. A cursor is opaque; one that the list did not give is `-32602`.
   `arcadia_catalog` pages its own answer with `next` and `after`.
 - **Caching hints** (2026-07-28). Lists and `resources/read` carry `ttlMs` and `cacheScope`: what is the same for everyone
   (the server's description, tools, prompts, templates, documents, the catalogue) is `public` and may be kept five minutes
   (documents one); anything about an open world, and the list of resources, is `private` with `ttlMs` 0.
-- **Progress.** `arcadia_play`, `arcadia_build` and `arcadia_publish_game` send `notifications/progress` when the request carries a `progressToken`: for a
+- **Progress.** `arcadia_play`, `arcadia_build`, `arcadia_publish_game`, and the tools that run water or Blender send `notifications/progress` when the request carries a `progressToken`: for a
   play, the game seconds played so far out of those asked for, at most ten times a second.
 - **Cancellation.** A play stops within a few hundredths of a second of being cancelled, a build is stopped, a cloud call is
   dropped. A settle is short and runs to its end; its answer is then let go. Over stdio and in an older session:
@@ -857,21 +1094,26 @@ Explain how an Arcadia world file works, from the text the studio gives its own 
   with a slash, a backslash, `..` or a leading dot is refused, as is a name that leads out of the folder through a link. Other
   odd characters in a name are replaced. `arcadia_build` writes under `builds/` in the workspace, replaces only a folder that an
   earlier build made, and never touches one that holds no `build.json`. It builds in a hidden folder beside the target and
-  moves the result into place, so a build that is stopped leaves nothing behind. Apart from that the server reads its own files
+  moves the result into place, so a build that is stopped leaves nothing behind. The tools for water write under `water/` and those for Blender under `blender/`, each
+  in a folder of its own that holds a file `.arcadia`; a folder without one is never touched. Apart from that the server reads its own files
   only: the catalogue (`assets/manifest.json`), the documents under `docs/`, and the text of `studio/chat.js`.
 - **Sizes.** A world as text: 4 MB. A message: 8 MB. 300 commands in one `arcadia_apply`, 1500 things in a world through it, 32 worlds
   open at once. A play: 600 seconds of game and 2 minutes by the clock. 256 subscriptions.
 - **How often.** Tool calls are let through at 40 a second after a burst of 240; the long ones (a play, a settle, a build, a
-  cloud call) 4 at a time. A call over the limit is answered with a sentence saying to wait.
+  run of water, Blender, a cloud call) 4 at a time. A call over the limit is answered with a sentence saying to wait.
 - **Memory.** The first play or settle makes the process grow, once: on the machine this was written on, from under 100 MB to
   about 400 MB, and to about 500 MB with four plays side by side. It then stays there; a play's physics is given back when the
   play ends.
 - **Plays side by side.** The server starts the physics itself, once, before anything is simulated. The engine starts it on
   every call, and two first calls at once left the physics broken for the life of the process; the test begins four plays
   together on a server just started for that reason.
-- **Other programs.** It starts two, both of this repository: `node tools/build_web.mjs <folder> --game <file>`, for `arcadia_build` and
+- **Other programs.** Besides Blender (below) it starts two, both of this repository: `node tools/build_web.mjs <folder> --game <file>`, for `arcadia_build` and
   `arcadia_publish_game`, and `node tools/pack_page.mjs <folder> --game <file>`, for a page for claude.ai. The arguments are written here,
   and nothing of its own environment goes along but the path and where esbuild lies (`ARCADIA_ESBUILD`). No shell.
+- **Blender.** Where it is installed, the server runs it with no window and with one of two scripts of this repository,
+  `tools/blender/water.py` and `tools/blender/scene.py`, on a folder it has written itself. `ARCADIA_BLENDER` says where it is: the
+  program, or a Python that has `bpy`; else `blender` and `python3` on the path are looked at. No tool takes a script, an
+  expression or a .blend, one job runs at a time, and it is stopped when the call is cancelled or its minutes are over.
 - **Who may call (HTTP).** It listens on 127.0.0.1 unless told otherwise, and refuses to start on any other address without a
   token. A request that names an `Origin` is refused (403) unless the origin is on this machine or was allowed. While it
   listens on this machine only, a request whose `Host` is not `localhost` or `127.0.0.1` is refused too (403): a name that
@@ -895,8 +1137,8 @@ Explain how an Arcadia world file works, from the text the studio gives its own 
   files or open rooms. They have met only a stand-in for the server (see below).
 - **No talking with people in a game.** A play has nobody to answer for the people in it, so someone who talks says their line and
   does what they do when first spoken to, as the game does anywhere Claude cannot be asked.
-- **No sound, no thumbnails, no model files.** It does not export a model as OBJ or GLB, and `arcadia_build` does not take a
-  music track.
+- **No sound, no thumbnails.** `arcadia_build` does not take a music track. Models and worlds leave as .blend, .glb, .usdc, .obj, .stl
+  and .fbx only where Blender is there to write them.
 - **Not kept.** Open worlds live in the server's memory. When it stops, what was not saved is gone, and so is the undo history.
 - **Not the older HTTP+SSE transport** of 2024-11-05, not OAuth, not the tasks extension, no URL-mode questions, no sampling and
   no roots. Streams cannot be resumed after a break.

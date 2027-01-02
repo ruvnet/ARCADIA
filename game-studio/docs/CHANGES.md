@@ -3,6 +3,20 @@
 Newest first. These are the notes written as the work went, release by release, in the words they were reported in.
 Figures such as "714 browser checks" are counts of the checks in `tests/` and `tests/browser/` that passed on that release.
 
+## Alpha 35: the Water Lab
+
+_2027-01-01_
+
+- A lab for water, in the studio and as a page of its own: an open sea, a breaking wave and a wave tank, with boats, ducks, buoys and stones to put in.
+- It measures what it makes: wave height, length, period and spectrum at a pole, saved as a table.
+- Films of it in 720p to 4K, upright or wide, made in the page and saved as MP4. A whole picture at a time, so a slow machine makes the same film.
+- Use this water, or this wave: one button puts it in the game that is open, and Undo takes it out.
+- For Claude and other agents: water tools, guides and pictures in the MCP server, which now has 59 tools.
+- Blender without a window: the same water as a mesh that moves, drawn with Cycles, by a script or by a tool.
+- Rooms: larger tools open over the studio and hand back what was made in them. The landscape generator will be the next.
+- Not tried by me on a real phone, a graphics card or Safari.
+- Checked: 106 Node suites, and ten browser suites on phone and desktop sizes, one of them on the packed page.
+
 ## Alpha 34: the sea that wind raises
 
 _2027-01-01_

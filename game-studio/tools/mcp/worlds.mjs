@@ -36,6 +36,7 @@ export function createWorlds({ root, workspace }) {
   let library = null;
   const W = { manifest, blockLibrary: () => (library ||= JSON.parse(fs.readFileSync(path.join(root, 'assets/blocks/nodes.json'), 'utf8'))), workspace: path.resolve(workspace), base: catalog(manifest), templates: TEMPLATES };      // base: the catalogue as it is before any world adds its own models and people to it
   const tell = (what, rec) => { for (const fn of listeners[what].slice()) { try { fn(rec); } catch { /* a listener's trouble is its own */ } } };
+  W.tell = (what) => tell(what);      // (something else than a world came or went that is listed among what can be read: a run of water)
   W.on = (what, fn) => { listeners[what].push(fn); return () => { const i = listeners[what].indexOf(fn); if (i >= 0) listeners[what].splice(i, 1); }; };
 
   // ---- the workspace: every path is made here, and checked to lie inside it even through links

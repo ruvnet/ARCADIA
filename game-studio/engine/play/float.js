@@ -56,7 +56,8 @@ export function createFloat(P, o = {}) {
   // What moves in the water makes waves of its own (land/wakes.js), where there is somebody to see them: a hull presses on it as it goes, a thing that bobs pushes it aside, and one that has just fallen in makes a dent
   const wakened = (T, p, v, dt) => {
     const R = F.wakes, going = Math.hypot(v.x, v.z); if (T.hull) { if (T.under > 0.05 && going > 0.4) { const q = T.body.rotation(), yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)), go = clamp((going - 0.4) / 2, 0, 1), { length: L, beam: B, draught: D } = T.hull; R.press(p.x, p.z, yaw, L, B, D * 1.25 * go, dt); if (o.stir && going > 1.5) o.stir(p.x - Math.sin(yaw) * L * 0.5, p.z - Math.cos(yaw) * L * 0.5, B * 0.55, clamp((going - 1.5) / 4, 0, 1) * 0.5); } return; }
-    const r = Math.min(Math.hypot(T.big) * 0.35, 1.6), down = clamp(-(v.y - s.v[1]), -2.5, 2.5); if (!T.was && down > 1.2) { R.drop(p.x, p.z, r, Math.min(0.5, 0.09 * down * Math.sqrt(T.big))); o.stir?.(p.x, p.z, r * 1.2, 0.5); } else if (Math.abs(down) > 0.12) R.drop(p.x, p.z, r, down * dt * 0.45); T.was = true;
+    const r = Math.min(Math.hypot(T.big) * 0.35, 1.6), down = clamp(-(v.y - s.v[1]), -2.5, 2.5); if (!T.was && down > 1.2) { R.drop(p.x, p.z, r, Math.min(0.5, 0.09 * down * Math.sqrt(T.big))); o.stir?.(p.x, p.z, r * 1.2, 0.5); } else if (Math.abs(down) > 0.12 && Math.abs(R.at(p.x, p.z)) < 0.22 * Math.min(1, T.tall)) R.drop(p.x, p.z, r, clamp(down, -1, 1) * dt * 0.3);      // (not where its own waves stand high already: they would lift it, it would press them down again, and in a rough sea the two would drive each other up and up)
+    T.was = true;
   };
   F.step = (dt, t) => {
     F.time = t; const top = rest + W.crest * 1.4 + 0.1;
